@@ -12,6 +12,7 @@ import { currentAccount } from '@/lib/attendee/account';
 import type { Draft } from '@/lib/attendee/types';
 import { liveEnabled } from '@/lib/live/client';
 import { captureRequest } from '@/lib/live/data';
+import { demoMode } from '@/lib/runtime-mode';
 
 export default function Invite() {
   const { token } = useParams();
@@ -63,6 +64,7 @@ export default function Invite() {
             <p className="truncate text-[12px] text-ink-muted">Hosted by {event.host}</p>
           </div>
         </div>
+        {demoMode&&<p className="mt-5 rounded-xl border border-line bg-paper-2 p-3 text-[14px]" role="note">Demo invitation: this community is fictional. Joining here will not create a real account or send a confirmation email. For a real signup, use the live invite from your organizer.</p>}
         <h1 className="mt-6 font-display text-[29px] leading-[1.12] tracking-[-0.02em] text-ink sm:text-[36px]" data-testid="text-welcome-headline">{copy.headline}</h1>
         <ul className="mt-5 flex flex-col gap-2.5">
           {copy.bullets.map((b) => (

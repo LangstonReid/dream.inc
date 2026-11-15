@@ -103,7 +103,7 @@ function DemoAccountStep({ ev, draft, set, frame }: StepProps) {
 
   return (
     <OnboardFrame {...frame} footer={<PrimaryBar label="Continue" onClick={submit} />}>
-      <StepHead title="Save your profile" sub="So you can come back to your matches any time." />
+      <StepHead title="Save your demo profile" sub="This is an interactive demo. No real account is created and no confirmation email will be sent." />
 
       {google ? (
         <div className="flex items-center gap-3 rounded-2xl border border-line bg-paper-2 px-4 py-3">

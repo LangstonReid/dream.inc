@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useStore } from '@/lib/store';
 import { liveEnabled } from '@/lib/live/client';
+import { demoMode } from '@/lib/runtime-mode';
+import { accountServiceUnavailable } from '@/lib/live/auth-flow';
 
 export function LiveBoundary({ children }: { children: ReactNode }) {
   const { state, ready, sync, error, retry, loadInvite } = useStore();
@@ -19,7 +21,15 @@ export function LiveBoundary({ children }: { children: ReactNode }) {
       .finally(() => { if (active) setLookup(key); });
     return () => { active = false; };
   }, [key, ready, loadInvite, attempt]);
-  if (!liveEnabled) return <>{children}</>;
+  if (!liveEnabled) {
+    if(!accountServiceUnavailable(location.pathname,liveEnabled,demoMode))return <>{children}</>;
+    return <main className="mx-auto max-w-lg px-6 py-20">
+      <h1 className="h3">Account services are temporarily unavailable</h1>
+      <p className="mt-3">This site could not connect to its account service. No account has been created and no confirmation email has been requested. Your saved onboarding answers have not been cleared.</p>
+      <p className="mt-3">Please try again later or contact <a className="tlink" href="mailto:hello@dream.inc">hello@dream.inc</a>.</p>
+      <Link to="/" className="btn btn-ink mt-6">Back to Dream</Link>
+    </main>;
+  }
   const wait = !ready || (key && lookup !== key);
   if (wait || (error && !state.capture?.userId) || lookupError) {
     return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper p-6 text-center">

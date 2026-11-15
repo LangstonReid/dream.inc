@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {accountDestination,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,normalizedEmail,pendingAuthIntent,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
+import {accountDestination,accountServiceUnavailable,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,normalizedEmail,pendingAuthIntent,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
 import {captureAuthReturn,completeAuthReturn} from '../src/lib/live/auth-return';
 import {newDraft,persistDraftForAuth,loadDraft} from '../src/lib/attendee/draft';
 
@@ -14,6 +14,12 @@ Object.defineProperty(globalThis,'localStorage',{value:new MemoryStorage(),confi
 Object.defineProperty(globalThis,'sessionStorage',{value:new MemoryStorage(),configurable:true});
 const next='/onboard?e=event-123&resume=1';
 assert.equal(normalizedEmail('  Attendee.Name+test@Example.com  '),'attendee.name+test@example.com');
+for(const path of ['/signin','/onboard','/i/real-invite','/auth/callback','/org/events/new','/profile']){
+  assert.equal(accountServiceUnavailable(path,false,false),true,'Unconfigured real account pages must fail closed');
+  assert.equal(accountServiceUnavailable(path,true,false),false);
+  assert.equal(accountServiceUnavailable(path,false,true),false,'An explicitly labeled demo stays available');
+}
+for(const path of ['/','/privacy','/pricing'])assert.equal(accountServiceUnavailable(path,false,false),false);
 for(const value of ['/org','/org/analytics','/org/events/new','/org/events/event-123?tab=people',next,'/matches','/profile','/i/example?welcome=1']){
   assert.equal(safeAuthNext(value),value);
 }

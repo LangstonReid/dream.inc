@@ -28,6 +28,11 @@ export function authCallbackUrl(origin: string, base: string, next?: string | nu
 
 export function normalizedEmail(email: string): string { return email.trim().toLowerCase(); }
 
+/** A real account page must never silently become a browser-only demo. */
+export function accountServiceUnavailable(pathname:string, configured:boolean, demo:boolean):boolean {
+  return !configured&&!demo&&/^\/(?:signin|auth|i|onboard|org|home|matches|messages|profile|settings)(?:\/|$)/.test(pathname);
+}
+
 export function authMessage(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
   switch (code) {
