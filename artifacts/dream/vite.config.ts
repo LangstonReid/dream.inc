@@ -20,13 +20,13 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 const basePath = process.env.BASE_PATH || (process.env.VERCEL ? '/' : undefined);
-const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+const publicKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
 if (publicKey && !publicKey.startsWith('sb_publishable_')) {
   let legacyRole: string | undefined;
   try { legacyRole = JSON.parse(Buffer.from(publicKey.split('.')[1] || '', 'base64url').toString()).role; } catch { /* Reject unknown and privileged keys below. */ }
   if (legacyRole !== 'anon') throw new Error('The browser requires a Supabase publishable or legacy anon key. Never use an administrator key.');
 }
-if (process.env.VERCEL && (!(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) || !(process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY))) {
+if (process.env.VERCEL && (!(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) || !publicKey)) {
   throw new Error('Supabase public configuration is required for Vercel. Refusing to publish the local demo as a live site.');
 }
 

@@ -53,3 +53,11 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Credentials and CLI-local state
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+/generated-artifacts/

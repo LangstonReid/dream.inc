@@ -8,15 +8,15 @@ Dream connects people inside events and communities through what they want (thei
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Live capture env: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`; setup/verification additionally uses `SUPABASE_DATABASE_URL`. See `docs/live-capture-setup.md`.
+- `pnpm db:plan` / `pnpm db:push` — Supabase CLI migrations only; never push the unused Drizzle schema into Supabase
+- Server configuration, worker, migration baseline, tests and limits: see `README.md` and `docs/architecture.md`.
 - `DATABASE_URL` belongs to the original Express/Drizzle scaffold, which live capture does not use.
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - Live backend: Supabase Auth, PostgreSQL row-level security, hosted Data API, and validated database functions
-- Original API scaffold: Express 5 + Drizzle ORM (not required for the current capture release)
+- API: Express 5 capture transport; shared matching data package in `src/server`. The original Drizzle schema remains unused.
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
@@ -37,9 +37,9 @@ The detailed frontend requirements, page list, design tokens, and copy constrain
 
 ## User preferences
 
-The user has superseded the initial frontend-only scope: use Vercel hosting and Supabase for real sign-in and data capture. Matching and OpenAI are explicitly not in scope. Live mode must not expose demo role overrides or sample members.
+The user has expanded capture-only scope to backend matching infrastructure with deterministic stubs. The UI is final: do not change pages, components, copy, routes, layout or styling. Put compatibility transformations in the data layer. Keep paid calls disabled by default. Live mode must not expose demo role overrides or sample members.
 
-The revised attendee specification is `attached_assets/Pasted-Rebuild-the-attendee-onboarding-flow-for-Dream-from-scr_1794702838043.txt`. Attendee onboarding uses organizer branding. Private résumé/background processing stays local; persist approved profile data only. See `docs/live-capture-setup.md` for the external database migration and Vercel setup workflow.
+Attendee onboarding uses organizer branding. Private résumé/background processing stays local; persist approved profile data only. `docs/architecture.md` preserves the matching specification and explicit compatibility decisions. New hosted migrations are gated on the server credential and CLI cutover; `DREAM_RELATIONAL_BACKEND=1` must not be set before that cutover.
 
 ## Gotchas
 

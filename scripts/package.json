@@ -12,5 +12,6 @@
     "@types/node": "catalog:",
     "pg": "^8.23.1",
     "tsx": "catalog:"
+    ,"typescript": "~5.9.3"
   }
 }

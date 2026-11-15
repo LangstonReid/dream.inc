@@ -19,18 +19,30 @@ export function check<T extends { error: { message: string } | null }>(result: T
 function restoreMembership(data: Membership): Membership {
   return { ...data, profile: { ...data.profile, resume: null, raw: { mode: data.mode } } };
 }
+interface Snapshot {
+  events: {id:string;owner_id:string;data:DreamEvent;active:boolean;token:string}[];
+  members: {user_id:string;event_id:string;data:Membership;first_name:string;last_name:string;email:string}[];
+  profile: Partial<LocalAccount>;
+  preferences: Pick<StoreState,'organizationBrandDefaults'|'eventBrandingEnabled'|'eventBrandOverrides'|'brandHistory'|'brandFeatureInterests'>;
+}
+async function captureRequest<T>(action:string,payload?:unknown):Promise<T>{
+  const session=await requireSupabase().auth.getSession();
+  if(session.error)throw new Error(session.error.message);
+  const response=await fetch(`${import.meta.env.BASE_URL.replace(/\/$/,'')}/api/capture`,{
+    method:'POST',headers:{'Content-Type':'application/json',...(session.data.session?{Authorization:`Bearer ${session.data.session.access_token}`}:{})},
+    body:JSON.stringify({action,payload}),
+  });
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result||!('data' in result))throw new Error(result?.error??'Could not connect. Your changes have not been saved.');
+  return result.data as T;
+}
 export async function loadCapture(user: User | null, base: StoreState): Promise<StoreState> {
-  const db = requireSupabase();
   if (!user) return base;
-  const [eventsResult, membersResult, profileResult, prefsResult] = await Promise.all([
-    db.from('dream_events').select('id,owner_id,data,active,token'),
-    db.from('dream_memberships').select('user_id,event_id,data,first_name,last_name,email'),
-    db.from('dream_profiles').select('data').eq('id', user.id).maybeSingle(),
-    db.from('dream_preferences').select('data').eq('user_id', user.id).maybeSingle(),
-  ]);
-  [eventsResult, membersResult, profileResult, prefsResult].forEach(check);
-  const rows = membersResult.data ?? [];
-  const profile = profileResult.data?.data ?? {};
+  const snapshot=await captureRequest<Snapshot>('load');
+  const eventsResult={data:snapshot.events};
+  const rows = snapshot.members;
+  const profile = snapshot.profile??{};
+  const prefsResult={data:{data:snapshot.preferences}};
   const account: LocalAccount = {
     id: user.id, email: user.email ?? '', firstName: profile.firstName ?? user.user_metadata.firstName ?? '',
     lastName: profile.lastName ?? user.user_metadata.lastName ?? '', method: 'email', googleConnected: false,
@@ -70,12 +82,11 @@ function memberData(m: Membership) {
   } };
 }
 export async function saveCapture(previous: StoreState, next: StoreState, userId: string) {
-  const db = requireSupabase();
   const a = next.attendee.accounts[userId];
   const before = previous.attendee.accounts[userId];
   const membershipChanged = JSON.stringify(a?.memberships) !== JSON.stringify(before?.memberships);
   if (a && (membershipChanged || JSON.stringify(accountData(a)) !== JSON.stringify(before ? accountData(before) : null))) {
-    check(await db.from('dream_profiles').upsert({ id: userId, data: accountData(a), updated_at: new Date().toISOString() }));
+    await captureRequest('profile',accountData(a));
   }
   const preferences = (s: StoreState) => ({
     organizationBrandDefaults: s.organizationBrandDefaults,
@@ -84,7 +95,7 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
   });
   if (JSON.stringify(preferences(previous)) !== JSON.stringify(preferences(next))) {
     assertNoEmbeddedFiles(preferences(next));
-    check(await db.from('dream_preferences').upsert({ user_id: userId, data: preferences(next), updated_at: new Date().toISOString() }));
+    await captureRequest('preferences',preferences(next));
   }
   const oldEvents = getEvents(previous);
   for (const ev of getEvents(next)) {
@@ -92,18 +103,17 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
     if (prior && !previous.capture?.ownedEventIds.includes(ev.id)) continue;
     if (JSON.stringify(prior) === JSON.stringify(ev)) continue;
     assertNoEmbeddedFiles(ev);
-    check(await db.from('dream_events').upsert({ id: ev.id, owner_id: userId, token: ev.token, active: ev.active, data: ev, updated_at: new Date().toISOString() }));
+    await captureRequest('event',ev);
   }
   for (const m of a?.memberships ?? []) {
     const prior = before?.memberships.find(p => p.eventId === m.eventId);
     if (JSON.stringify(prior && memberData(prior)) === JSON.stringify(memberData(m)) && a?.firstName === before?.firstName && a?.lastName === before?.lastName) continue;
-    check(await db.rpc('dream_save_membership', { event_key: m.eventId, member_data: memberData(m) }));
+    await captureRequest('membership',memberData(m));
   }
 }
 function assertNoEmbeddedFiles(value: unknown) {
   if (JSON.stringify(value).includes('data:')) throw new Error('Embedded image uploads are not enabled in live capture. Remove the image or use a hosted image URL.');
 }
 export async function fetchInvite(key: string): Promise<DreamEvent | null> {
-  const result = check(await requireSupabase().rpc('dream_invite', { invite_key: key }));
-  return result.data;
+  return captureRequest<DreamEvent|null>('invite',key);
 }

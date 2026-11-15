@@ -1,0 +1,83 @@
+import { checked,db,rpc,requireMember } from './client.js';
+import { SCORER_VERSION } from '../config.js';
+import type { ScoredCandidate } from '../ai/types.js';
+export interface CandidateRow {give_version_id:string;give_person_id:string;prescore:number;parts:Record<string,unknown>}
+export async function candidates(version:string,k=15) {return rpc<CandidateRow[]>('candidate_gives',{p_dream_version_id:version,p_k:k});}
+export async function persistPrescores(scope:string,dream:string,rows:CandidateRow[]) {
+  // ignoreDuplicates is essential: a cached paid score must never become null.
+  if(rows.length)checked(await db().from('match_scores').upsert(rows.map(r=>({scope_id:scope,dream_version_id:dream,give_version_id:r.give_version_id,
+    prescore:r.prescore,prescore_parts:r.parts,llm_score:null,scorer_version:SCORER_VERSION})),
+    {onConflict:'dream_version_id,give_version_id,scorer_version',ignoreDuplicates:true}));
+}
+export async function unscored(dream:string,ids:string[]) {
+  if(!ids.length)return [];
+  return checked(await db().from('match_scores').select('id,give_version_id,prescore,prescore_parts')
+    .eq('dream_version_id',dream).eq('scorer_version',SCORER_VERSION).eq('status','current').is('llm_score',null).in('give_version_id',ids))??[];
+}
+export async function writeScores(dream:string,rows:ScoredCandidate[]) {
+  for(const row of rows)checked(await db().from('match_scores').update({llm_score:row.total,dims:row.dims,reason:row.reason})
+    .eq('dream_version_id',dream).eq('give_version_id',row.candidateId).eq('scorer_version',SCORER_VERSION).eq('status','current').is('llm_score',null));
+}
+export async function versionTexts(ids:string[]) {
+  if(!ids.length)return [];
+  return checked(await db().from('entry_versions').select('id,accepted_text').in('id',ids))??[];
+}
+export async function recomputePairs(scope:string) {return rpc('recompute_scope_pairs',{p_scope:scope});}
+export async function scopeDreams(scope:string) {
+  return checked(await db().from('entries').select('id,current_version_id').eq('scope_id',scope).eq('side','dream').eq('state','active'))??[];
+}
+export async function entryForJob(id:string) {
+  return checked(await db().from('entries').select('*,entry_versions!entries_current_version(*)').eq('id',id).maybeSingle());
+}
+export async function getRoomPreview(personId:string,scopeId:string) {
+  await requireMember(personId,scopeId);
+  const own=checked(await db().from('entries').select('current_version_id').eq('scope_id',scopeId).eq('person_id',personId).eq('side','dream').eq('state','active'));
+  const ranked=new Map<string,{summary:string;prescore:number}>();
+  for(const e of own??[]){
+    const rows=await candidates(e.current_version_id);
+    const labels=checked(await db().from('entry_labels').select('entry_version_id,category,modality').in('entry_version_id',rows.map(r=>r.give_version_id)))??[];
+    const lookup=new Map(labels.map(v=>[v.entry_version_id,`Offers ${v.modality.replaceAll('_',' ')} related to ${v.category.replaceAll('_',' ')}.`]));
+    for(const r of rows){
+      if(r.parts.mirror)continue;
+      // Use only canonical enums, never free text that might contain names,
+      // emails, phone numbers or hidden personal identifiers.
+      const summary=String(lookup.get(r.give_version_id)??'Offers a conversation.');
+      if(!ranked.has(summary)||ranked.get(summary)!.prescore<r.prescore)ranked.set(summary,{summary,prescore:r.prescore});
+    }
+  }
+  return [...ranked.values()].sort((a,b)=>b.prescore-a.prescore).slice(0,20);
+}
+export async function getOrganizerMatches(actor:string,scope:string,band:number) {
+  await requireMember(actor,scope,true);
+  const pairs=checked(await db().from('pair_scores').select('*').eq('scope_id',scope).in('status',['new','seen'])
+    .gte('headline_score',band).order('headline_score',{ascending:false}).limit(200));
+  // Only pair_scores drives ranking; version text lookup is a separate
+  // authorized projection, never a client read of raw match_scores.
+  const entries=checked(await db().from('entries').select('person_id,current_version_id,entry_versions!entries_current_version(accepted_text)')
+    .eq('scope_id',scope).eq('state','active'));
+  const pending=checkedCount(await db().from('scoring_jobs').select('id',{count:'exact',head:true}).eq('scope_id',scope).in('status',['queued','running']));
+  return {pairs,entries,pending,queuedAndRunning:pending};
+}
+function checkedCount(r:{count:number|null;error:{message:string}|null}){if(r.error)throw new Error(r.error.message);return r.count??0;}
+export async function acceptPair(actor:string,scope:string,a:string,b:string) {
+  await requireMember(actor,scope,true);
+  return rpc<string>('pair_action',{p_actor:actor,p_scope:scope,p_a:a,p_b:b,p_action:'accept'});
+}
+export async function skipPair(actor:string,scope:string,a:string,b:string) {
+  await requireMember(actor,scope,true);
+  return rpc('pair_action',{p_actor:actor,p_scope:scope,p_a:a,p_b:b,p_action:'skip'});
+}
+export async function markSeen(actor:string,scope:string,a:string,b:string) {
+  await requireMember(actor,scope,true);
+  return rpc('pair_action',{p_actor:actor,p_scope:scope,p_a:a,p_b:b,p_action:'seen'});
+}
+export async function matchForIntro(id:string) {
+  const match=checked(await db().from('matches').select('*').eq('id',id).single());
+  if(!match)throw new Error('Match not found');
+  const texts=await versionTexts([match.matched_dream_version_id,match.matched_give_version_id]);
+  return {match,dream:texts.find(t=>t.id===match.matched_dream_version_id)?.accepted_text??'',give:texts.find(t=>t.id===match.matched_give_version_id)?.accepted_text??''};
+}
+export async function saveIntro(id:string,text:string) {checked(await db().from('matches').update({intro_text:text}).eq('id',id).is('intro_text',null));}
+export async function pendingIntros(scope:string) {
+  return checked(await db().from('matches').select('id').eq('scope_id',scope).is('intro_text',null).limit(20))??[];
+}

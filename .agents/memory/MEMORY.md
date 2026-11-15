@@ -1,2 +1,3 @@
-- [Attendee experience](attendee-experience.md) — Organizer-branded onboarding, account collection last, local background analysis, and Vercel/Supabase capture-only scope.
+- [Attendee experience](attendee-experience.md) — Organizer-branded onboarding, private local background analysis, finalized UI, and stub-only matching infrastructure scope.
 - [Community analytics](community-analytics.md) — Sentence-first organizer reporting, authentic non-AI copy, private exports, and distinct outcome definitions.
+- [Bundled server entrypoints](server-entrypoints.md) — Separate CLI startup from reusable workers; bundling can invalidate module-level main-entry guards.

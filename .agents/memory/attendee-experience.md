@@ -9,11 +9,11 @@ Invite/onboarding pages use the organizer's event identity, logo, and colors, ne
 
 **How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Keep event context visible without making it the portal's primary identity. Do not expose developer role-switching controls in attendee screens.
 
-The user has now explicitly requested a real backend using Vercel for hosting and Supabase for the database, limited to hosting and data capture. Matching and OpenAI/API work are not yet in scope.
+The user requested Vercel hosting and Supabase persistence, then expanded the backend scope to preparation for matching: relational infrastructure, deterministic stub labeling/scoring, job queues, and a dormant paid provider. Real paid calls are not yet authorized.
 
-**Why:** This supersedes the earlier frontend-only instruction. The user wants real data persistence now without enabling the matching engine or remote AI.
+**Why:** The infrastructure specification supersedes the earlier capture-only scope but explicitly says the UI is final and no provider key is available yet.
 
-**How to apply:** Build secure, owner-scoped data capture and production hosting against the requested providers once configured. Keep matching and remote AI disabled. Do not silently upload existing browser-local drafts, background text, or demo data; make any migration explicit.
+**How to apply:** Do backend work through data adapters without changing pages, components, copy, routes, layout or style. Keep stub mode as the default and make paid activation explicit. Do not silently upload browser-local drafts, background text or demo data. Preserve approved entries beyond three when adapting the older onboarding to three indexed matching slots; do not truncate profiles without consent.
 
 The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees review preselected contributions after optional links and before the matching explanation, and must keep at least three nonempty gives.
 
@@ -23,7 +23,7 @@ The typed path should collect three distinct dreams, then ask one or two targete
 
 The user explicitly chose "Frontend only with local analysis" for resume and LinkedIn-based suggestions.
 
-**Why:** They approved browser-local analysis; the later backend request excludes remote AI and matching.
+**Why:** They approved browser-local background analysis; permission to build matching infrastructure did not authorize uploading original resumes or pasted background.
 
 **How to apply:** Read supported resume contents locally and use pasted profile text for LinkedIn. Do not fetch profile URLs, upload original background files, or activate remote AI. Save only the profile information the attendee explicitly approves.
 

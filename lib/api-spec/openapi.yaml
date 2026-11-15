@@ -11,6 +11,43 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /capture:
+    post:
+      operationId: captureRequest
+      tags: [capture]
+      summary: Authorized capture and matching data adapter
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin]
+                payload: {}
+      responses:
+        "200":
+          description: Result shaped by the selected action
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {}
+        "401":
+          description: Sign in required
+        "403":
+          description: Access denied
+        "503":
+          description: Save or load failed; no silent fallback
   /healthz:
     get:
       operationId: healthCheck
@@ -25,6 +62,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     HealthStatus:
       type: object

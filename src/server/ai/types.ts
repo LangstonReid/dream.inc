@@ -1,0 +1,10 @@
+import type { LabelInput, LabelRow } from '../labeling/types.js';
+export interface Candidate {candidateId:string; text:string;prescore:number;parts:Record<string,unknown>}
+export interface ScoredCandidate {candidateId:string;dims:{direct:number;indirect:number;velocity:number;context:number;actionability:number};total:number;reason:string}
+export interface AIProvider {
+  readonly embeddingSpace:string;
+  labelEntry(input:LabelInput):Promise<LabelRow>;
+  embed(texts:string[]):Promise<number[][]>;
+  scoreCandidates(dream:string,candidates:Candidate[]):Promise<ScoredCandidate[]>;
+  writeIntro(match:{dream:string;give:string}):Promise<string>;
+}
