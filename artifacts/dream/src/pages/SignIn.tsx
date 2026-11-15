@@ -69,7 +69,7 @@ export default function SignIn() {
             )}
           </div>
           <p className="caption mt-6 text-center">
-            New here? <Link to="/i/long-table" className="tlink">Open an invite</Link> or <Link to="/org/events/new" className="tlink">host an event</Link>.
+            New here? <Link to="/join" className="tlink">Open an invite</Link> or <Link to="/org/events/new" className="tlink">host an event</Link>.
           </p>
         </Page>
       </main>

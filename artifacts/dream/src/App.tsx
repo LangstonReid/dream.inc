@@ -9,6 +9,8 @@ import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import { RoleSwitcher } from '@/components/role-switcher';
 import Landing from '@/pages/Landing';
 import Pricing from '@/pages/Pricing';
+import Privacy from '@/pages/Privacy';
+import Join from '@/pages/Join';
 import SignIn from '@/pages/SignIn';
 import Invite from '@/pages/Invite';
 import Onboard from '@/pages/Onboard';
@@ -58,17 +60,24 @@ function AttendeeMetadata() {
     : pathname.startsWith('/settings') ? 'Settings'
     : 'Welcome';
   useEffect(() => {
-    if (!attendee) {
+    const publicPage = pathname === '/privacy'
+      ? { title:'Privacy | Dream', description:'Dream does not sell your data. Learn about private community profiles, access controls and how to request deletion.' }
+      : pathname === '/join'
+        ? { title:'Join your community | Dream', description:'Paste your Dream invitation link or code to join your organization’s community.' }
+        : null;
+    if (!attendee && !publicPage) {
       document.title = 'Dream';
       return;
     }
-    document.title = `${section} | ${name}`;
+    document.title = publicPage?.title ?? `${section} | ${name}`;
     const original: { node: HTMLMetaElement; content: string }[] = [];
     for (const selector of ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]']) {
       const node = document.querySelector<HTMLMetaElement>(selector);
       if (!node) continue;
       original.push({ node, content: node.content });
-      node.content = selector.includes('title')
+      node.content = publicPage
+        ? selector.includes('title') ? publicPage.title : publicPage.description
+        : selector.includes('title')
         ? `${section} | ${name}`
         : personalPortal
           ? 'Your opportunities, conversations, and progress across every community you joined.'
@@ -77,7 +86,7 @@ function AttendeeMetadata() {
     return () => {
       original.forEach(({ node, content }) => { node.content = content; });
     };
-  }, [attendee, name, section, personalPortal]);
+  }, [attendee, name, section, personalPortal, pathname]);
   return null;
 }
 
@@ -104,6 +113,8 @@ function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/join" element={<Join />} />
               <Route path="/signin" element={liveEnabled ? <LiveSignIn /> : <SignIn />} />
               <Route path="/i/:token" element={<Invite />} />
               <Route path="/onboard" element={<Onboard />} />

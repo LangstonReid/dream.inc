@@ -2,3 +2,4 @@
 - [Community analytics](community-analytics.md) — Sentence-first organizer reporting, authentic non-AI copy, private exports, and distinct outcome definitions.
 - [Bundled server entrypoints](server-entrypoints.md) — Separate CLI startup from reusable workers; bundling can invalidate module-level main-entry guards.
 - [Matching AI policy](matching-ai-policy.md) — Mini for matching judgments, nano for typed-slot classification; model changes and paid activation require approval.
+- [Data privacy commitments](data-privacy.md) — No data sales, organization-scoped personal information, and deletion requests by email.

@@ -39,7 +39,7 @@ export default function Invite() {
     if (draft) logFunnel({ eventId: event.id, session: draft.id, type: 'view', screen: 'welcome' });
   }, [event?.id, event?.active, inProgress, forceWelcome, draft]);
 
-  if (!event) return <AttendeeError title="This link is not working" body="It may have expired or been mistyped. Ask your host for a fresh link." />;
+  if (!event) return <AttendeeError title="This link is not working" body="It may have expired or been mistyped. Ask your host for a fresh link." action={{label:'Enter another invite',onClick:()=>nav('/join')}} />;
   if (!event.active) return <AttendeeError event={event} title={`${event.name} is closed to new guests`} body="Your host has paused sign-ups for now." />;
   if (inProgress && !forceWelcome) return <Navigate to={`/onboard?e=${event.id}&resume=1`} replace />;
 

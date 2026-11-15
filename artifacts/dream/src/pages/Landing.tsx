@@ -57,7 +57,7 @@ export default function Landing() {
                 <Link to="/org/events/new" className="btn btn-accent" data-testid="button-hero-host">
                   Host an event <ArrowRight size={16} />
                 </Link>
-                <Link to="/i/long-table" className="btn btn-outline" data-testid="button-hero-join">
+                <Link to="/join" className="btn btn-outline" data-testid="button-hero-join">
                   Join with a link
                 </Link>
               </div>
@@ -184,7 +184,7 @@ export default function Landing() {
                   ))}
                 </ul>
                 <div className="mt-auto pt-10">
-                  <Link to="/i/long-table" className="btn btn-outline" data-testid="button-door-invite">Open my invite</Link>
+                  <Link to="/join" className="btn btn-outline" data-testid="button-door-invite">Open my invite</Link>
                 </div>
               </div>
             </div>

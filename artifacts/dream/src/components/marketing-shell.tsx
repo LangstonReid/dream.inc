@@ -16,7 +16,7 @@ export function MarketingNav() {
         </nav>
         <div className="hidden items-center gap-2 md:flex">
           <Link to="/org/events/new" className="btn btn-outline" data-testid="button-host-event">Host an event</Link>
-          <Link to="/i/long-table" className="btn btn-ink" data-testid="button-join-link">Join with a link</Link>
+          <Link to="/join" className="btn btn-ink" data-testid="button-join-link">Join with a link</Link>
         </div>
         <button className="icon-btn md:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="button-menu">
           {open ? <X size={18} /> : <Menu size={18} />}
@@ -30,7 +30,7 @@ export function MarketingNav() {
             <Link to="/signin" onClick={() => setOpen(false)} className="navlink">Sign in</Link>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link to="/org/events/new" className="btn btn-outline">Host an event</Link>
-              <Link to="/i/long-table" className="btn btn-ink">Join with a link</Link>
+              <Link to="/join" onClick={() => setOpen(false)} className="btn btn-ink">Join with a link</Link>
             </div>
           </div>
         </div>
@@ -51,8 +51,7 @@ export function MarketingFooter() {
           <a href="mailto:hello@dream.inc" className="tlink text-[15px]" data-testid="link-email">hello@dream.inc</a>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-muted">
             <Link to="/404" className="tlink text-ink-muted">Terms</Link>
-            <Link to="/404" className="tlink text-ink-muted">Privacy</Link>
-            <a href="https://www.linkedin.com" target="_blank" rel="noreferrer" className="tlink text-ink-muted">LinkedIn</a>
+            <Link to="/privacy" className="tlink text-ink-muted">Privacy</Link>
           </div>
           <p className="eyebrow">dream.inc, {new Date().getFullYear()}</p>
         </div>
