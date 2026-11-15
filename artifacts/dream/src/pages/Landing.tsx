@@ -90,6 +90,36 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* Builders' introduction */}
+        <section className="border-b border-line bg-paper" aria-labelledby="builders-video-title">
+          <div className="wrap section">
+            <div className="mx-auto mb-8 max-w-[650px] text-center sm:mb-10">
+              <Eyebrow>From the builders</Eyebrow>
+              <h2 id="builders-video-title" className="h2 mt-4">Why we’re building <em>Dream.</em></h2>
+              <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
+                Meet the people behind Dream. Hear what we’re building, why it matters, and how we want to help communities connect.
+              </p>
+            </div>
+            <div className="mx-auto max-w-[1152px] overflow-hidden rounded-[24px] border border-line bg-black shadow-xl sm:rounded-[32px]">
+              <iframe
+                className="aspect-video w-full border-0"
+                width="1152"
+                height="648"
+                src="https://www.youtube-nocookie.com/embed/NAiNaDbid10?rel=0&playsinline=1"
+                title="The people behind Dream: our purpose and the platform"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+            <p className="mt-5 text-center text-[13px] text-ink-muted">
+              Watch here or{' '}
+              <a className="tlink" href="https://www.youtube.com/watch?v=NAiNaDbid10" target="_blank" rel="noopener noreferrer">open on YouTube</a>.
+            </p>
+          </div>
+        </section>
+
         {/* Logos */}
         <section className="border-b border-line bg-paper">
           <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500&family=Inter:wght@800&display=swap" />
