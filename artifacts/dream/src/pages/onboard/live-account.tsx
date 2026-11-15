@@ -27,11 +27,12 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
       const a = draft.account;
       if (!a.firstName.trim() || !a.lastName.trim()) throw new Error('Add your first and last name.');
       if (!account) {
-        if (!/^\S+@\S+\.\S+$/.test(a.email)) throw new Error('Enter a valid email.');
+        const address=normalizedEmail(a.email);
+        if (!/^\S+@\S+\.\S+$/.test(address)) throw new Error('Enter a valid email.');
         if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
         if(!persistDraftForAuth(draft))throw new Error('Your browser could not keep a copy of your answers. Enable site storage before creating your account. Keep this tab open so your answers are not lost.');
-        rememberAuthIntent(a.email,next);
-        const result = await requireSupabase().auth.signUp({ email: a.email.trim(), password, options: {
+        rememberAuthIntent(address,next);
+        const result = await requireSupabase().auth.signUp({ email: address, password, options: {
           data: { firstName: a.firstName.trim(), lastName: a.lastName.trim() },
           emailRedirectTo: authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next),
         } });

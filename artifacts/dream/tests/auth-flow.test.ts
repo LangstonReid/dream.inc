@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {accountDestination,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,pendingAuthIntent,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
+import {accountDestination,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,normalizedEmail,pendingAuthIntent,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
 import {captureAuthReturn,completeAuthReturn} from '../src/lib/live/auth-return';
 import {newDraft,persistDraftForAuth,loadDraft} from '../src/lib/attendee/draft';
 
@@ -13,6 +13,7 @@ class MemoryStorage {
 Object.defineProperty(globalThis,'localStorage',{value:new MemoryStorage(),configurable:true});
 Object.defineProperty(globalThis,'sessionStorage',{value:new MemoryStorage(),configurable:true});
 const next='/onboard?e=event-123&resume=1';
+assert.equal(normalizedEmail('  Attendee.Name+test@Example.com  '),'attendee.name+test@example.com');
 for(const value of ['/org','/org/analytics','/org/events/new','/org/events/event-123?tab=people',next,'/matches','/profile','/i/example?welcome=1']){
   assert.equal(safeAuthNext(value),value);
 }
