@@ -9,11 +9,11 @@ Invite/onboarding pages use the organizer's event identity, logo, and colors, ne
 
 **How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Keep event context visible without making it the portal's primary identity. Do not expose developer role-switching controls in attendee screens.
 
-The latest user instruction is: "Don't build or connect any backend, just build front end."
+The user has now explicitly requested a real backend using Vercel for hosting and Supabase for the database, limited to hosting and data capture. Matching and OpenAI/API work are not yet in scope.
 
-**Why:** The user changed scope after initially approving live services. The attached specification still contains backend requirements, but the explicit message overrides them.
+**Why:** This supersedes the earlier frontend-only instruction. The user wants real data persistence now without enabling the matching engine or remote AI.
 
-**How to apply:** Use browser-only persistence and clearly identified previews for account creation, goal drafting, file selection, and matching. Do not activate provisioned auth, AI, storage, or email services unless the user later explicitly requests backend work.
+**How to apply:** Build secure, owner-scoped data capture and production hosting against the requested providers once configured. Keep matching and remote AI disabled. Do not silently upload existing browser-local drafts, background text, or demo data; make any migration explicit.
 
 The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees review preselected contributions after optional links and before the matching explanation, and must keep at least three nonempty gives.
 
