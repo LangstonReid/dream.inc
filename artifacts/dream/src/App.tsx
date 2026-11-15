@@ -28,7 +28,9 @@ import AdminMatching from '@/pages/AdminMatching';
 import NotFound from '@/pages/NotFound';
 import { liveEnabled } from '@/lib/live/client';
 import LiveSignIn from '@/pages/LiveSignIn';
+import AuthCallback from '@/pages/AuthCallback';
 import { LiveBoundary } from '@/components/live-boundary';
+import { demoBase, demoMode } from '@/lib/runtime-mode';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -105,7 +107,7 @@ function App() {
   return (
     <StoreProvider>
       <TooltipProvider delayDuration={150}>
-        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
+        <BrowserRouter basename={demoMode?demoBase:import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <ScrollTop />
           <AttendeeMetadata />
           <RoutedErrorBoundary>
@@ -116,6 +118,7 @@ function App() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/join" element={<Join />} />
               <Route path="/signin" element={liveEnabled ? <LiveSignIn /> : <SignIn />} />
+              <Route path="/auth/callback" element={liveEnabled ? <AuthCallback /> : <Navigate to="/signin" replace />} />
               <Route path="/i/:token" element={<Invite />} />
               <Route path="/onboard" element={<Onboard />} />
               <Route path="/home" element={<Navigate to="/matches" replace />} />

@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils';
 import { liveEnabled } from '@/lib/live/client';
 
 import { ACCENT_SWATCHES } from '@/data/content';
+import { demoBase, demoMode } from '@/lib/runtime-mode';
 
 export function joinUrl(token: string) {
-  return `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/i/${token}`;
+  return `${window.location.origin}${demoMode?demoBase:import.meta.env.BASE_URL.replace(/\/$/, '')}/i/${token}`;
 }
 
 export function CopyLink({ url }: { url: string }) {

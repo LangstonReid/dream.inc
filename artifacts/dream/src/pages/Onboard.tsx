@@ -96,10 +96,17 @@ function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
 export default function Onboard() {
   const [params] = useSearchParams();
   const { state } = useStore();
+  const nav=useNavigate();
+  const [restart,setRestart]=useState<string|null>(null);
   const eventId = params.get('e') ?? state.inviteEventId ?? '';
   const ev = getEvent(state, eventId);
   if (!eventId) return <Navigate to="/matches" replace />;
   if (!ev) return <AttendeeError title="This link is not working" body="The event could not be found. Ask your host for a fresh link." />;
   if (!ev.active) return <AttendeeError title={`${ev.name} is closed to new guests`} body="Your host has paused sign-ups for now." event={ev} />;
-  return <Flow key={ev.id} eventId={ev.id} resumed={params.get('resume') === '1'} />;
+  if(params.get('resume')==='1'&&!loadDraft(eventId)&&restart!==eventId){
+    const account=state.attendee.sessionId?state.attendee.accounts[state.attendee.sessionId]:null;
+    if(account?.memberships.some(m=>m.eventId===eventId))return <AttendeeError event={ev} title="Your profile is already saved" body="You have already joined this community. Open your profile to review or update your information." action={{label:'Open my profile',onClick:()=>nav('/profile')}} />;
+    return <AttendeeError event={ev} title="Your earlier answers are on another browser" body="We could not find an active draft in this browser. Your account can still be used here, but private onboarding answers do not transfer between browsers or devices. Return to the browser where you started, or begin again here." action={{label:'Start again here',onClick:()=>setRestart(eventId)}} />;
+  }
+  return <Flow key={ev.id} eventId={ev.id} resumed={params.get('resume') === '1'&&restart!==eventId} />;
 }

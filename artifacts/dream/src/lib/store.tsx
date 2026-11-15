@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { liveEnabled, supabase } from './live/client';
+import { demoMode } from './runtime-mode';
+import { demoAttendee } from './demo-seed';
 import { loadCapture, saveCapture, fetchInvite, type CaptureData } from './live/data';
 import { people } from '@/data/people';
 import { emptyAttendee, type AttendeeState } from './attendee/types';
@@ -51,10 +53,11 @@ export interface StoreState {
   attendee: AttendeeState;
 }
 
-const KEY = 'dream-demo-state-v1';
+const KEY = demoMode ? 'dream-showcase-state-v1' : 'dream-demo-state-v1';
 
 function initialState(): StoreState {
   const p = people[0];
+  const demoAccount=demoMode?demoAttendee():null;
   return {
     analytics: emptyAnalytics(),
     dreamCheckins: {},
@@ -91,7 +94,7 @@ function initialState(): StoreState {
     manual: [],
     inviteEventId: null,
     joinedEvents: [],
-    attendee: emptyAttendee(),
+    attendee: demoAccount?{accounts:{[demoAccount.id]:demoAccount},sessionId:demoAccount.id}:emptyAttendee(),
     ...(liveEnabled ? { capture: { userId: null, ownedEventIds: [], people: [] } } : {}),
   };
 }
@@ -127,7 +130,7 @@ interface Ctx {
   sync: 'saved' | 'saving' | 'error';
   error: string | null;
   retry: () => Promise<void>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<StoreState | undefined>;
   loadInvite: (key: string) => Promise<void>;
 }
 
@@ -156,6 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     next.createdEvents = [...next.createdEvents, ...ref.current.createdEvents.filter(e => !next.createdEvents.some(n => n.id === e.id))];
     persisted.current = next;
     replace(next);
+    return next;
   }, [replace]);
   useEffect(() => {
     if (!supabase) return;
@@ -198,10 +202,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSync('saving'); setError(null);
     const version = generation.current;
     const work = queue.current.catch(() => undefined).then(async () => {
-      if (version !== generation.current) return;
+      if (version !== generation.current) throw new Error('Your sign-in changed before saving. Your answers have not been cleared.');
       const snapshot = ref.current;
       await saveCapture(persisted.current, snapshot, snapshot.capture!.userId!);
-      if (version !== generation.current) return;
+      if (version !== generation.current) throw new Error('Your sign-in changed while saving. Sign in again to check your saved profile; your answers have not been cleared.');
       persisted.current = snapshot;
       if (ref.current === snapshot) { dirty.current = false; setSync('saved'); }
     }).catch((e) => {

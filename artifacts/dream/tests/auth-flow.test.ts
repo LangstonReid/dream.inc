@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {accountDestination,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
+import {captureAuthReturn,completeAuthReturn} from '../src/lib/live/auth-return';
+import {newDraft,persistDraftForAuth,loadDraft} from '../src/lib/attendee/draft';
+
+class MemoryStorage {
+  data=new Map<string,string>();
+  getItem(key:string){return this.data.get(key)??null;}
+  setItem(key:string,value:string){this.data.set(key,String(value));}
+  removeItem(key:string){this.data.delete(key);}
+}
+Object.defineProperty(globalThis,'localStorage',{value:new MemoryStorage(),configurable:true});
+Object.defineProperty(globalThis,'sessionStorage',{value:new MemoryStorage(),configurable:true});
+const next='/onboard?e=event-123&resume=1';
+for(const value of ['/org','/org/analytics','/org/events/new','/org/events/event-123?tab=people',next,'/matches','/profile','/i/example?welcome=1']){
+  assert.equal(safeAuthNext(value),value);
+}
+for(const value of ['https://evil.invalid','//evil.invalid','/\\evil.invalid','/%2Fevil.invalid','/%5Cevil.invalid','/%252fevil.invalid','/org/../profile','/signin','/auth/callback','/admin','/org?next=https://evil.invalid','/onboard?e=a&e=b','/onboard?e=https://evil.invalid','/profile#access_token=secret','/\n/org']){
+  assert.equal(safeAuthNext(value),null,value);
+}
+assert.equal(authCallbackUrl('https://app.invalid','/dream/',next),'https://app.invalid/dream/auth/callback?next=%2Fonboard%3Fe%3Devent-123%26resume%3D1');
+assert.ok(authCallbackUrl('https://app.invalid','/',next,true).endsWith('&flow=recovery'));
+let cleaned='';
+const input=captureAuthReturn(`https://app.invalid/signin?next=${encodeURIComponent(next)}#access_token=synthetic-access&refresh_token=synthetic-refresh&type=signup`,'/',value=>{cleaned=value;});
+assert.equal(input?.kind,'tokens');
+assert.equal(cleaned,`/auth/callback?next=${encodeURIComponent(next)}`);
+assert.ok(!cleaned.includes('synthetic'));
+assert.equal(captureAuthReturn('https://app.invalid/signin?mode=signup','/',()=>assert.fail()),null);
+assert.equal(captureAuthReturn('https://app.invalid/i/example?code=not-auth','/',()=>assert.fail()),null);
+assert.equal(captureAuthReturn('https://app.invalid/dream/auth/callback?code=synthetic-code','/dream/',value=>{cleaned=value;})?.kind,'code');
+assert.equal(cleaned,'/dream/auth/callback');
+assert.equal(captureAuthReturn('https://app.invalid/#error=access_denied&error_code=otp_expired','/',value=>{cleaned=value;})?.kind,'error');
+assert.equal(cleaned,'/auth/callback');
+assert.equal(captureAuthReturn('https://app.invalid/auth/callback?token_hash=synthetic-hash&type=recovery','/',()=>{})?.kind,'otp');
+assert.equal(captureAuthReturn('https://app.invalid/auth/callback','/',()=>{})?.kind,'missing');
+
+let verified=true,session=true,fail=false,calls=0;
+const user={id:'test-user',email:'controlled@example.invalid',email_confirmed_at:'2026-01-01'};
+const result=()=>({data:{session:session?{user}:null},error:fail?{code:'otp_expired'}:null});
+const client={auth:{
+  setSession:async()=>{calls++;return result();},
+  exchangeCodeForSession:async()=>result(),
+  verifyOtp:async()=>result(),
+  getUser:async()=>({data:{user:{...user,email_confirmed_at:verified?user.email_confirmed_at:undefined}},error:null}),
+}} as unknown as SupabaseClient;
+assert.equal((await completeAuthReturn(client,input)).user.id,user.id);
+assert.equal(calls,1);
+verified=false;
+await assert.rejects(completeAuthReturn(client,input),/confirmed/);
+verified=true;session=false;
+await assert.rejects(completeAuthReturn(client,input),/invalid|expired/);
+session=true;fail=true;
+await assert.rejects(completeAuthReturn(client,input));
+assert.ok(!authMessage({code:'unknown',message:'sensitive-provider-details'}).includes('sensitive-provider-details'));
+assert.match(authMessage({code:'email_address_not_authorized'}),/not available/);
+assert.match(authMessage({code:'email_not_confirmed'}),/Confirm your email/);
+
+rememberAuthIntent(' Controlled@Example.invalid ',next);
+assert.equal(pendingAuthNext('controlled@example.invalid'),next);
+assert.equal(pendingAuthNext('another@example.invalid'),null);
+allowPasswordRecovery(user.id);
+assert.equal(hasPasswordRecovery(user.id),true);
+assert.equal(hasPasswordRecovery('different-user'),false);
+clearPasswordRecovery();
+assert.equal(hasPasswordRecovery(user.id),false);
+const draft=newDraft('event-123');
+draft.typed=['one dream','another dream','third dream'];
+assert.equal(persistDraftForAuth(draft),true);
+assert.deepEqual(loadDraft('event-123')?.typed,draft.typed);
+const realSet=localStorage.setItem.bind(localStorage);
+localStorage.setItem=()=>{throw new Error('storage blocked');};
+assert.equal(persistDraftForAuth({...draft,typed:['unsaved edit','another dream','third dream']}),false);
+localStorage.setItem=realSet;
+assert.deepEqual(loadDraft('event-123')?.typed,draft.typed);
+const state={capture:{ownedEventIds:[] as string[]},attendee:{accounts:{[user.id]:{memberships:[] as unknown[]}}}};
+assert.equal(accountDestination(state,user.id),'/org/events/new');
+state.attendee.accounts[user.id].memberships.push({});
+assert.equal(accountDestination(state,user.id),'/matches');
+state.capture.ownedEventIds.push('event-123');
+assert.equal(accountDestination(state,user.id),'/org');
+assert.equal(accountDestination(state,user.id,next),next);
+console.log('auth destinations, callback cleanup, confirmation, recovery and draft-preservation regressions passed');

@@ -1,0 +1,111 @@
+/** Only application destinations, never another origin or another auth page. */
+export function safeAuthNext(value: string | null | undefined): string | null {
+  if (!value || value.length > 2048 || !value.startsWith('/') || value.startsWith('//')) return null;
+  try {
+    const decoded = decodeURIComponent(value);
+    if (/[\u0000-\u0020\\]/.test(decoded) || decoded.startsWith('//') || /%(?:2f|5c)/i.test(decoded)) return null;
+    if (decoded.split('?')[0].split('/').some(part => part === '..' || part === '.')) return null;
+    const url = new URL(value, 'https://auth.invalid');
+    if (url.origin !== 'https://auth.invalid' || url.hash) return null;
+    if (!/^\/(?:org(?:\/(?:analytics|events(?:\/[A-Za-z0-9_-]+)?))?|onboard|profile|settings|home|join|(?:matches|messages)(?:\/[A-Za-z0-9_-]+)?|i\/[A-Za-z0-9_-]+)$/.test(url.pathname)) return null;
+    const keys = url.pathname === '/onboard' ? ['e', 'resume']
+      : url.pathname.startsWith('/org/events/') ? ['tab']
+      : url.pathname.startsWith('/i/') ? ['welcome'] : [];
+    for (const [key, entry] of url.searchParams) {
+      if (!keys.includes(key) || !/^[A-Za-z0-9_-]{1,200}$/.test(entry) || url.searchParams.getAll(key).length !== 1) return null;
+    }
+    return url.pathname + url.search;
+  } catch { return null; }
+}
+
+export function authCallbackUrl(origin: string, base: string, next?: string | null, recovery = false): string {
+  const url = new URL(`${base.replace(/\/?$/, '/')}auth/callback`, origin);
+  const target = safeAuthNext(next);
+  if (target) url.searchParams.set('next', target);
+  if (recovery) url.searchParams.set('flow', 'recovery');
+  return url.toString();
+}
+
+export function normalizedEmail(email: string): string { return email.trim().toLowerCase(); }
+
+export function authMessage(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  switch (code) {
+    case 'email_not_confirmed': return 'Confirm your email before signing in. You can request another confirmation below.';
+    case 'invalid_credentials': return 'That email and password did not match. Try again or reset your password.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit': return 'Too many requests. Wait a few minutes before trying again.';
+    case 'email_address_not_authorized':
+    case 'email_provider_disabled': return 'Account email is not available for this address yet. Contact hello@dream.inc for help.';
+    case 'unexpected_failure':
+    case 'email_delivery_failed': return 'We could not send the account email. Please try again later or contact hello@dream.inc.';
+    case 'user_already_exists': return 'If you already have an account, sign in or reset your password instead.';
+    case 'weak_password': return 'Choose a stronger password with at least 8 characters.';
+    case 'same_password': return 'Choose a password different from your current one.';
+    case 'otp_expired':
+    case 'access_denied':
+    case 'invalid_link': return 'This email link is invalid, expired or already used. Sign in if you confirmed earlier, or request a new link.';
+    case 'flow_state_not_found':
+    case 'flow_state_expired':
+    case 'bad_code_verifier':
+    case 'pkce_verifier_missing': return 'This link could not be completed in this browser. Open it where you requested it, or request a new link here.';
+    case 'confirmation_missing': return 'Your email has not been confirmed. Request another confirmation before continuing.';
+    case 'account_loading': return 'Your account could not finish loading. Your answers are safe; please try again.';
+    default: return 'We could not complete this account request. Check your connection and try again. If it continues, contact hello@dream.inc.';
+  }
+}
+
+export class AuthFlowError extends Error {
+  constructor(public code: string) { super(authMessage({code})); this.name = 'AuthFlowError'; }
+}
+
+const INTENT = 'dream-auth-intent-v1';
+const COOLDOWN = 'dream-auth-email-until-v1';
+const RECOVERY = 'dream-auth-recovery-v1';
+export function rememberAuthIntent(email: string, next: string | null) {
+  try { localStorage.setItem(INTENT, JSON.stringify({email:normalizedEmail(email), next:safeAuthNext(next), at:Date.now()})); } catch { /* No passwords or profile text are stored here. */ }
+}
+export function pendingAuthNext(email: string): string | null {
+  try {
+    const intent = JSON.parse(localStorage.getItem(INTENT) ?? 'null');
+    if (!intent || normalizedEmail(email) !== intent.email || Date.now() - intent.at > 48 * 3600e3 || intent.at > Date.now()) return null;
+    return safeAuthNext(intent.next);
+  } catch { return null; }
+}
+export function clearAuthIntent(email: string) {
+  try {
+    const intent = JSON.parse(localStorage.getItem(INTENT) ?? 'null');
+    if (intent?.email === normalizedEmail(email)) localStorage.removeItem(INTENT);
+  } catch { /* Storage may be unavailable. */ }
+}
+export function recordAuthEmailRequest(): number {
+  const until = Date.now() + 60_000;
+  try { localStorage.setItem(COOLDOWN, String(until)); } catch { /* UI also keeps its own deadline. */ }
+  return until;
+}
+export function authEmailDeadline(): number {
+  try {
+    const until = Number(localStorage.getItem(COOLDOWN));
+    return Number.isFinite(until) ? Math.min(until, Date.now() + 60_000) : 0;
+  } catch { return 0; }
+}
+// A short-lived UI context, not a replacement for Supabase authorization.
+export function allowPasswordRecovery(userId: string) {
+  try { sessionStorage.setItem(RECOVERY, JSON.stringify({userId, until:Date.now() + 15 * 60_000})); }
+  catch { throw new AuthFlowError('invalid_link'); }
+}
+export function hasPasswordRecovery(userId: string | null | undefined): boolean {
+  try {
+    const grant = JSON.parse(sessionStorage.getItem(RECOVERY) ?? 'null');
+    return !!userId && grant?.userId === userId && grant.until > Date.now() && grant.until <= Date.now() + 15 * 60_000;
+  } catch { return false; }
+}
+export function clearPasswordRecovery() { try { sessionStorage.removeItem(RECOVERY); } catch { /* Nothing to clear. */ } }
+
+export function accountDestination(
+  state: {capture?: {ownedEventIds: string[]}; attendee: {accounts: Record<string, {memberships: unknown[]}>}},
+  userId: string, requested?: string | null,
+): string {
+  return safeAuthNext(requested) ?? (state.capture?.ownedEventIds.length ? '/org'
+    : state.attendee.accounts[userId]?.memberships.length ? '/matches' : '/org/events/new');
+}

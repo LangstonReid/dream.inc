@@ -1,8 +1,9 @@
 import type { Draft, Step } from './types';
 import { uid } from './text';
+import { demoMode } from '../runtime-mode';
 
 const TTL = 48 * 3600e3;
-const key = (eventId: string) => `attendee-draft-v1:${eventId}`;
+const key = (eventId: string) => `${demoMode?'dream-showcase-draft-v1':'attendee-draft-v1'}:${eventId}`;
 
 export function newDraft(eventId: string): Draft {
   const now = new Date();
@@ -58,6 +59,13 @@ export function saveDraft(d: Draft): Draft {
     /* storage full: keep in memory */
   }
   return next;
+}
+
+/** Email navigation must never discard an answer that only exists in memory. */
+export function persistDraftForAuth(d: Draft): boolean {
+  const saved=saveDraft(d);
+  try { return localStorage.getItem(key(d.eventId))===JSON.stringify(saved); }
+  catch { return false; }
 }
 
 /**

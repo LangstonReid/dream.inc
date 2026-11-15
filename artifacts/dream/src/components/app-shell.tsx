@@ -36,7 +36,7 @@ const ROLE_LABEL: Record<Role, string> = { attendee: 'Attendee', organizer: 'Org
 export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
   const { state, retry } = useStore();
   const { pathname } = useLocation();
-  const role = pathname.startsWith('/org') ? 'organizer' : state.role;
+  const role = pathname.startsWith('/org') ? 'organizer' : pathname.startsWith('/admin') ? 'admin' : state.role;
   const routeEventId = pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
   const currentEventId = routeEventId && getEvents(state).some((event) => event.id === routeEventId)
     ? routeEventId

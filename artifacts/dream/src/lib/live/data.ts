@@ -25,9 +25,10 @@ interface Snapshot {
   profile: Partial<LocalAccount>;
   preferences: Pick<StoreState,'organizationBrandDefaults'|'eventBrandingEnabled'|'eventBrandOverrides'|'brandHistory'|'brandFeatureInterests'>;
 }
-export async function captureRequest<T>(action:string,payload?:unknown):Promise<T>{
+export async function captureRequest<T>(action:string,payload?:unknown,expectedUserId?:string):Promise<T>{
   const session=await requireSupabase().auth.getSession();
   if(session.error)throw new Error(session.error.message);
+  if(expectedUserId&&session.data.session?.user.id!==expectedUserId)throw new Error('Your sign-in changed before saving. Sign in again; your answers have not been cleared.');
   const response=await fetch(`${import.meta.env.BASE_URL.replace(/\/$/,'')}/api/capture`,{
     method:'POST',headers:{'Content-Type':'application/json',...(session.data.session?{Authorization:`Bearer ${session.data.session.access_token}`}:{})},
     body:JSON.stringify({action,payload}),
@@ -86,7 +87,7 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
   const before = previous.attendee.accounts[userId];
   const membershipChanged = JSON.stringify(a?.memberships) !== JSON.stringify(before?.memberships);
   if (a && (membershipChanged || JSON.stringify(accountData(a)) !== JSON.stringify(before ? accountData(before) : null))) {
-    await captureRequest('profile',accountData(a));
+    await captureRequest('profile',accountData(a),userId);
   }
   const preferences = (s: StoreState) => ({
     organizationBrandDefaults: s.organizationBrandDefaults,
@@ -95,7 +96,7 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
   });
   if (JSON.stringify(preferences(previous)) !== JSON.stringify(preferences(next))) {
     assertNoEmbeddedFiles(preferences(next));
-    await captureRequest('preferences',preferences(next));
+    await captureRequest('preferences',preferences(next),userId);
   }
   const oldEvents = getEvents(previous);
   for (const ev of getEvents(next)) {
@@ -103,7 +104,7 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
     if (prior && !previous.capture?.ownedEventIds.includes(ev.id)) continue;
     if (JSON.stringify(prior) === JSON.stringify(ev)) continue;
     assertNoEmbeddedFiles(ev);
-    await captureRequest('event',ev);
+    await captureRequest('event',ev,userId);
   }
   for (const m of a?.memberships ?? []) {
     const prior = before?.memberships.find(p => p.eventId === m.eventId);
@@ -116,12 +117,12 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
         const key=side==='dream'?'dreams':'gives';
         for(let i=0;i<3;i++){
           const item=m.profile[key][i],was=prior.profile[key][i];
-          if(item.text!==was.text||item.category!==was.category)await captureRequest('entry',{eventId:m.eventId,side,position:i+1,text:item.text,category:item.category});
+          if(item.text!==was.text||item.category!==was.category)await captureRequest('entry',{eventId:m.eventId,side,position:i+1,text:item.text,category:item.category},userId);
         }
       }
       continue;
     }
-    await captureRequest('membership',memberData(m));
+    await captureRequest('membership',memberData(m),userId);
   }
 }
 function assertNoEmbeddedFiles(value: unknown) {
