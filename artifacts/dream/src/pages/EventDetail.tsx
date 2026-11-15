@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Copy, Search } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
-import { Avatar, Chip, EmptyState, EventMark, LineChart, Page, Stat } from '@/components/dream';
+import { Avatar, Chip, EmptyState, EventMark, Page, Stat } from '@/components/dream';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -11,55 +11,20 @@ import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/lib/store';
 import { eventPeople, getEvent, getMatches, getPerson } from '@/lib/selectors';
 import { buildReason } from '@/data/matches';
-import { signupSeries } from '@/data/signups';
 import { mulberry32 } from '@/data/rng';
 import type { DreamEvent, Match, Person, PersonStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
-import { CopyLink, joinUrl } from './EventNew';
+import { joinUrl } from './EventNew';
 import { EventAnalytics } from './org/EventAnalytics';
 import BrandingSettings from '@/components/organizer/BrandingSettings';
 import { liveEnabled } from '@/lib/live/client';
 import { useLiveRoomMatches } from '@/lib/live/matches';
 
-type Tab = 'dashboard' | 'people' | 'matches' | 'analytics' | 'settings';
+type Tab = 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
 
 function StatusBadge({ s }: { s: PersonStatus }) {
   return <span className={cn('badge', s === 'network' && 'badge-success')}>{STATUS_LABEL[s]}</span>;
-}
-
-/* ---------------- Event dashboard ---------------- */
-function Dashboard({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
-  const series = liveEnabled ? Array.from({ length: 14 }, (_, i) => {
-    const date = new Date(); date.setDate(date.getDate() - 13 + i);
-    return { label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), count: ppl.filter(p => new Date(p.joinedAt) <= date).length };
-  }) : signupSeries(ev.id);
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
-        <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
-        <Stat label="Matches made" value={ms.filter((m) => m.status !== 'skipped').length} />
-        <Stat label="Intros accepted" value={ms.filter((m) => m.status === 'accepted').length} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <section className="card p-6">
-          <p className="eyebrow">Sign-ups, last 14 days</p>
-          <div className="mt-6">
-            {ppl.length ? <LineChart data={series} /> : <p className="caption">Sign-ups appear here once guests open the link.</p>}
-          </div>
-        </section>
-        <section className="card p-6">
-          <p className="eyebrow">Join link</p>
-          <p className="mt-2 text-[14px] text-ink-muted">Anyone with this link can take a seat.</p>
-          <div className="mt-4">
-            <CopyLink url={joinUrl(ev.token)} />
-          </div>
-          <Link to={`/i/${ev.token}`} className="tlink mt-4 inline-block text-[14px]">Preview the invite</Link>
-        </section>
-      </div>
-    </div>
-  );
 }
 
 function EventJoinLink({ ev }: { ev: DreamEvent }) {
@@ -511,11 +476,9 @@ export default function EventDetail() {
   const { state } = useStore();
   const ev = getEvent(state, id);
   const requestedTab = params.get('tab');
-  const tab: Tab = requestedTab === 'overview'
-    ? 'dashboard'
-    : (['dashboard', 'people', 'matches', 'analytics', 'settings'] as const).includes(requestedTab as Tab)
-      ? requestedTab as Tab
-      : 'dashboard';
+  const tab: Tab = (['people', 'matches', 'analytics', 'settings'] as const).includes(requestedTab as Tab)
+    ? requestedTab as Tab
+    : 'people';
   const ppl = useMemo(() => (ev ? eventPeople(ev.id, state) : []), [ev, state]);
   const ms = ev ? getMatches(state).filter((m) => m.eventId === ev.id) : [];
 
@@ -528,7 +491,6 @@ export default function EventDetail() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'dashboard', label: 'Dashboard' },
     { id: 'people', label: 'People' },
     { id: 'matches', label: 'Matches' },
     { id: 'analytics', label: 'Analytics' },
@@ -555,7 +517,7 @@ export default function EventDetail() {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
-              onClick={() => setParams(t.id === 'dashboard' ? {} : { tab: t.id }, { replace: true })}
+              onClick={() => setParams({ tab: t.id }, { replace: true })}
               className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
               data-testid={`tab-event-${t.id}`}
             >
@@ -566,7 +528,6 @@ export default function EventDetail() {
           ))}
         </div>
         <div className="mt-8">
-          {tab === 'dashboard' && <Dashboard ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'people' && <People ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'analytics' && <EventAnalytics key={ev.id} ev={ev} />}
