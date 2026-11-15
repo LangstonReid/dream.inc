@@ -66,7 +66,7 @@ function NorthStar({ value, onSave }: { value: string; onSave: (v: string) => vo
   return (
     <section className="rounded-[20px] bg-accent p-5 text-accent-foreground sm:p-6">
       <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
-      <p id="p-ns-sub" className="mt-1.5 max-w-[56ch] text-[14px] leading-[1.5] opacity-90">Your overarching goal for this stage of life. Let it guide your decisions and keep your dreams pointed the same way.</p>
+      <p id="p-ns-sub" className="mt-1.5 max-w-[56ch] text-[14px] leading-[1.5] opacity-90">What's your overarching goal for this stage of life? Let it guide your dreams.</p>
       <label htmlFor="p-ns" className="sr-only">North Star</label>
       <textarea ref={input} id="p-ns" aria-describedby="p-ns-sub" rows={2} className="mt-2 w-full resize-none overflow-hidden rounded-xl border border-white/25 bg-white/10 px-3 py-2 font-display text-[22px] leading-[1.3] focus:outline-none focus:ring-2 focus:ring-white/70" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v.trim() !== value && onSave(v.trim())} data-testid="input-profile-north-star" />
       {!v.trim() && <p className="text-[12px]">Your North Star cannot be empty.</p>}
