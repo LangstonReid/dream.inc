@@ -38,9 +38,16 @@ export function Wordmark({ to = '/', className, light }: { to?: string; classNam
     <Link
       to={to}
       data-testid="link-wordmark"
-      className={cn('font-display text-[28px] leading-none tracking-[-0.035em] rounded-md focus-visible:outline-2 focus-visible:outline-accent', light ? 'text-paper' : 'text-ink', className)}
+      aria-label="Dream home"
+      className={cn('inline-flex min-h-11 w-[124px] shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-accent', light && 'rounded-lg bg-paper px-2', className)}
     >
-      dream
+      <img
+        src={`${import.meta.env.BASE_URL}dream-logo.png`}
+        alt="dream"
+        width={248}
+        height={72}
+        className="block h-auto w-full mix-blend-multiply"
+      />
     </Link>
   );
 }
