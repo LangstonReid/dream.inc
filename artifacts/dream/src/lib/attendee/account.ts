@@ -77,7 +77,7 @@ export function finalizeDraft(s: StoreState, d: Draft, opts: { existingId?: stri
   if (existing) {
     const had = existing.memberships.find((m) => m.eventId === d.eventId);
     const memberships = had
-      ? existing.memberships.map((m) => (m.eventId === d.eventId ? (opts.overwrite ? { ...fresh, dismissed: m.dismissed, dismissedTopics: m.dismissedTopics, accepted: m.accepted } : m) : m))
+      ? existing.memberships.map((m) => (m.eventId === d.eventId ? (opts.overwrite ? { ...fresh, dismissed: m.dismissed, dismissedTopics: m.dismissedTopics, accepted: m.accepted, outcomes: m.outcomes } : m) : m))
       : [...existing.memberships, fresh];
     acct = { ...existing, memberships, activeEventId: d.eventId, googleConnected: existing.googleConnected || opts.googleConnected };
   } else {

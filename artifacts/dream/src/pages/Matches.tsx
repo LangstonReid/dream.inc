@@ -1,15 +1,18 @@
 import { useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Check, ChevronRight, Undo2 } from 'lucide-react';
 import { Avatar, Page } from '@/components/dream';
-import { EventSwitcher, NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
+import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { useToast } from '@/hooks/use-toast';
-import { useStore } from '@/lib/store';
+import { useStore, type StoreState } from '@/lib/store';
 import { patchAccount, patchMembership } from '@/lib/attendee/account';
-import { computeMatches, displayName, summaryLine, type LocalMatch } from '@/lib/attendee/matching';
-import { timeAgo } from '@/lib/selectors';
+import { displayName, summaryLine, type LocalMatch } from '@/lib/attendee/matching';
+import { computeAccountMatches, hasOutcome, personFromRouteId, threadFor, toggleOutcome, type AccountMatch, type MatchContext } from '@/lib/attendee/portfolio';
+import { getEvent, timeAgo } from '@/lib/selectors';
 import { cn } from '@/lib/utils';
-import type { LocalAccount, Membership } from '@/lib/attendee/types';
+import type { LocalAccount } from '@/lib/attendee/types';
+
+const evName = (s: StoreState, id: string) => getEvent(s, id)?.name ?? 'An event you joined';
 
 function DirectionTag({ m }: { m: LocalMatch }) {
   return (
@@ -23,10 +26,11 @@ function StrengthTag({ m }: { m: LocalMatch }) {
   return <span className={cn('badge', m.strength === 'Strong' && 'badge-success')}>{m.strength}</span>;
 }
 
-function MatchRow({ m, active, accepted }: { m: LocalMatch; active: boolean; accepted: boolean }) {
+function MatchRow({ am, active, accepted, names }: { am: AccountMatch; active: boolean; accepted: boolean; names: string[] }) {
+  const m = am.best.match;
   return (
     <li>
-      <Link to={`/matches/${m.person.id}`} className={cn('card-flat flex items-start gap-3 p-4 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent', active && 'border-accent')} data-testid={`card-match-${m.person.id}`}>
+      <Link to={`/matches/${m.person.id}?event=${encodeURIComponent(am.best.eventId)}`} className={cn('card-flat flex items-start gap-3 p-4 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent', active && 'border-accent')} data-testid={`card-match-${m.person.id}`}>
         <Avatar name={m.person.name} size={44} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
@@ -39,6 +43,7 @@ function MatchRow({ m, active, accepted }: { m: LocalMatch; active: boolean; acc
             <StrengthTag m={m} />
             {accepted && <span className="badge">Accepted</span>}
           </div>
+          <p className="mt-2 truncate font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted" data-testid={`text-match-events-${m.person.id}`}>{names.join(' · ')}</p>
         </div>
         <ChevronRight size={18} className="mt-3 shrink-0 text-ink-muted" />
       </Link>
@@ -46,26 +51,32 @@ function MatchRow({ m, active, accepted }: { m: LocalMatch; active: boolean; acc
   );
 }
 
-function Detail({ m, account, membership }: { m: LocalMatch; account: LocalAccount; membership: Membership }) {
-  const { update } = useStore();
+function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchContext; account: LocalAccount; onPick: (eventId: string) => void }) {
+  const { state, update } = useStore();
   const nav = useNavigate();
   const { toast } = useToast();
+  const m = ctx.match;
+  const membership = account.memberships.find((x) => x.eventId === ctx.eventId);
   const first = m.person.name.split(' ')[0];
-  const threadId = membership.accepted[m.person.id];
+  const ownThread = membership?.accepted[m.person.id];
+  const anyThread = threadFor(account, m.person.id);
+  if (!membership) return null;
+  const outcome = m.direction === 'help-you'
+    ? { kind: 'dream-achieved' as const, personId: m.person.id, dreamText: m.mine }
+    : { kind: 'helped-other' as const, personId: m.person.id, dreamText: m.theirs };
+  const done = hasOutcome(membership, outcome.kind, outcome.personId, outcome.dreamText);
 
   const accept = () => {
-    const tid = threadId ?? `tx-${account.id}-${m.person.id}`;
-    if (!threadId) {
+    // One conversation per person: reuse an existing thread from any event so no messages are lost.
+    const tid = anyThread ?? `tx-${account.id}-${m.person.id}`;
+    if (!ownThread) {
       update((s) => {
         let next = s;
         if (!s.extraThreads.some((t) => t.id === tid)) {
-          next = {
-            ...next,
-            extraThreads: [...next.extraThreads, { id: tid, matchId: m.id, personId: m.person.id, unread: false, messages: [] }],
-            extraMatches: next.extraMatches.some((x) => x.id === m.id)
-              ? next.extraMatches
-              : [...next.extraMatches, { id: m.id, eventId: membership.eventId, aId: `acct:${account.id}`, bId: m.person.id, score: Math.round(m.score * 10), reason: summaryLine(m), status: 'accepted', createdAt: new Date().toISOString(), filled: false }],
-          };
+          next = { ...next, extraThreads: [...next.extraThreads, { id: tid, matchId: m.id, personId: m.person.id, unread: false, messages: [] }] };
+        }
+        if (!next.extraMatches.some((x) => x.id === m.id)) {
+          next = { ...next, extraMatches: [...next.extraMatches, { id: m.id, eventId: membership.eventId, aId: `acct:${account.id}`, bId: m.person.id, score: Math.round(m.score * 10), reason: summaryLine(m), status: 'accepted', createdAt: new Date().toISOString(), filled: false }] };
         }
         next = patchAccount(next, account.id, (a) => ({ ...a, threadIds: a.threadIds.includes(tid) ? a.threadIds : [...a.threadIds, tid] }));
         return patchMembership(next, account.id, membership.eventId, (mm) => ({ ...mm, accepted: { ...mm.accepted, [m.person.id]: tid } }));
@@ -76,8 +87,13 @@ function Detail({ m, account, membership }: { m: LocalMatch; account: LocalAccou
 
   const notNow = () => {
     update((s) => patchMembership(s, account.id, membership.eventId, (mm) => ({ ...mm, dismissed: [...mm.dismissed, m.person.id], dismissedTopics: [...mm.dismissedTopics, m.topic] })));
-    toast({ title: `Hidden ${first}`, description: 'Similar matches will rank lower. Preview: saved on this device only.' });
+    toast({ title: `Hidden ${first} for ${evName(state, ctx.eventId)}`, description: 'Similar matches in that community will rank lower. Saved on this device only.' });
     nav('/matches');
+  };
+
+  const flipOutcome = () => {
+    update((s) => patchMembership(s, account.id, membership.eventId, (mm) => toggleOutcome(mm, outcome)));
+    toast({ title: done ? 'Outcome removed' : outcome.kind === 'dream-achieved' ? 'Dream marked achieved' : `Logged: you helped ${first}`, description: 'Self-reported. Saved on this device only.' });
   };
 
   return (
@@ -91,6 +107,18 @@ function Detail({ m, account, membership }: { m: LocalMatch; account: LocalAccou
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-1.5"><DirectionTag m={m} /><StrengthTag m={m} /></div>
+      {am.contexts.length > 1 ? (
+        <div className="mt-4 rounded-2xl border border-line p-3" data-testid="panel-match-contexts">
+          <p className="text-[13px] text-ink-muted">You share {am.contexts.length} communities with {first}. Showing the match from:</p>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Community for this match">
+            {am.contexts.map((c) => (
+              <button key={c.eventId} type="button" className="chip min-h-[36px] py-1 text-[13px]" data-active={c.eventId === ctx.eventId ? 'true' : 'false'} aria-pressed={c.eventId === ctx.eventId} onClick={() => onPick(c.eventId)} data-testid={`button-context-${c.eventId}`}>{evName(state, c.eventId)}</button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 text-[13px] text-ink-muted" data-testid="text-match-event">Through {evName(state, ctx.eventId)}</p>
+      )}
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl bg-accent-soft p-4">
           <dt className="eyebrow">{m.direction === 'help-you' ? 'Your dream' : 'Your give'}</dt>
@@ -111,9 +139,23 @@ function Detail({ m, account, membership }: { m: LocalMatch; account: LocalAccou
         <p className="mt-2 text-[15px] text-ink-2">{m.person.bio}</p>
         <p className="mt-2 text-[13px] text-ink-muted">No links shared.</p>
       </section>
+      {ownThread && (
+        <section className="mt-6 rounded-2xl border border-line bg-paper-2 p-4" data-testid="panel-outcome">
+          <h3 className="eyebrow">How did it go?</h3>
+          <p className="mt-1.5 text-[14px] text-ink-2">
+            {done
+              ? outcome.kind === 'dream-achieved' ? 'You marked this dream as achieved with help from ' + first + '.' : `You logged that you helped ${first} with this dream.`
+              : outcome.kind === 'dream-achieved' ? `Did ${first} help you reach this dream? Only mark it once it actually happened.` : `Did you help ${first} make this dream possible? Only log it once it actually happened.`}
+          </p>
+          <button type="button" className={cn('btn btn-sm mt-3', done ? 'btn-ghost' : 'btn-outline')} onClick={flipOutcome} aria-pressed={done} data-testid="button-toggle-outcome">
+            {done ? <><Undo2 size={14} /> Undo</> : <><Check size={14} /> {outcome.kind === 'dream-achieved' ? 'Mark my dream achieved' : `I helped ${first}`}</>}
+          </button>
+          <p className="mt-2 text-[12px] text-ink-muted">Self-reported, saved on this device only. Counts toward your progress on My Profile.</p>
+        </section>
+      )}
       <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-6 flex flex-col gap-2 bg-surface pt-2 sm:flex-row lg:static">
-        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{threadId ? 'Open conversation' : 'Accept'}</button>
-        {!threadId && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
+        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
+        {!ownThread && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
       </div>
     </article>
   );
@@ -121,20 +163,28 @@ function Detail({ m, account, membership }: { m: LocalMatch; account: LocalAccou
 
 export default function Matches() {
   const { id } = useParams();
-  const { account, membership, event } = usePortal();
-  const list = useMemo(() => (account && membership ? computeMatches(account.id, membership) : []), [account, membership]);
-  if (!account || !membership || !event) return <NoProfile />;
-  const active = id ? list.find((m) => m.person.id === id) : undefined;
+  const [params, setParams] = useSearchParams();
+  const { state } = useStore();
+  const { account } = usePortal();
+  const event = account ? getEvent(state, account.activeEventId) ?? getEvent(state, account.memberships[0]?.eventId ?? '') : undefined;
+  // Only memberships matter here, not activeEventId, so switching profile context never reorders this list.
+  const memberships = account?.memberships;
+  const list = useMemo(() => (account && memberships ? computeAccountMatches({ id: account.id, memberships }) : []), [account?.id, memberships]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!account || !event || account.memberships.length === 0) return <NoProfile />;
+  const personId = id ? personFromRouteId(account.id, id) : undefined;
+  const am = personId ? list.find((x) => x.personId === personId) : undefined;
+  const ctx = am ? am.contexts.find((c) => c.eventId === params.get('event')) ?? am.best : undefined;
+  const many = account.memberships.length > 1;
 
   return (
     <PortalShell event={event}>
       <Page>
-        <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between', id && 'hidden lg:flex')}>
-          <div>
-            <p className="eyebrow">Matches</p>
-            <h1 className="h2 mt-2" data-testid="text-event-title">{event.name}</h1>
-          </div>
-          <EventSwitcher account={account} className="sm:w-[260px] lg:hidden" />
+        <div className={cn(id && 'hidden lg:block')}>
+          <p className="eyebrow">{many ? `Across ${account.memberships.length} communities` : 'Your community'}</p>
+          <h1 className="h2 mt-2" data-testid="text-matches-title">All your matches</h1>
+          <p className="mt-2 max-w-[60ch] text-[15px] text-ink-muted" data-testid="text-matches-sub">
+            People from every community you have joined who could help with your dreams, or whom your gives could help. Each match shows where you met.
+          </p>
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <section className={cn(id && 'hidden lg:block')} aria-label="Your matches">
@@ -146,14 +196,14 @@ export default function Matches() {
               </div>
             ) : (
               <ul className="flex flex-col gap-3">
-                {list.map((m) => <MatchRow key={m.id} m={m} active={m.person.id === id} accepted={!!membership.accepted[m.person.id]} />)}
+                {list.map((x) => <MatchRow key={x.key} am={x} active={x.personId === personId} accepted={!!threadFor(account, x.personId)} names={x.contexts.map((c) => evName(state, c.eventId))} />)}
               </ul>
             )}
-            {list.length > 0 && <p className="mt-4 text-[12px] text-ink-muted">Preview matching: ranked in your browser against sample attendees, only where your words and theirs overlap. Nobody is notified.</p>}
+            {list.length > 0 && <p className="mt-4 text-[12px] text-ink-muted">Preview matching: ranked in your browser against sample attendees from each community you joined, only where your words and theirs overlap. Nobody is notified.</p>}
           </section>
           <section className={cn(!id && 'hidden lg:block')}>
-            {active ? (
-              <Detail key={active.id} m={active} account={account} membership={membership} />
+            {am && ctx ? (
+              <Detail key={`${am.key}-${ctx.eventId}`} am={am} ctx={ctx} account={account} onPick={(e) => setParams({ event: e }, { replace: true })} />
             ) : id ? (
               <div className="card-flat p-8 text-center">
                 <p className="display text-[22px]">This match is no longer on your list.</p>

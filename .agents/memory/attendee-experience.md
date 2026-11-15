@@ -3,11 +3,11 @@ name: Attendee experience scope
 description: Product rules for white-label attendee onboarding and the current frontend-only implementation scope.
 ---
 
-Attendees must see the organizer's event identity, logo, and colors throughout onboarding and the portal, never Dream as a platform brand. Account collection belongs at the end of onboarding, after goal and background capture.
+Invite/onboarding pages use the organizer's event identity, logo, and colors, never Dream as a platform brand. The attendee portal is person-first: attendee identity at top left and joined events near the bottom of navigation. Account collection belongs at the end of onboarding.
 
-**Why:** The user supplied a revised attendee specification that explicitly replaces the previous Dream-branded attendee experience.
+**Why:** The user requested organizer-branded onboarding, then clarified that the portal should represent the person across all their events rather than a single event.
 
-**How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Do not expose developer role-switching controls in attendee screens.
+**How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Keep event context visible without making it the portal's primary identity. Do not expose developer role-switching controls in attendee screens.
 
 The latest user instruction is: "Don't build or connect any backend, just build front end."
 
@@ -15,9 +15,9 @@ The latest user instruction is: "Don't build or connect any backend, just build 
 
 **How to apply:** Use browser-only persistence and clearly identified previews for account creation, goal drafting, file selection, and matching. Do not activate provisioned auth, AI, storage, or email services unless the user later explicitly requests backend work.
 
-The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees must review preselected suggested contributions after optional links and before the matching explanation.
+The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees review preselected contributions after optional links and before the matching explanation, and must keep at least three nonempty gives.
 
-**Why:** The user clarified that the initial three fields represent separate dreams, not three questions about one dream, and wants to approve what the system thinks they can offer.
+**Why:** The user clarified that initial fields represent separate dreams, wants to approve inferred contributions, and later made at least three gives mandatory.
 
 **How to apply:** Preserve each dream's identity through follow-ups and review. Suggest contributions from actual background evidence, keep unchecked items out of the final profile, and never treat aspirations as proven expertise.
 
@@ -38,3 +38,9 @@ Attendees should be able to paste unformatted LinkedIn/resume text, then review 
 **Why:** The user wants clear copy/paste instructions and a readable suggested structure instead of requiring attendees to format their own source text.
 
 **How to apply:** Preserve original text separately, use conservative local formatting with editable titles and bullets, avoid invented facts, and base contribution suggestions on the attendee-approved version.
+
+The attendee Matches view combines all joined events, independent of the active event used for profile editing. Personal progress should reward both dreams matched and help delivered.
+
+**Why:** The user wants opportunities and accomplishments to accumulate across communities, not reset or appear scoped to the latest event.
+
+**How to apply:** Preserve event context for match actions, deduplicate totals appropriately, and distinguish suggested matches from explicitly self-reported fulfilled outcomes. Never portray accepting an introduction as achieving a dream.

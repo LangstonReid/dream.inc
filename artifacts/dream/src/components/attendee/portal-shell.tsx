@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { MessageCircle, Settings, Sparkle, User, type LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, MessageCircle, Settings, Sparkle, User, type LucideIcon } from 'lucide-react';
 import { Avatar, EventMark, eventStyle } from '@/components/dream';
 import { useStore } from '@/lib/store';
 import { getEvent, getThreads } from '@/lib/selectors';
@@ -45,25 +45,63 @@ export function EventSwitcher({ account, className }: { account: LocalAccount; c
   );
 }
 
+/** Joined communities. Picking one switches which profile you edit and opens My Profile; it never restarts onboarding. */
+export function JoinedEvents({ account, onPicked }: { account: LocalAccount; onPicked?: () => void }) {
+  const { state, update } = useStore();
+  const nav = useNavigate();
+  const activeId = account.memberships.some((m) => m.eventId === account.activeEventId) ? account.activeEventId : account.memberships[0]?.eventId;
+  return (
+    <ul className="flex flex-col gap-0.5" data-testid="list-joined-events">
+      {account.memberships.map((m) => {
+        const ev = getEvent(state, m.eventId);
+        const on = m.eventId === activeId;
+        return (
+          <li key={m.eventId}>
+            <button
+              type="button"
+              className="navlink w-full text-left"
+              data-active={on ? 'true' : 'false'}
+              aria-current={on ? 'true' : undefined}
+              onClick={() => {
+                update((s) => patchAccount(s, account.id, (a) => ({ ...a, activeEventId: m.eventId })));
+                onPicked?.();
+                nav('/profile');
+              }}
+              data-testid={`button-joined-event-${m.eventId}`}
+            >
+              {ev ? <EventMark event={ev} size={24} /> : <span className="h-6 w-6 shrink-0 rounded-full bg-paper-3" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px]">{ev?.name ?? 'Event you joined'}</span>
+                {on && <span className="block text-[11px] font-normal text-ink-muted">Editing this profile</span>}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function PortalShell({ event, children, bare, hideMobileTabs }: { event: DreamEvent; children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
   const { state } = useStore();
   const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
   const account = currentAccount(state);
   const unread = (account ? getThreads(state).filter((t) => account.threadIds.includes(t.id)) : getThreads(state)).filter((t) => t.unread).length;
   const active = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const name = account ? `${account.firstName} ${account.lastName}` : 'Guest preview';
+  const count = account?.memberships.length ?? 0;
 
   return (
     <div style={eventStyle(event.accent)} className="min-h-[100dvh] bg-paper lg:pl-[248px]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
-        <Link to="/matches" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-accent">
-          <EventMark event={event} size={36} />
+        <Link to="/profile" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-accent" data-testid="link-identity">
+          <Avatar name={name} size={38} />
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-medium text-ink">{event.name}</span>
-            <span className="block truncate text-[12px] text-ink-muted">{event.host}</span>
+            <span className="block truncate text-[15px] font-medium text-ink" data-testid="text-identity-name">{name}</span>
+            <span className="block truncate text-[12px] text-ink-muted">My profile</span>
           </span>
         </Link>
-        {account && <EventSwitcher account={account} className="mt-4" />}
         <nav className="mt-6 flex flex-col gap-1" aria-label="Portal">
           {TABS.map((t) => (
             <Link key={t.to} to={t.to} className="navlink" data-active={active(t.to) ? 'true' : 'false'} aria-current={active(t.to) ? 'page' : undefined} data-testid={`nav-${t.label.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -73,18 +111,34 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
             </Link>
           ))}
         </nav>
-        <div className="mt-auto flex items-center gap-3 rounded-2xl px-2 py-2">
-          <Avatar name={name} size={34} />
-          <div className="min-w-0">
-            <p className="truncate text-[14px] font-medium text-ink">{name}</p>
-            <p className="truncate text-[12px] text-ink-muted">Saved on this device</p>
+        {account && count > 0 && (
+          <div className="mt-auto flex min-h-0 flex-col border-t border-line pt-4">
+            <p className="eyebrow px-3 pb-2">Your communities</p>
+            <div className="min-h-0 overflow-y-auto">
+              <JoinedEvents account={account} />
+            </div>
+            <p className="px-3 pt-2 text-[11px] text-ink-muted">Saved on this device</p>
           </div>
-        </div>
+        )}
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-paper/95 px-5 backdrop-blur lg:hidden">
-        <EventMark event={event} size={28} />
-        <span className="truncate text-[15px] font-medium text-ink">{event.name}</span>
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur lg:hidden">
+        <div className="flex h-14 items-center gap-3 px-5">
+          <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2.5" data-testid="link-identity-mobile">
+            <Avatar name={name} size={30} />
+            <span className="truncate text-[15px] font-medium text-ink">{name}</span>
+          </Link>
+          {account && count > 0 && (
+            <button type="button" className="btn btn-ghost btn-sm gap-1.5 px-3" aria-expanded={open} aria-controls="mobile-events" onClick={() => setOpen((v) => !v)} data-testid="button-mobile-events">
+              {count === 1 ? '1 community' : `${count} communities`} <ChevronDown size={15} className={cn('transition-transform', open && 'rotate-180')} />
+            </button>
+          )}
+        </div>
+        {account && open && (
+          <div id="mobile-events" className="max-h-[50dvh] overflow-y-auto border-t border-line px-3 py-2">
+            <JoinedEvents account={account} onPicked={() => setOpen(false)} />
+          </div>
+        )}
       </header>
 
       <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1040px] px-5 py-6 lg:px-12 lg:py-10', !hideMobileTabs && !bare && 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-12')}>{children}</main>

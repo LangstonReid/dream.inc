@@ -1,10 +1,21 @@
 // Review selection rules and the step gate that stops resumed drafts from skipping a required review.
-import type { Draft, DraftDream, Step } from './types';
+import type { Draft, DraftDream, DraftGive, Step } from './types';
 import { MIN_SOURCE_CHARS, approvedGives, sourceKeyOf } from './contributions';
 import { structureProblem, structuredText } from './structure';
 
 export const MIN_DREAMS = 3;
 export const MAX_DREAMS = 5;
+/** Minimum checked, non-empty gives to finish onboarding. No maximum. */
+export const MIN_GIVES = 3;
+
+export function givesState(items: DraftGive[] | undefined) {
+  const count = approvedGives(items).length;
+  const remaining = Math.max(0, MIN_GIVES - count);
+  const message = remaining === 0
+    ? `${count} checked. Ready to continue.`
+    : `Check or add ${remaining} more to continue. You need at least ${MIN_GIVES}.`;
+  return { count, remaining, valid: remaining === 0, message };
+}
 
 export type SelectionTone = 'under' | 'ok' | 'over' | 'blank' | 'north-star';
 
@@ -57,6 +68,6 @@ export function gateStep(d: Draft): Step | null {
   if (!structureReady(d)) return 'structure';
   if (i <= 4) return null;
   const c = d.contributions;
-  if (!c || c.sourceKey !== sourceKeyOf(approvedStructureText(d)) || !(approvedGives(c.items).length || c.confirmedNone)) return 'contributions';
+  if (!c || c.sourceKey !== sourceKeyOf(approvedStructureText(d)) || !givesState(c.items).valid) return 'contributions';
   return null;
 }

@@ -130,7 +130,7 @@ export interface Draft {
   extraction?: ExtractionState | null;
   /** Locally organized, attendee-edited overview of sourceText. Private; never copied to the profile. */
   structure?: StructureDraft | null;
-  contributions?: { sourceKey: string; items: DraftGive[]; confirmedNone: boolean; replaced: boolean; stats: ContributionStats } | null;
+  contributions?: { sourceKey: string; items: DraftGive[]; /** Legacy field from older drafts. Ignored: 3 gives are now required. */ confirmedNone?: boolean; replaced: boolean; stats: ContributionStats } | null;
   links: Links;
   account: { firstName: string; lastName: string; email: string; method: 'email' | 'google-preview' };
 }
@@ -159,6 +159,19 @@ export interface Membership {
   dismissed: string[];
   dismissedTopics: Topic[];
   accepted: Record<string, string>;
+  /** Self-reported outcomes logged by the attendee. Optional so older saved memberships load unchanged. */
+  outcomes?: Outcome[];
+}
+
+export type OutcomeKind = 'dream-achieved' | 'helped-other';
+
+/** An explicit, self-reported result the attendee confirmed on an accepted match. Local preview only. */
+export interface Outcome {
+  kind: OutcomeKind;
+  personId: string;
+  /** dream-achieved: the attendee's own dream text. helped-other: the other person's dream text. */
+  dreamText: string;
+  at: string;
 }
 
 export interface LocalAccount {

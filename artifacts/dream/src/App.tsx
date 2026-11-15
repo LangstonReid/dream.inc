@@ -36,16 +36,20 @@ function AttendeeMetadata() {
   const { pathname, search } = useLocation();
   const { state } = useStore();
   const events = getEvents(state);
+  const account = currentAccount(state);
+  const personalPortal = /^\/(home|matches|messages|profile|settings)(?:\/|$)/.test(pathname);
   const attendee = /^\/(i\/|onboard(?:\/|$)|home(?:\/|$)|matches(?:\/|$)|messages(?:\/|$)|profile(?:\/|$)|settings(?:\/|$))/.test(pathname);
   const eventId = new URLSearchParams(search).get('e')
-    ?? activeMembership(currentAccount(state))?.eventId
+    ?? activeMembership(account)?.eventId
     ?? state.inviteEventId;
   const event = pathname.startsWith('/i/')
     ? events.find((e) => e.token === pathname.split('/')[2])
     : events.find((e) => e.id === eventId) ?? events[0];
-  const name = event?.name ?? 'Your community';
+  const name = personalPortal
+    ? account ? `${account.firstName} ${account.lastName}`.trim() : 'Your communities'
+    : event?.name ?? 'Your community';
   const section = pathname.startsWith('/messages') ? 'Messages'
-    : pathname.startsWith('/matches') ? 'Your matches'
+    : pathname.startsWith('/matches') ? 'All your matches'
     : pathname.startsWith('/profile') ? 'My profile'
     : pathname.startsWith('/settings') ? 'Settings'
     : 'Welcome';
@@ -62,12 +66,14 @@ function AttendeeMetadata() {
       original.push({ node, content: node.content });
       node.content = selector.includes('title')
         ? `${section} | ${name}`
-        : `Find people at ${name} who can help with your goals, and share what you can offer.`;
+        : personalPortal
+          ? 'Your opportunities, conversations, and progress across every community you joined.'
+          : `Find people at ${name} who can help with your goals, and share what you can offer.`;
     }
     return () => {
       original.forEach(({ node, content }) => { node.content = content; });
     };
-  }, [attendee, name, section]);
+  }, [attendee, name, section, personalPortal]);
   return null;
 }
 

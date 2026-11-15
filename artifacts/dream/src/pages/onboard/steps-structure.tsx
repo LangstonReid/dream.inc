@@ -33,6 +33,17 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
   const changed = !!s && s.sourceKey !== key;
   const conflict = changed && s.edited;
   const [confirmRebuild, setConfirmRebuild] = useState(false);
+  const [newSec, setNewSec] = useState<string | null>(null);
+
+  // Controls sit above long content, so take the attendee straight to a section they just added.
+  useEffect(() => {
+    if (!newSec) return;
+    const el = document.querySelector<HTMLElement>(`[data-section-id="${newSec}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true });
+    setNewSec(null);
+  }, [newSec, s?.sections]);
 
   // Build once for new text. If the text changed and the attendee never edited the overview, rebuild it
   // (with a notice). If they did edit it, wait for their decision instead of overwriting.
@@ -119,12 +130,32 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
         </div>
       )}
 
+      <details className="mb-4 rounded-xl border border-line bg-paper-2 px-4 py-3" data-testid="details-original-text">
+        <summary className="cursor-pointer text-[14px] font-medium text-ink">See the original text you pasted ({raw.trim().length.toLocaleString()} characters)</summary>
+        <pre className="mt-3 max-h-[320px] overflow-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.55] text-ink-2">{raw}</pre>
+      </details>
+
+      <div className="mb-3"><PreviewNote>Private. This overview and your original text stay in this browser and are never shown on your profile or to matches. Suggestions for what you can offer, on the next pages, are built only from the version you approve here.</PreviewNote></div>
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button type="button" className="btn btn-outline" onClick={() => { const id = uid('sec'); setNewSec(id); patch((list) => [...list, { id, title: '', items: [{ id: uid('pt'), text: '' }] }]); }} data-testid="button-add-section"><Plus size={15} /> Add a section</button>
+        <button type="button" className="btn btn-ghost" onClick={() => go('background')} data-testid="button-structure-edit-source">Edit my pasted text</button>
+        {!conflict && (confirmRebuild ? (
+          <span className="flex items-center gap-2 rounded-full bg-paper-2 px-3 text-[13px] text-ink-2" role="alert">
+            Replace your edits?
+            <button type="button" className="btn btn-accent btn-sm" onClick={rebuild} data-testid="button-structure-rebuild-confirm">Rebuild</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmRebuild(false)}>Cancel</button>
+          </span>
+        ) : (
+          <button type="button" className="btn btn-ghost" onClick={() => (s.edited ? setConfirmRebuild(true) : rebuild())} data-testid="button-structure-rebuild"><RotateCcw size={15} /> Rebuild from my text</button>
+        ))}
+      </div>
+
       <article className="card overflow-hidden" aria-label="Your organized background" data-testid="panel-structure">
         {s.sections.length === 0 && (
-          <div className="p-6 text-center text-[14px] text-ink-muted" data-testid="text-structure-empty">No sections left. Add one below, or rebuild from your text.</div>
+          <div className="p-6 text-center text-[14px] text-ink-muted" data-testid="text-structure-empty">No sections left. Add one above, or rebuild from your text.</div>
         )}
         {s.sections.map((sec, si) => (
-          <section key={sec.id} className={cn('px-5 py-5 sm:px-7', si > 0 && 'border-t border-line')} data-testid={`section-structure-${si}`}>
+          <section key={sec.id} data-section-id={sec.id} className={cn('px-5 py-5 sm:px-7', si > 0 && 'border-t border-line')} data-testid={`section-structure-${si}`}>
             <div className="flex items-start gap-2">
               <Grow
                 value={sec.title}
@@ -159,26 +190,6 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
         ))}
       </article>
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button type="button" className="btn btn-outline" onClick={() => patch((list) => [...list, { id: uid('sec'), title: '', items: [{ id: uid('pt'), text: '' }] }])} data-testid="button-add-section"><Plus size={15} /> Add a section</button>
-        <button type="button" className="btn btn-ghost" onClick={() => go('background')} data-testid="button-structure-edit-source">Edit my pasted text</button>
-        {!conflict && (confirmRebuild ? (
-          <span className="flex items-center gap-2 rounded-full bg-paper-2 px-3 text-[13px] text-ink-2" role="alert">
-            Replace your edits?
-            <button type="button" className="btn btn-accent btn-sm" onClick={rebuild} data-testid="button-structure-rebuild-confirm">Rebuild</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmRebuild(false)}>Cancel</button>
-          </span>
-        ) : (
-          <button type="button" className="btn btn-ghost" onClick={() => (s.edited ? setConfirmRebuild(true) : rebuild())} data-testid="button-structure-rebuild"><RotateCcw size={15} /> Rebuild from my text</button>
-        ))}
-      </div>
-
-      <details className="mt-5 rounded-xl border border-line bg-paper-2 px-4 py-3" data-testid="details-original-text">
-        <summary className="cursor-pointer text-[14px] font-medium text-ink">See the original text you pasted ({raw.trim().length.toLocaleString()} characters)</summary>
-        <pre className="mt-3 max-h-[320px] overflow-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.55] text-ink-2">{raw}</pre>
-      </details>
-
-      <PreviewNote>Private. This overview and your original text stay in this browser and are never shown on your profile or to matches. Suggestions for what you can offer, on the next pages, are built only from the version you approve here.</PreviewNote>
     </OnboardFrame>
   );
 }

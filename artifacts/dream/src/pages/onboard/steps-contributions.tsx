@@ -4,7 +4,7 @@ import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/at
 import { ItemCard } from '@/components/attendee/item-card';
 import { Dots } from '@/components/dream';
 import { MIN_SOURCE_CHARS, approvedGives, inferContributions, sourceKeyOf, withIds } from '@/lib/attendee/contributions';
-import { approvedStructureText, structureReady } from '@/lib/attendee/selection';
+import { MIN_GIVES, approvedStructureText, givesState, structureReady } from '@/lib/attendee/selection';
 import { uid } from '@/lib/attendee/text';
 import type { DraftGive } from '@/lib/attendee/types';
 import { cn } from '@/lib/utils';
@@ -33,7 +33,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
         const prev = d.contributions;
         // Keep what the attendee wrote or reworded themselves; drop stale machine suggestions.
         const manual = (prev?.items ?? []).filter((x) => (x.source === 'user_added' || (x.source === 'user_edited' && x.selected)) && x.text.trim());
-        return { ...d, contributions: { sourceKey: key, items: [...withIds(out.items), ...manual], confirmedNone: false, replaced: !!prev && prev.items.some((x) => x.source === 'ai_draft'), stats: out.stats } };
+        return { ...d, contributions: { sourceKey: key, items: [...withIds(out.items), ...manual], replaced: !!prev && prev.items.some((x) => x.source === 'ai_draft'), stats: out.stats } };
       });
     })();
     return () => {
@@ -42,7 +42,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
   }, [current, tooShort, key, text, set]);
 
   const patch = (id: string, fn: (x: DraftGive) => DraftGive) =>
-    set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, items: d.contributions.items.map((x) => (x.id === id ? fn(x) : x)), confirmedNone: false } } : d));
+    set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, items: d.contributions.items.map((x) => (x.id === id ? fn(x) : x))} } : d));
 
   if (tooShort) {
     return (
@@ -71,7 +71,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
 
   const approved = approvedGives(c.items);
   const generated = c.items.filter((x) => x.source !== 'user_added');
-  const canGo = approved.length > 0 || c.confirmedNone;
+  const g = givesState(c.items);
   const s = c.stats;
 
   return (
@@ -79,14 +79,22 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
       {...frame}
       footer={
         <PrimaryBar
-          label={approved.length ? `Continue with ${approved.length} ${approved.length === 1 ? 'contribution' : 'contributions'}` : 'Continue'}
+          label={g.valid ? `Continue with ${approved.length} contributions` : 'Continue'}
           onClick={() => go('how')}
-          disabled={!canGo}
-          note={!canGo ? 'Check at least one, add your own, or confirm you want to skip this for now.' : undefined}
+          disabled={!g.valid}
+          note={!g.valid ? g.message : undefined}
         />
       }
     >
       <StepHead title="What you could offer here" sub="Suggested from the text you gave us. Uncheck anything inaccurate, edit the wording, or add your own." />
+      <div className={cn('mb-4 rounded-2xl border p-4', g.valid ? 'border-line bg-accent-soft/60' : 'border-accent/40 bg-surface')} role="status" aria-live="polite" data-testid="panel-gives-minimum">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[15px] font-medium text-ink">Keep at least {MIN_GIVES} things you can offer</p>
+          <p className="shrink-0 font-mono text-[13px] text-ink-2" data-testid="text-gives-count">{g.count} / {MIN_GIVES}+</p>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-3" aria-hidden><div className="h-full origin-left rounded-full bg-accent transition-transform duration-500" style={{ transform: `scaleX(${Math.min(1, g.count / MIN_GIVES)})` }} /></div>
+        <p className="mt-2 text-[13px] text-ink-2" data-testid="text-gives-remaining">{g.valid ? `${g.count} checked. Add as many more as you like.` : `${g.remaining} more needed. Check a suggestion below or use Add your own.`}</p>
+      </div>
       <p className="mb-4 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-contrib-stats">
         Read {s.chars.toLocaleString()} characters of your approved overview across {s.lines} lines. Found {s.roleLines} role {s.roleLines === 1 ? 'line' : 'lines'}, {s.experienceLines} experience {s.experienceLines === 1 ? 'line' : 'lines'}, and {s.skillLines} skills {s.skillLines === 1 ? 'line' : 'lines'}.
       </p>
@@ -139,25 +147,12 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
         onClick={() => {
           const id = uid('g');
           setNewId(id);
-          set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, items: [...d.contributions.items, { id, text: '', evidence: '', selected: true, source: 'user_added' }], confirmedNone: false } } : d));
+          set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, items: [...d.contributions.items, { id, text: '', evidence: '', selected: true, source: 'user_added' }]} } : d));
         }}
         data-testid="button-add-contribution"
       >
         <Plus size={15} /> Add your own
       </button>
-
-      {approved.length === 0 && (
-        <label className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 text-[14px] text-ink-2">
-          <input
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-[var(--accent)]"
-            checked={c.confirmedNone}
-            onChange={(e) => set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, confirmedNone: e.target.checked } } : d))}
-            data-testid="checkbox-confirm-none"
-          />
-          <span>Continue without listing anything for now. You can add what you offer later from your profile.</span>
-        </label>
-      )}
 
       <PreviewNote>Preview: suggested by simple local rules in your browser that look for job titles, action lines, and skills lists in your text. This is not an AI model and can be wrong. Your links and file name are not used, and your links are not opened. Only the items you keep checked are saved to your profile. Your pasted text is never shown to matches.</PreviewNote>
     </OnboardFrame>

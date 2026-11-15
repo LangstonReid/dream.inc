@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Plus, FileText, Globe, Instagram, Linkedin, Lock, Star, Upload, X, Youtube } from 'lucide-react';
-import { Page } from '@/components/dream';
+import { EventMark, Page } from '@/components/dream';
+import { ProfileProgress } from '@/components/attendee/profile-progress';
 import { ItemCard } from '@/components/attendee/item-card';
 import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { useToast } from '@/hooks/use-toast';
@@ -65,8 +66,9 @@ function NorthStar({ value, onSave }: { value: string; onSave: (v: string) => vo
   return (
     <section className="rounded-[20px] bg-accent p-5 text-accent-foreground sm:p-6">
       <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
+      <p id="p-ns-sub" className="mt-1.5 max-w-[56ch] text-[14px] leading-[1.5] opacity-90">Your overarching goal for this stage of life. Let it guide your decisions and keep your dreams pointed the same way.</p>
       <label htmlFor="p-ns" className="sr-only">North Star</label>
-      <textarea ref={input} id="p-ns" rows={2} className="mt-2 w-full resize-none overflow-hidden rounded-xl border border-white/25 bg-white/10 px-3 py-2 font-display text-[22px] leading-[1.3] focus:outline-none focus:ring-2 focus:ring-white/70" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v.trim() !== value && onSave(v.trim())} data-testid="input-profile-north-star" />
+      <textarea ref={input} id="p-ns" aria-describedby="p-ns-sub" rows={2} className="mt-2 w-full resize-none overflow-hidden rounded-xl border border-white/25 bg-white/10 px-3 py-2 font-display text-[22px] leading-[1.3] focus:outline-none focus:ring-2 focus:ring-white/70" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v.trim() !== value && onSave(v.trim())} data-testid="input-profile-north-star" />
       {!v.trim() && <p className="text-[12px]">Your North Star cannot be empty.</p>}
     </section>
   );
@@ -200,7 +202,18 @@ export default function Profile() {
         <h1 className="h2 mt-2">{account.firstName} {account.lastName}</h1>
         <p className="mt-2 flex items-center gap-2 text-[14px] text-ink-muted"><Lock size={14} /> Private. Matches only see the links you mark visible.</p>
 
-        <div className="mt-8"><NorthStar value={p.northStar} onSave={(v) => edit((x) => ({ ...x, northStar: v }))} /></div>
+        <ProfileProgress account={account} />
+
+        <div className="mt-10 flex items-center gap-3 rounded-2xl border border-line bg-paper-2 p-3" data-testid="panel-editing-context">
+          <EventMark event={event} size={32} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] text-ink-muted">Editing your profile for</p>
+            <p className="truncate text-[15px] font-medium text-ink" data-testid="text-editing-event">{event.name}</p>
+          </div>
+          {account.memberships.length > 1 && <p className="hidden max-w-[22ch] text-right text-[12px] text-ink-muted sm:block">Switch community under Your communities in the menu.</p>}
+        </div>
+
+        <div className="mt-4"><NorthStar value={p.northStar} onSave={(v) => edit((x) => ({ ...x, northStar: v }))} /></div>
 
         <section className="mt-10" aria-labelledby="h-dreams">
           <h2 id="h-dreams" className="h3">My dreams</h2>

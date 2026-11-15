@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Send } from 'lucide-react';
 import { PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { accountThreads } from '@/lib/attendee/account';
+import { introductionForThread } from '@/lib/attendee/portfolio';
+import type { LocalAccount } from '@/lib/attendee/types';
 import { Avatar, EmptyState, Page } from '@/components/dream';
 import { useStore } from '@/lib/store';
 import { firstName, getEvent, getEvents, getMatches, getMe, getPerson, getThreads, timeAgo } from '@/lib/selectors';
@@ -41,15 +43,16 @@ function ThreadList({ threads, activeId }: { threads: Thread[]; activeId?: strin
   );
 }
 
-function ThreadView({ thread, myShort }: { thread: Thread; myShort?: string }) {
+function ThreadView({ thread, account }: { thread: Thread; account?: LocalAccount | null }) {
   const { state, update } = useStore();
   const me = getMe(state);
-  const dreamShort = myShort ?? me.dreamShort;
   const p = getPerson(state, thread.personId);
   const m = getMatches(state).find((x) => x.id === thread.matchId);
   const ev = m ? getEvent(state, m.eventId) : undefined;
   const hasMine = thread.messages.some((x) => x.from === 'me');
-  const [text, setText] = useState(() => (!hasMine && p ? openingLine(firstName(p.name), p.giveShort, dreamShort) : ''));
+  const [text, setText] = useState(() => (!hasMine && p
+    ? account ? introductionForThread(account, thread.id, p, m?.eventId) : openingLine(firstName(p.name), p.giveShort, me.dreamShort)
+    : ''));
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ function ThreadView({ thread, myShort }: { thread: Thread; myShort?: string }) {
           <p className="person-name truncate">{p.name}</p>
           <p className="truncate text-[13px] text-ink-muted">{ev ? `Matched at ${ev.name}` : p.bio}</p>
         </div>
-        {m && <Link to={`/matches/${m.id}`} className="btn btn-ghost btn-sm hidden sm:inline-flex" data-testid="link-view-match">View match</Link>}
+        {m && <Link to={`/matches/${m.id}?event=${encodeURIComponent(m.eventId)}`} className="btn btn-ghost btn-sm hidden sm:inline-flex" data-testid="link-view-match">View match</Link>}
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-6 lg:px-6">
         {m && (
@@ -140,13 +143,11 @@ function ThreadView({ thread, myShort }: { thread: Thread; myShort?: string }) {
 export default function Messages() {
   const { id } = useParams();
   const { state } = useStore();
-  const { account, membership, event } = usePortal();
+  const { account, event } = usePortal();
   const sample = !account;
   const threads = account ? accountThreads(state, account) : getThreads(state);
   const active = threads.find((t) => t.id === id);
   const shellEvent = event ?? getEvent(state, 'e1') ?? getEvents(state)[0];
-  const first = membership?.profile.dreams[0]?.text.trim().replace(/[.!?]+$/, '');
-  const myShort = first ? first.charAt(0).toLowerCase() + first.slice(1) : undefined;
 
   return (
     <PortalShell event={shellEvent} bare hideMobileTabs={!!id}>
@@ -165,7 +166,7 @@ export default function Messages() {
         </section>
         <section className={cn('min-h-0', id ? 'flex h-[calc(100dvh-56px)] flex-col lg:h-[100dvh]' : 'hidden lg:flex lg:flex-col')}>
           {active ? (
-            <ThreadView key={active.id} thread={active} myShort={myShort} />
+            <ThreadView key={active.id} thread={active} account={account} />
           ) : id ? (
             <div className="p-6"><EmptyState sentence="This conversation could not be found." action={{ label: 'Back to messages', to: '/messages' }} /></div>
           ) : (
