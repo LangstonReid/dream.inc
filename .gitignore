@@ -61,3 +61,4 @@ Thumbs.db
 supabase/.temp/
 supabase/.branches/
 /generated-artifacts/
+/screenshots/
