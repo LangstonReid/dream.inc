@@ -4,7 +4,7 @@ import { ChevronUp } from 'lucide-react';
 import { useStore, type Role } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
-const ATTENDEE_ROUTES = ['/i', '/onboard', '/home', '/matches', '/messages', '/profile', '/settings'];
+const ATTENDEE_ROUTES = ['/i', '/onboard', '/home', '/matches', '/messages', '/profile', '/settings', '/impact'];
 
 const ROLES: { id: Role; label: string; home: string }[] = [
   { id: 'attendee', label: 'Attendee', home: '/i/long-table' },

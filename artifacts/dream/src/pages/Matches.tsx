@@ -129,6 +129,10 @@ function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchCont
           <dd className="mt-1.5 text-[15px] leading-[1.5] text-ink-2">{m.theirs}</dd>
         </div>
       </dl>
+      <div className="mt-5 flex flex-col gap-2 border-b border-line pb-5 sm:flex-row">
+        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
+        {!ownThread && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
+      </div>
       <section className="mt-6">
         <h3 className="eyebrow">Why this is a match</h3>
         <p className="mt-2 text-[15px] leading-[1.6] text-ink-2" data-testid="text-explanation">{m.explanation}</p>
@@ -153,10 +157,6 @@ function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchCont
           <p className="mt-2 text-[12px] text-ink-muted">Self-reported, saved on this device only. Counts toward your progress on My Profile.</p>
         </section>
       )}
-      <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-6 flex flex-col gap-2 bg-surface pt-2 sm:flex-row lg:static">
-        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
-        {!ownThread && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
-      </div>
     </article>
   );
 }

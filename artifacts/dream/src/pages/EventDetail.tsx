@@ -239,6 +239,8 @@ function MatchRow({ m, ev, selected, onSelect, onDecide }: { m: Match; ev: Dream
 
 function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
   const { state, update } = useStore();
+  const [matchParams, setMatchParams] = useSearchParams();
+  const personFilter = matchParams.get('person');
   const { toast } = useToast();
   const [sub, setSub] = useState<'active' | 'archived'>('active');
   const [sel, setSel] = useState<string[]>([]);
@@ -250,8 +252,9 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
   const runsLeft = Math.max(0, 3 - 1 - (state.runsUsed[ev.id] ?? 0));
   const canSuggest = inNet.length >= 20 && runsLeft > 0;
 
-  const active = ms.filter((m) => m.status === 'pending' || m.status === 'accepted').sort((a, b) => (a.status === b.status ? b.score - a.score : a.status === 'pending' ? -1 : 1));
-  const archived = ms.filter((m) => m.status === 'skipped' || m.status === 'archived');
+  const scoped = personFilter ? ms.filter((match) => match.aId === personFilter || match.bId === personFilter) : ms;
+  const active = scoped.filter((m) => m.status === 'pending' || m.status === 'accepted').sort((a, b) => (a.status === b.status ? b.score - a.score : a.status === 'pending' ? -1 : 1));
+  const archived = scoped.filter((m) => m.status === 'skipped' || m.status === 'archived');
   const list = sub === 'active' ? active : archived;
   const pendingIds = active.filter((m) => m.status === 'pending').map((m) => m.id);
 
@@ -299,6 +302,12 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
 
   return (
     <div>
+      {personFilter && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-accent-soft p-4">
+          <p className="text-[14px]">Matches for {getPerson(state, personFilter)?.name.split(' ')[0] ?? 'this member'}. If none exist, use Suggest matches to review a new round.</p>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const next = new URLSearchParams(matchParams); next.delete('person'); setMatchParams(next); }}>Show all people</button>
+        </div>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-2">
           <Chip active={sub === 'active'} onClick={() => { setSub('active'); setSel([]); }} testId="chip-matches-active">Active <span className="opacity-60">{active.length}</span></Chip>
@@ -545,7 +554,7 @@ export default function EventDetail() {
           {tab === 'dashboard' && <Dashboard ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'people' && <People ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
-          {tab === 'analytics' && <EventAnalytics ev={ev} />}
+          {tab === 'analytics' && <EventAnalytics key={ev.id} ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}
         </div>
       </Page>

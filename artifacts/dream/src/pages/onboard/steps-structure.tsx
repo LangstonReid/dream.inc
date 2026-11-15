@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, FileSearch, Info, Plus, RotateCcw, Trash2, X } from 'lucide-react';
-import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
+import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { MIN_SOURCE_CHARS, sourceKeyOf } from '@/lib/attendee/contributions';
 import { SPLIT_OVER_CHARS, organize, structureProblem } from '@/lib/attendee/structure';
 import { uid } from '@/lib/attendee/text';
@@ -108,7 +108,7 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
 
       <p className="mb-4 flex gap-2.5 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-structure-explainer">
         <Info size={15} className="mt-0.5 shrink-0 text-accent" />
-        <span>Sorted on this device by simple rules, not by AI, and nothing was checked for accuracy. Every line you gave us is placed somewhere, word for word: {points} points in {s.sections.length} sections. Anything we could not place confidently is under Other details. Paragraphs longer than {SPLIT_OVER_CHARS} characters are split at sentence breaks.</span>
+        <span>Your information stays private and secure in this browser. Your experience data is never sold or distributed; it is used only to match you with opportunities that may be valuable to you.</span>
       </p>
 
       {s.rebuilt && (
@@ -135,7 +135,6 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
         <pre className="mt-3 max-h-[320px] overflow-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-[1.55] text-ink-2">{raw}</pre>
       </details>
 
-      <div className="mb-3"><PreviewNote>Private. This overview and your original text stay in this browser and are never shown on your profile or to matches. Suggestions for what you can offer, on the next pages, are built only from the version you approve here.</PreviewNote></div>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <button type="button" className="btn btn-outline" onClick={() => { const id = uid('sec'); setNewSec(id); patch((list) => [...list, { id, title: '', items: [{ id: uid('pt'), text: '' }] }]); }} data-testid="button-add-section"><Plus size={15} /> Add a section</button>
         <button type="button" className="btn btn-ghost" onClick={() => go('background')} data-testid="button-structure-edit-source">Edit my pasted text</button>

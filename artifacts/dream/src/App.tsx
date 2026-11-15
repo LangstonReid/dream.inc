@@ -19,6 +19,8 @@ import Settings from '@/pages/Settings';
 import OrgDashboard from '@/pages/OrgDashboard';
 import EventNew from '@/pages/EventNew';
 import EventDetail from '@/pages/EventDetail';
+import OrganizationAnalytics from '@/pages/org/OrganizationAnalytics';
+import SharedImpact from '@/pages/org/SharedImpact';
 import Billing from '@/pages/Billing';
 import Admin from '@/pages/Admin';
 import AdminMatching from '@/pages/AdminMatching';
@@ -104,6 +106,8 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/org" element={<OrgDashboard />} />
+              <Route path="/org/analytics" element={<OrganizationAnalytics />} />
+              <Route path="/impact/:token" element={<SharedImpact />} />
               <Route path="/org/events" element={<Navigate to="/org" replace />} />
               <Route path="/org/events/new" element={<EventNew />} />
               <Route path="/org/events/:id" element={<EventDetail />} />

@@ -8,6 +8,7 @@ import { activeMembership, currentAccount, patchAccount } from '@/lib/attendee/a
 import { cn } from '@/lib/utils';
 import type { DreamEvent } from '@/data/types';
 import type { LocalAccount } from '@/lib/attendee/types';
+import { DreamCheckinBanner } from './dream-checkin';
 
 const TABS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/matches', label: 'Matches', icon: Sparkle },
@@ -141,7 +142,10 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
         )}
       </header>
 
-      <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1040px] px-5 py-6 lg:px-12 lg:py-10', !hideMobileTabs && !bare && 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-12')}>{children}</main>
+      <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1040px] px-5 py-6 lg:px-12 lg:py-10', !hideMobileTabs && !bare && 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-12')}>
+        {account && !bare && <DreamCheckinBanner account={account} />}
+        {children}
+      </main>
 
       {!hideMobileTabs && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper-2 lg:hidden" aria-label="Tabs" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>

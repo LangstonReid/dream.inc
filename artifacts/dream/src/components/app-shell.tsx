@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CreditCard, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, CreditCard, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore, type Role } from '@/lib/store';
 import { getEvents, getThreads } from '@/lib/selectors';
@@ -19,6 +19,7 @@ const NAV: Record<Role, NavItem[]> = {
   organizer: [
     { to: '/org', label: 'Dashboard', icon: LayoutGrid, exact: true },
     { to: '/org/events/e1', label: 'People', icon: Users },
+    { to: '/org/analytics', label: 'Analytics', icon: BarChart3, exact: true },
     { to: '/org/events/new', label: 'New event', icon: Plus, exact: true },
     { to: '/org/billing', label: 'Billing', icon: CreditCard },
   ],
@@ -34,7 +35,7 @@ const ROLE_LABEL: Record<Role, string> = { attendee: 'Attendee', organizer: 'Org
 export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
   const { state } = useStore();
   const { pathname } = useLocation();
-  const role = state.role;
+  const role = pathname.startsWith('/org') ? 'organizer' : state.role;
   const routeEventId = pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
   const currentEventId = routeEventId && getEvents(state).some((event) => event.id === routeEventId)
     ? routeEventId
@@ -97,7 +98,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
 
       {!hideMobileTabs && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper-2 lg:hidden" aria-label="Tabs" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          <div className={cn('grid h-16', items.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
+          <div className={cn('grid h-16', items.length === 5 ? 'grid-cols-5' : items.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
             {items.map((it) => (
               <Link key={it.to} to={it.to} className={cn('relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-accent', isActive(it) ? 'text-ink font-medium' : 'text-ink-muted')} data-testid={`tab-${it.label.toLowerCase().replace(/\s+/g, '-')}`}>
                 <it.icon size={19} strokeWidth={isActive(it) ? 2 : 1.6} />

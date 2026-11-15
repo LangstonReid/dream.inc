@@ -45,6 +45,7 @@ export default function Settings() {
   const [nameErr, setNameErr] = useState<string | null>(null);
   const [pw, setPw] = useState({ next: '', confirm: '' });
   const [pwErr, setPwErr] = useState<string | null>(null);
+  const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!account || !event) return <NoProfile />;
 
@@ -84,8 +85,21 @@ export default function Settings() {
           </form>
         </Section>
 
-        <Section title="Password" sub="Preview only. Passwords are checked for length and never stored, so this does not change anything.">
-          <form
+        <Section title="Password" sub="Preview only. No password is saved or changed.">
+          {!showPasswordReset ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              aria-expanded="false"
+              aria-controls="password-reset-form"
+              onClick={() => { setPwErr(null); setShowPasswordReset(true); }}
+              data-testid="button-open-password-reset"
+            >
+              Reset password
+            </button>
+          ) : (
+            <form
+              id="password-reset-form"
             className="flex flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
@@ -93,14 +107,19 @@ export default function Settings() {
               if (pw.next !== pw.confirm) return setPwErr('The two passwords do not match.');
               setPwErr(null);
               setPw({ next: '', confirm: '' });
+              setShowPasswordReset(false);
               toast({ title: 'Password form accepted', description: 'Preview: nothing was saved or sent.' });
             }}
           >
             <div><label className="label" htmlFor="pw-new">New password</label><input id="pw-new" type="password" autoComplete="new-password" className="field" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} data-testid="input-new-password" /></div>
             <div><label className="label" htmlFor="pw-confirm">Confirm new password</label><input id="pw-confirm" type="password" autoComplete="new-password" className="field" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} data-testid="input-confirm-password" /></div>
             {pwErr && <p className="text-[13px] text-[#9a2a20]" role="alert">{pwErr}</p>}
-            <button type="submit" className="btn btn-outline self-start" data-testid="button-change-password">Change password</button>
-          </form>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="btn btn-outline self-start" data-testid="button-change-password">Confirm password reset</button>
+              <button type="button" className="btn btn-ghost self-start" aria-controls="password-reset-form" onClick={() => { setPw({ next: '', confirm: '' }); setPwErr(null); setShowPasswordReset(false); }} data-testid="button-cancel-password-reset">Cancel</button>
+            </div>
+            </form>
+          )}
         </Section>
 
         <Section title="Connected Google account" sub="Preview: Google is never contacted.">

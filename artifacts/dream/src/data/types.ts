@@ -45,6 +45,7 @@ export interface DreamEvent {
   active: boolean;
   dreamExamples: { trying: string; help: string }[];
   createdAt: string;
+  startsAt?: string;
   /** Organizer overrides for the attendee welcome and gives copy. */
   welcomeHeadline?: string;
   welcomeBullets?: string[];

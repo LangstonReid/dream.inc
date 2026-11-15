@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { people } from '@/data/people';
 import { emptyAttendee, type AttendeeState } from './attendee/types';
+import { emptyAnalytics, type AnalyticsPreferences, type DreamCheckin } from './community-analytics';
 import type { BrandFeatureInterest, BrandingVersion, EventBrandOverrides, OrganizationBrandDefaults } from './branding';
 import type { DreamEvent, GiveCategory, ManualMatch, Match, MatchStatus, Message, PlanId, Thread } from '@/data/types';
 
@@ -19,6 +20,8 @@ export interface MeProfile {
 }
 
 export interface StoreState {
+  analytics: AnalyticsPreferences;
+  dreamCheckins: Record<string, DreamCheckin>;
   role: Role;
   me: MeProfile;
   saved: string[];
@@ -50,6 +53,8 @@ const KEY = 'dream-demo-state-v1';
 function initialState(): StoreState {
   const p = people[0];
   return {
+    analytics: emptyAnalytics(),
+    dreamCheckins: {},
     role: 'attendee',
     me: {
       name: p.name,
