@@ -42,17 +42,39 @@ assert.equal(cleaned,'/auth/callback');
 assert.equal(captureAuthReturn('https://app.invalid/auth/callback?token_hash=synthetic-hash&type=recovery','/',()=>{})?.kind,'otp');
 assert.equal(captureAuthReturn('https://app.invalid/auth/callback','/',()=>{})?.kind,'missing');
 
-let verified=true,session=true,fail=false,calls=0;
+let verified=true,session=true,fail=false,calls=0,verifiedOtpType='';
 const user={id:'test-user',email:'controlled@example.invalid',email_confirmed_at:'2026-01-01'};
 const result=()=>({data:{session:session?{user}:null},error:fail?{code:'otp_expired'}:null});
 const client={auth:{
   setSession:async()=>{calls++;return result();},
   exchangeCodeForSession:async()=>result(),
-  verifyOtp:async()=>result(),
+  verifyOtp:async(params:{type:string})=>{verifiedOtpType=params.type;return result();},
   getUser:async()=>({data:{user:{...user,email_confirmed_at:verified?user.email_confirmed_at:undefined}},error:null}),
 }} as unknown as SupabaseClient;
-assert.equal((await completeAuthReturn(client,input)).user.id,user.id);
+const completed=await completeAuthReturn(client,input);
+assert.equal(completed.user.id,user.id);
+assert.equal(input?.next,next,'The original invite destination survives the auth callback URL cleanup');
 assert.equal(calls,1);
+const signupCallback=captureAuthReturn(
+  `https://live.dream.inc/auth/callback?token_hash=synthetic-signup-hash&type=signup&next=${encodeURIComponent(next)}`,
+  '/',
+  value=>{cleaned=value;},
+);
+assert.equal(signupCallback?.kind,'otp');
+assert.equal(signupCallback?.next,next);
+assert.ok(!cleaned.includes('synthetic-signup-hash'),'Confirmation credentials are removed before rendering');
+const confirmedSignup=await completeAuthReturn(client,signupCallback);
+assert.equal(verifiedOtpType,'signup');
+assert.equal(confirmedSignup.next,next);
+assert.equal(accountDestination({capture:{ownedEventIds:[]},attendee:{accounts:{}}},user.id,confirmedSignup.next),next,
+  'A verified signup returns to the exact invite onboarding step, not a generic account page');
+const pkceCallback=captureAuthReturn(
+  `https://live.dream.inc/auth/callback?code=synthetic-pkce-code&next=${encodeURIComponent(next)}`,
+  '/',
+  value=>{cleaned=value;},
+);
+assert.equal(pkceCallback?.kind,'code');
+assert.equal(pkceCallback?.next,next,'PKCE sign-in callbacks preserve the original destination too');
 verified=false;
 await assert.rejects(completeAuthReturn(client,input),/confirmed/);
 verified=true;session=false;

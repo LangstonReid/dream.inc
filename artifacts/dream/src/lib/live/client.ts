@@ -19,5 +19,11 @@ export const requireSupabase = () => {
 
 let completion: ReturnType<typeof completeAuthReturn> | undefined;
 export function finishIncomingAuth() {
-  return completion ??= completeAuthReturn(requireSupabase(), incomingAuthReturn);
+  if (completion) return completion;
+  const attempt = completeAuthReturn(requireSupabase(), incomingAuthReturn);
+  completion = attempt;
+  void attempt.catch(() => {
+    if (completion === attempt) completion = undefined;
+  });
+  return attempt;
 }
