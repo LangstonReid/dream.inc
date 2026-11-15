@@ -198,7 +198,7 @@ export function FollowupsStep({ draft, set, go, frame, back }: StepProps) {
           testId="input-followup"
         />
       </div>
-      <PreviewNote>Preview: these questions come from simple local rules in your browser, not an AI model. Your answer only refines Dream {dream + 1}. Nothing you type is sent anywhere.</PreviewNote>
+      <PreviewNote>Preview: these questions come from simple local rules in your browser. Your answer only refines Dream {dream + 1}. Nothing you type is sent anywhere.</PreviewNote>
     </OnboardFrame>
   );
 }

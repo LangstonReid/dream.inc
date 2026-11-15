@@ -4,6 +4,7 @@ import { ArrowLeft, Check, ChevronRight, Undo2 } from 'lucide-react';
 import { Avatar, Page } from '@/components/dream';
 import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { liveEnabled } from '@/lib/live/client';
+import { useLiveAttendeeMatches } from '@/lib/live/matches';
 import { useToast } from '@/hooks/use-toast';
 import { useStore, type StoreState } from '@/lib/store';
 import { patchAccount, patchMembership } from '@/lib/attendee/account';
@@ -52,7 +53,7 @@ function MatchRow({ am, active, accepted, names }: { am: AccountMatch; active: b
   );
 }
 
-function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchContext; account: LocalAccount; onPick: (eventId: string) => void }) {
+function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: MatchContext; account: LocalAccount; onPick: (eventId: string) => void; live?:{accepted:boolean;respond:(accept:boolean)=>Promise<void>} }) {
   const { state, update } = useStore();
   const nav = useNavigate();
   const { toast } = useToast();
@@ -68,6 +69,7 @@ function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchCont
   const done = hasOutcome(membership, outcome.kind, outcome.personId, outcome.dreamText);
 
   const accept = () => {
+    if(live){void live.respond(true).catch(e=>toast({title:'Could not save your response',description:e.message,variant:'destructive'}));return;}
     // One conversation per person: reuse an existing thread from any event so no messages are lost.
     const tid = anyThread ?? `tx-${account.id}-${m.person.id}`;
     if (!ownThread) {
@@ -87,6 +89,7 @@ function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchCont
   };
 
   const notNow = () => {
+    if(live){void live.respond(false).then(()=>nav('/matches')).catch(e=>toast({title:'Could not save your response',description:e.message,variant:'destructive'}));return;}
     update((s) => patchMembership(s, account.id, membership.eventId, (mm) => ({ ...mm, dismissed: [...mm.dismissed, m.person.id], dismissedTopics: [...mm.dismissedTopics, m.topic] })));
     toast({ title: `Hidden ${first} for ${evName(state, ctx.eventId)}`, description: 'Similar matches in that community will rank lower. Saved on this device only.' });
     nav('/matches');
@@ -131,18 +134,18 @@ function Detail({ am, ctx, account, onPick }: { am: AccountMatch; ctx: MatchCont
         </div>
       </dl>
       <div className="mt-5 flex flex-col gap-2 border-b border-line pb-5 sm:flex-row">
-        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
+        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" disabled={!!live?.accepted} onClick={accept} data-testid="button-accept-match">{live?.accepted?'Accepted':ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
         {!ownThread && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
       </div>
       <section className="mt-6">
         <h3 className="eyebrow">Why this is a match</h3>
         <p className="mt-2 text-[15px] leading-[1.6] text-ink-2" data-testid="text-explanation">{m.explanation}</p>
-        <p className="mt-2 text-[12px] text-ink-muted">Preview explanation, written from overlapping words in both profiles on this device.</p>
+        {!live&&<p className="mt-2 text-[12px] text-ink-muted">Preview explanation, written from overlapping words in both profiles on this device.</p>}
       </section>
       <section className="mt-6 border-t border-line pt-5">
         <h3 className="eyebrow">About {first}</h3>
         <p className="mt-2 text-[15px] text-ink-2">{m.person.bio}</p>
-        <p className="mt-2 text-[13px] text-ink-muted">No links shared.</p>
+        {!live&&<p className="mt-2 text-[13px] text-ink-muted">No links shared.</p>}
       </section>
       {ownThread && (
         <section className="mt-6 rounded-2xl border border-line bg-paper-2 p-4" data-testid="panel-outcome">
@@ -167,10 +170,12 @@ export default function Matches() {
   const [params, setParams] = useSearchParams();
   const { state } = useStore();
   const { account } = usePortal();
+  const live=useLiveAttendeeMatches(account?.id);
   const event = account ? getEvent(state, account.activeEventId) ?? getEvent(state, account.memberships[0]?.eventId ?? '') : undefined;
   // Only memberships matter here, not activeEventId, so switching profile context never reorders this list.
   const memberships = account?.memberships;
-  const list = useMemo(() => (!liveEnabled && account && memberships ? computeAccountMatches({ id: account.id, memberships }) : []), [account?.id, memberships]); // eslint-disable-line react-hooks/exhaustive-deps
+  const demoList = useMemo(() => (!liveEnabled && account && memberships ? computeAccountMatches({ id: account.id, memberships }) : []), [account?.id, memberships]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list=liveEnabled?live.matches:demoList;
   if (!account || !event || account.memberships.length === 0) return <NoProfile />;
   const personId = id ? personFromRouteId(account.id, id) : undefined;
   const am = personId ? list.find((x) => x.personId === personId) : undefined;
@@ -189,22 +194,23 @@ export default function Matches() {
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <section className={cn(id && 'hidden lg:block')} aria-label="Your matches">
+            {liveEnabled&&live.error&&<p role="alert" className="mb-4 text-[14px] text-red-800">{live.error}</p>}
             {list.length === 0 ? (
               <div className="card-flat px-6 py-12 text-center" data-testid="empty-matches">
-                <p className="display text-[24px] leading-[1.25]">{liveEnabled ? 'Your profile is saved. Matching comes next.' : 'No matches yet. We’ll notify you as soon as something lines up.'}</p>
-                <p className="mx-auto mt-3 max-w-[40ch] text-[14px] text-ink-muted">{liveEnabled ? 'This release collects your approved dreams and gives securely. No matching or introduction messages are being generated yet.' : 'Matches can take a little time as more people finish onboarding. Adding specific words to your dreams and gives helps too.'}</p>
+                <p className="display text-[24px] leading-[1.25]">{liveEnabled&&live.loading?'Loading matches…':'No matches yet. We’ll notify you as soon as something lines up.'}</p>
+                <p className="mx-auto mt-3 max-w-[40ch] text-[14px] text-ink-muted">Matches can take a little time as more people finish onboarding. Adding specific words to your dreams and gives helps too.</p>
                 <Link to="/profile" className="btn btn-outline mt-6">Review my profile</Link>
               </div>
             ) : (
               <ul className="flex flex-col gap-3">
-                {list.map((x) => <MatchRow key={x.key} am={x} active={x.personId === personId} accepted={!!threadFor(account, x.personId)} names={x.contexts.map((c) => evName(state, c.eventId))} />)}
+                {list.map((x) => <MatchRow key={x.key} am={x} active={x.personId === personId} accepted={liveEnabled?live.accepted.has(x.best.match.id):!!threadFor(account, x.personId)} names={x.contexts.map((c) => evName(state, c.eventId))} />)}
               </ul>
             )}
-            {list.length > 0 && <p className="mt-4 text-[12px] text-ink-muted">Preview matching: ranked in your browser against sample attendees from each community you joined, only where your words and theirs overlap. Nobody is notified.</p>}
+            {!liveEnabled&&list.length > 0 && <p className="mt-4 text-[12px] text-ink-muted">Preview matching: ranked in your browser against sample attendees from each community you joined, only where your words and theirs overlap. Nobody is notified.</p>}
           </section>
           <section className={cn(!id && 'hidden lg:block')}>
             {am && ctx ? (
-              <Detail key={`${am.key}-${ctx.eventId}`} am={am} ctx={ctx} account={account} onPick={(e) => setParams({ event: e }, { replace: true })} />
+              <Detail key={`${am.key}-${ctx.eventId}`} am={am} ctx={ctx} account={account} live={liveEnabled?{accepted:live.accepted.has(ctx.match.id),respond:accept=>live.respond(ctx.match.id,accept)}:undefined} onPick={(e) => setParams({ event: e }, { replace: true })} />
             ) : id ? (
               <div className="card-flat p-8 text-center">
                 <p className="display text-[22px]">This match is no longer on your list.</p>

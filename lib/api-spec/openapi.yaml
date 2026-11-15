@@ -24,14 +24,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [action]
-              properties:
-                action:
-                  type: string
-                  enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin]
-                payload: {}
+              $ref: "#/components/schemas/CaptureInput"
       responses:
         "200":
           description: Result shaped by the selected action
@@ -67,11 +60,32 @@ components:
       type: http
       scheme: bearer
   schemas:
+    CaptureInput:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin, entry, respond]
+        payload: {}
     HealthStatus:
       type: object
       properties:
         status:
           type: string
+        worker:
+          $ref: "#/components/schemas/WorkerStatus"
       required:
         - status
+    WorkerStatus:
+      type: object
+      required: [last_claim_at, queued, running, failed]
+      properties:
+        last_claim_at:
+          type: ["string", "null"]
+          format: date-time
+        queued: { type: integer, minimum: 0 }
+        running: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
 

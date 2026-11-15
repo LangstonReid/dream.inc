@@ -25,7 +25,7 @@ interface Snapshot {
   profile: Partial<LocalAccount>;
   preferences: Pick<StoreState,'organizationBrandDefaults'|'eventBrandingEnabled'|'eventBrandOverrides'|'brandHistory'|'brandFeatureInterests'>;
 }
-async function captureRequest<T>(action:string,payload?:unknown):Promise<T>{
+export async function captureRequest<T>(action:string,payload?:unknown):Promise<T>{
   const session=await requireSupabase().auth.getSession();
   if(session.error)throw new Error(session.error.message);
   const response=await fetch(`${import.meta.env.BASE_URL.replace(/\/$/,'')}/api/capture`,{
@@ -108,6 +108,19 @@ export async function saveCapture(previous: StoreState, next: StoreState, userId
   for (const m of a?.memberships ?? []) {
     const prior = before?.memberships.find(p => p.eventId === m.eventId);
     if (JSON.stringify(prior && memberData(prior)) === JSON.stringify(memberData(m)) && a?.firstName === before?.firstName && a?.lastName === before?.lastName) continue;
+    const old=prior&&memberData(prior),next=memberData(m);
+    const metadata=(value:typeof next)=>({...value,profile:{...value.profile,dreams:[],gives:[],updatedAt:''}});
+    if(old&&JSON.stringify(metadata(old))===JSON.stringify(metadata(next))&&a?.firstName===before?.firstName&&a?.lastName===before?.lastName
+      &&prior?.profile.dreams.length===3&&prior.profile.gives.length===3&&m.profile.dreams.length===3&&m.profile.gives.length===3){
+      for(const side of ['dream','give'] as const){
+        const key=side==='dream'?'dreams':'gives';
+        for(let i=0;i<3;i++){
+          const item=m.profile[key][i],was=prior.profile[key][i];
+          if(item.text!==was.text||item.category!==was.category)await captureRequest('entry',{eventId:m.eventId,side,position:i+1,text:item.text,category:item.category});
+        }
+      }
+      continue;
+    }
     await captureRequest('membership',memberData(m));
   }
 }

@@ -89,8 +89,8 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
       <StepHead title="What you could offer here" sub="Suggested from the text you gave us. Uncheck anything inaccurate, edit the wording, or add your own." />
       <div className={cn('mb-4 rounded-2xl border p-4', g.valid ? 'border-line bg-accent-soft/60' : 'border-accent/40 bg-surface')} role="status" aria-live="polite" data-testid="panel-gives-minimum">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[15px] font-medium text-ink">Keep at least {MIN_GIVES} things you can offer</p>
-          <p className="shrink-0 font-mono text-[13px] text-ink-2" data-testid="text-gives-count">{g.count} / {MIN_GIVES}+</p>
+          <p className="text-[15px] font-medium text-ink">Pick your 3 Gives</p>
+          <p className="shrink-0 font-mono text-[13px] text-ink-2" data-testid="text-gives-count">{g.count} / {MIN_GIVES}</p>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-3" aria-hidden><div className="h-full origin-left rounded-full bg-accent transition-transform duration-500" style={{ transform: `scaleX(${Math.min(1, g.count / MIN_GIVES)})` }} /></div>
         <p className="mt-2 text-[13px] text-ink-2" data-testid="text-gives-remaining">{g.valid ? `${g.count} checked. Add as many more as you like.` : `${g.remaining} more needed. Check a suggestion below or use Add your own.`}</p>
@@ -154,7 +154,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
         <Plus size={15} /> Add your own
       </button>
 
-      <PreviewNote>Preview: suggested by simple local rules in your browser that look for job titles, action lines, and skills lists in your text. This is not an AI model and can be wrong. Your links and file name are not used, and your links are not opened. Only the items you keep checked are saved to your profile. Your pasted text is never shown to matches.</PreviewNote>
+      <PreviewNote>Preview: suggested by simple local rules in your browser that look for job titles, action lines, and skills lists in your text. These suggestions can be wrong. Your links and file name are not used, and your links are not opened. Only the items you keep checked are saved to your profile. Your pasted text is never shown to matches.</PreviewNote>
     </OnboardFrame>
   );
 }

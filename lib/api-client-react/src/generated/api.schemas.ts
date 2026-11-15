@@ -5,14 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-export interface HealthStatus {
-  status: string;
-}
-
-export type CaptureRequestBodyAction = typeof CaptureRequestBodyAction[keyof typeof CaptureRequestBodyAction];
+export type CaptureInputAction = typeof CaptureInputAction[keyof typeof CaptureInputAction];
 
 
-export const CaptureRequestBodyAction = {
+export const CaptureInputAction = {
   load: 'load',
   profile: 'profile',
   preferences: 'preferences',
@@ -25,12 +21,30 @@ export const CaptureRequestBodyAction = {
   skip: 'skip',
   seen: 'seen',
   admin: 'admin',
+  entry: 'entry',
+  respond: 'respond',
 } as const;
 
-export type CaptureRequestBody = {
-  action: CaptureRequestBodyAction;
+export interface CaptureInput {
+  action: CaptureInputAction;
   payload?: unknown;
-};
+}
+
+export interface WorkerStatus {
+  /** @nullable */
+  last_claim_at: string | null;
+  /** @minimum 0 */
+  queued: number;
+  /** @minimum 0 */
+  running: number;
+  /** @minimum 0 */
+  failed: number;
+}
+
+export interface HealthStatus {
+  status: string;
+  worker?: WorkerStatus;
+}
 
 export type CaptureRequest200 = {
   data: unknown;

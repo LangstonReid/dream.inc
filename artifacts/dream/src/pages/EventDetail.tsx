@@ -19,6 +19,7 @@ import { CopyLink, joinUrl } from './EventNew';
 import { EventAnalytics } from './org/EventAnalytics';
 import BrandingSettings from '@/components/organizer/BrandingSettings';
 import { liveEnabled } from '@/lib/live/client';
+import { useLiveRoomMatches } from '@/lib/live/matches';
 
 type Tab = 'dashboard' | 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
@@ -192,14 +193,14 @@ function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] })
 /* ---------------- Matches ---------------- */
 interface Suggestion { aId: string; bId: string; score: number }
 
-function MatchRow({ m, ev, selected, onSelect, onDecide }: { m: Match; ev: DreamEvent; selected: boolean; onSelect?: (v: boolean) => void; onDecide: (s: Match['status']) => void }) {
+function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: Match; ev: DreamEvent; selected: boolean; onSelect?: (v: boolean) => void; onDecide: (s: Match['status']) => void; names?:Record<string,string>; onSeen?:()=>void }) {
   const { state } = useStore();
-  const a = getPerson(state, m.aId);
-  const b = getPerson(state, m.bId);
+  const a = getPerson(state, m.aId) ?? (names?.[m.aId] ? {name:names[m.aId]} : undefined);
+  const b = getPerson(state, m.bId) ?? (names?.[m.bId] ? {name:names[m.bId]} : undefined);
   if (!a || !b) return null;
   const below = m.filled && m.score < ev.strictness;
   return (
-    <li className="row-hover flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center" data-testid={`row-match-${m.id}`}>
+    <li className="row-hover flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center" onClick={onSeen} data-testid={`row-match-${m.id}`}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {onSelect ? (
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Select ${a.name} and ${b.name}`} className="mt-3 h-5 w-5 rounded-md border-line-strong data-[state=checked]:bg-ink data-[state=checked]:text-paper" />
@@ -241,8 +242,10 @@ function MatchRow({ m, ev, selected, onSelect, onDecide }: { m: Match; ev: Dream
   );
 }
 
-function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
+function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
   const { state, update } = useStore();
+  const live=useLiveRoomMatches(ev.id,ev.strictness);
+  const ms=liveEnabled?live.matches:demoMatches;
   const [matchParams, setMatchParams] = useSearchParams();
   const personFilter = matchParams.get('person');
   const { toast } = useToast();
@@ -254,7 +257,7 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
   const [decisions, setDecisions] = useState<Record<number, boolean>>({});
   const inNet = ppl.filter((p) => p.status === 'network');
   const runsLeft = Math.max(0, 3 - 1 - (state.runsUsed[ev.id] ?? 0));
-  const canSuggest = inNet.length >= 20 && runsLeft > 0;
+  const canSuggest = !liveEnabled && inNet.length >= 20 && runsLeft > 0;
 
   const scoped = personFilter ? ms.filter((match) => match.aId === personFilter || match.bId === personFilter) : ms;
   const active = scoped.filter((m) => m.status === 'pending' || m.status === 'accepted').sort((a, b) => (a.status === b.status ? b.score - a.score : a.status === 'pending' ? -1 : 1));
@@ -281,6 +284,11 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
   }, [open, ev.id, ev.strictness, ms, inNet, state.runsUsed]);
 
   const decide = (ids: string[], status: Match['status']) => {
+    if(liveEnabled){
+      void live.act(ids,status==='accepted'?'accept':'skip').then(()=>setSel(x=>x.filter(id=>!ids.includes(id))))
+        .catch(e=>toast({title:'Could not save your decision',description:e.message,variant:'destructive'}));
+      return;
+    }
     update((s) => ({ ...s, matchStatus: { ...s.matchStatus, ...Object.fromEntries(ids.map((id) => [id, status])) } }));
     setSel((x) => x.filter((id) => !ids.includes(id)));
   };
@@ -303,9 +311,12 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
   const suggestBtn = (
     <button className="btn btn-ink" disabled={!canSuggest} onClick={() => setOpen(true)} data-testid="button-suggest-matches">Suggest matches</button>
   );
+  if(liveEnabled&&!live.scope)return <EmptyState sentence={live.error||'Loading matches…'} />;
+  if(liveEnabled&&live.completed<20)return <EmptyState sentence={`Matching opens at 20 members. ${live.completed} so far.`} />;
 
   return (
     <div>
+      {liveEnabled&&live.error&&<p role="alert" className="mb-4 text-[14px] text-red-800">{live.error}</p>}
       {personFilter && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-accent-soft p-4">
           <p className="text-[14px]">Matches for {getPerson(state, personFilter)?.name.split(' ')[0] ?? 'this member'}. If none exist, use Suggest matches to review a new round.</p>
@@ -318,7 +329,7 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
           <Chip active={sub === 'archived'} onClick={() => { setSub('archived'); setSel([]); }} testId="chip-matches-archived">Archived <span className="opacity-60">{archived.length}</span></Chip>
         </div>
         <div className="flex items-center gap-3">
-          <span className="caption">{runsLeft} {runsLeft === 1 ? 'run' : 'runs'} left this week</span>
+          <span className="caption">{liveEnabled?`Scoring ${live.pending} more`:<>{runsLeft} {runsLeft === 1 ? 'run' : 'runs'} left this week</>}</span>
           {inNet.length < 20 ? (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -343,7 +354,7 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
           />
           <span className="text-[14px] text-ink-2">{sel.length ? `${sel.length} selected` : `${pendingIds.length} waiting for review`}</span>
           <div className="flex-1" />
-          <button className="btn btn-ink btn-sm" disabled={!sel.length} onClick={() => { const n = sel.length; decide(sel, 'accepted'); toast({ title: `${n} introductions sent` }); }} data-testid="button-accept-selected">Accept all selected</button>
+          <button className="btn btn-ink btn-sm" disabled={!sel.length} onClick={() => { const n = sel.length; decide(sel, 'accepted'); if(!liveEnabled)toast({ title: `${n} introductions sent` }); }} data-testid="button-accept-selected">Accept all selected</button>
         </div>
       )}
 
@@ -352,7 +363,7 @@ function Matches({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }
       ) : (
         <ul className="card-flat mt-5 divide-y divide-line overflow-hidden">
           {list.map((m) => (
-            <MatchRow key={m.id} m={m} ev={ev} selected={sel.includes(m.id)} onSelect={m.status === 'pending' ? (v) => setSel((x) => (v ? [...x, m.id] : x.filter((y) => y !== m.id))) : undefined} onDecide={(s) => decide([m.id], s)} />
+            <MatchRow key={m.id} m={m} ev={ev} names={liveEnabled?live.names:undefined} onSeen={liveEnabled?()=>{void live.act([m.id],'seen').catch(e=>toast({title:'Could not mark this match as seen',description:e.message,variant:'destructive'}));}:undefined} selected={sel.includes(m.id)} onSelect={m.status === 'pending' ? (v) => setSel((x) => (v ? [...x, m.id] : x.filter((y) => y !== m.id))) : undefined} onDecide={(s) => decide([m.id], s)} />
           ))}
         </ul>
       )}
@@ -557,7 +568,7 @@ export default function EventDetail() {
         <div className="mt-8">
           {tab === 'dashboard' && <Dashboard ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'people' && <People ev={ev} ppl={ppl} ms={ms} />}
-          {tab === 'matches' && (liveEnabled ? <EmptyState sentence="Matching is not enabled yet. Attendee profiles are being collected securely." /> : <Matches ev={ev} ppl={ppl} ms={ms} />)}
+          {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'analytics' && <EventAnalytics key={ev.id} ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}
         </div>

@@ -37,11 +37,13 @@ const inf = inferContributions('Head Nurse at Mercy Clinic, 2018 to 2024\nLed a 
 assert.ok(inf.items.length >= 3);
 assert.equal(inferContributions('').items.length, 0);
 const items = withIds(inf.items);
-items[0].selected = false;
-const d = { ...newDraft('e1'), contributions: { sourceKey: 'k', items, confirmedNone: false, replaced: false, stats: inf.stats } };
+if(items.length===3)items.push({...items[2],id:'extra-test-give',text:'Share practical triage experience'});
+items.forEach((item,i)=>{item.selected=i>0&&i<=3;});
+const d = { ...newDraft('e1'), review:{northStar:'Grow my practice',dreams:syn.dreams.map(d=>({...d,selected:true})),regenerations:0,sourceKey:'test',fallback:false}, contributions: { sourceKey: 'k', items, confirmedNone: false, replaced: false, stats: inf.stats } };
 const mem = membershipFromDraft(d);
 assert.equal(mem.profile.gives.length, approvedGives(items).length);
 assert.ok(!mem.profile.gives.some((g) => g.id === items[0].id));
 assert.equal(mem.profile.givesStatus, 'ready');
-assert.equal(membershipFromDraft(newDraft('e1')).profile.gives.length, 0);
+assert.throws(()=>membershipFromDraft(newDraft('e1')),/Pick your 3 Dreams/);
+assert.throws(()=>membershipFromDraft({...d,contributions:{...d.contributions,items:items.map((item,i)=>({...item,selected:i<2}))}}),/Pick your 3 Gives/);
 console.log('onboarding rules: all checks passed');

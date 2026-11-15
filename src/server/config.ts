@@ -1,5 +1,6 @@
 export const LABEL_VERSION = 1;
 export const SCORER_VERSION = 1;
+export const relationalEnabled = () => ['true','1'].includes(process.env.DREAM_RELATIONAL_BACKEND ?? '');
 export const CATEGORIES = ['investors','customers','cofounder','hiring','job','mentor','feedback','learning','intro','advice','help','partners','collab','space_tools','stage','life','impact'] as const;
 export const MODALITIES = ['money','intro','conversation','ongoing','work','access','commitment'] as const;
 

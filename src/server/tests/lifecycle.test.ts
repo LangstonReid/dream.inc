@@ -18,6 +18,14 @@ test('editing, acceptance, capacity, deletion, leases, budgets and history are t
     const args=[f.people[0],f.scope,f.people[1],f.people[2]];
     const accepted=await db.query<{id:string}>("select pair_action($1,$2,$3,$4,'accept') id",args);
     assert.ok(accepted.rows[0].id);
+    const matchId=accepted.rows[0].id;
+    await assert.rejects(db.query('select respond_to_match($1,$2,true)',[f.people[4],matchId]),/Access denied/);
+    await db.query('select respond_to_match($1,$2,true)',[d.person,matchId]);
+    assert.equal((await db.query<{v:string|null}>('select unlocked_at::text v from matches where id=$1',[matchId])).rows[0].v,null);
+    await db.query('select respond_to_match($1,$2,true)',[g.person,matchId]);
+    assert.ok((await db.query<{v:string|null}>('select unlocked_at::text v from matches where id=$1',[matchId])).rows[0].v);
+    await db.query('select respond_to_match($1,$2,false)',[g.person,matchId]);
+    assert.equal((await db.query<{v:string|null}>('select unlocked_at::text v from matches where id=$1',[matchId])).rows[0].v,null);
     assert.equal((await db.query<{n:number}>('select capacity_used n from entries where id=$1',[g.id])).rows[0].n,1);
     assert.equal((await db.query<{id:string}>("select pair_action($1,$2,$3,$4,'accept') id",args)).rows[0].id,accepted.rows[0].id);
     assert.equal((await db.query<{n:number}>('select capacity_used n from entries where id=$1',[g.id])).rows[0].n,1);
@@ -29,9 +37,9 @@ test('editing, acceptance, capacity, deletion, leases, budgets and history are t
     await db.query('select save_entry($1,$2,$3,$4::smallint,$5,$6,$7,$8,$9,$10,$11,$12)',[
       d.person,f.scope,'dream',d.position,cosmeticSlots,d.template,d.text,d.text,original,embedding,embedding,'stub-bow-v1']);
     assert.equal((await db.query<{n:number}>("select count(*)::int n from scoring_jobs where entry_id=$1 and status='queued'",[d.id])).rows[0].n,0);
-    const changed={...original,urgency:'this_month'} as LabelRow;changed.matching_fingerprint=fingerprint(changed);
+    const changed={...original,who_tags:['designer']} as LabelRow;changed.matching_fingerprint=fingerprint(changed);
     await db.query('select save_entry($1,$2,$3,$4::smallint,$5,$6,$7,$8,$9,$10,$11,$12)',[
-      d.person,f.scope,'dream',d.position,{what:{value:'Changed intent',source:'typed'}},d.template,'Changed intent','Changed intent',changed,embedding,embedding,'stub-bow-v1']);
+      d.person,f.scope,'dream',d.position,{...(d.slots as object),who:{value:'designer',source:'typed'}},d.template,d.text,d.text,changed,embedding,embedding,'stub-bow-v1']);
     assert.equal((await db.query<{n:number}>("select count(*)::int n from scoring_jobs where entry_id=$1 and status='queued'",[d.id])).rows[0].n,1);
     await db.query('select delete_entry($1,$2)',[d.person,d.id]);
     assert.equal((await db.query<{n:number}>('select count(*)::int n from matches')).rows[0].n,1);

@@ -211,7 +211,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
 
         <p className="flex gap-2.5 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2">
           <Lock size={15} className="mt-0.5 shrink-0 text-ink-muted" />
-          <span>We use this text to suggest what you can offer. It is never shown publicly. In this preview, your file is read in this browser only: nothing is uploaded, no AI service is used, and your LinkedIn page is not fetched.</span>
+          <span>We use this text to suggest what you can offer. It is never shown publicly. Your file is read only in this browser. The file and original text are not uploaded, and your LinkedIn page is not fetched.</span>
         </p>
       </div>
     </OnboardFrame>

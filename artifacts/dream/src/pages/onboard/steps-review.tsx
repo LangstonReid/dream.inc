@@ -114,12 +114,12 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
         />
       }
     >
-      <StepHead title={r.fallback ? "Let's write these together" : "Here's what we heard"} sub={r.fallback ? 'Write your North Star, then write and check 3 to 5 dreams in your own words.' : 'These are suggestions from your answers. Nothing is chosen for you.'} />
+      <StepHead title={r.fallback ? "Let's write these together" : "Here's what we heard"} sub={r.fallback ? 'Write your North Star, then pick your 3 Dreams in your own words.' : 'These are suggestions from your answers. Nothing is chosen for you.'} />
 
       {r.policyNotice && (
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-accent-soft/50 px-4 py-3 text-[13px] text-ink" role="status" data-testid="text-selection-policy-notice">
           <Info size={15} className="mt-0.5 shrink-0 text-accent" />
-          <span className="flex-1">We changed how this step works: you now choose 3 to 5 dreams yourself. Your earlier checks were cleared, and every word you wrote or edited is still here.</span>
+          <span className="flex-1">We changed how this step works: pick your 3 Dreams yourself. Your earlier checks were cleared, and every word you wrote or edited is still here.</span>
           <button type="button" className="icon-btn h-8 w-8 border-transparent" aria-label="Dismiss notice" onClick={() => set((d) => (d.review ? { ...d, review: { ...d.review, policyNotice: false } } : d))} data-testid="button-dismiss-policy-notice"><X size={14} /></button>
         </div>
       )}
@@ -142,7 +142,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
       <section className="mt-6 rounded-[20px] border border-line bg-surface p-5" aria-labelledby="pick-title" data-testid="panel-selection">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="pick-title" className="font-display text-[22px] leading-[1.2] text-ink">Select {MIN_DREAMS}–{MAX_DREAMS} dreams to pursue</h2>
+            <h2 id="pick-title" className="font-display text-[22px] leading-[1.2] text-ink">Pick your 3 Dreams</h2>
             <p className="mt-1.5 text-[14px] leading-[1.5] text-ink-muted">You decide what people here help you with. Check the ones that matter most right now, edit any wording, or add your own.</p>
           </div>
           <p className="shrink-0 text-right" aria-live="polite">
@@ -211,7 +211,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
         )}
       </div>
       <p className="mt-2 text-[12px] text-ink-muted">New cards start unchecked. Check them once they say what you mean.</p>
-      <PreviewNote>Preview draft: written in your browser by simple local rules from your own answers, not by an AI model. In your-own-words mode each card refines one of your three dreams with only that dream's follow-up answers, so you get one card per dream; add your own if you want a fourth or fifth. Nothing leaves this device.</PreviewNote>
+      <PreviewNote>Preview draft: written in your browser by simple local rules from your own answers. In your-own-words mode each card refines one of your three dreams with only that dream's follow-up answers, so you get one card per dream. Pick your 3 Dreams. This draft stays on this device until you save your approved profile.</PreviewNote>
     </OnboardFrame>
   );
 }

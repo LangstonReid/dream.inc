@@ -10,7 +10,7 @@ const { people, ME_ID } = await import('../src/data/people');
 import type { LocalAccount } from '../src/lib/attendee/types';
 import type { DraftGive, Membership } from '../src/lib/attendee/types';
 
-// Minimum 3 gives, blanks and unchecked do not count, no maximum.
+// Exactly three gives; blanks and unchecked items do not count.
 const gv = (text: string, selected = true): DraftGive => ({ id: Math.random().toString(36), text, evidence: '', selected, source: 'user_added' });
 assert.equal(MIN_GIVES, 3);
 assert.equal(givesState([gv('a'), gv('b')]).valid, false);
@@ -18,7 +18,7 @@ assert.equal(givesState([gv('a'), gv('b')]).remaining, 1);
 assert.equal(givesState([gv('a'), gv('b'), gv('  ')]).valid, false);
 assert.equal(givesState([gv('a'), gv('b'), gv('c', false)]).valid, false);
 assert.equal(givesState([gv('a'), gv('b'), gv('c')]).valid, true);
-assert.equal(givesState(Array.from({ length: 12 }, (_, i) => gv(`g${i}`))).valid, true);
+assert.equal(givesState(Array.from({ length: 12 }, (_, i) => gv(`g${i}`))).valid, false);
 assert.equal(givesState(undefined).remaining, 3);
 
 // Memberships built from real sample people so matches exist in two events.
@@ -105,7 +105,12 @@ const { finalizeDraft } = await import('../src/lib/attendee/account');
 const { newDraft } = await import('../src/lib/attendee/draft');
 const existing = { ...acct, memberships: [m1] };
 const state = { attendee: { accounts: { A: existing }, sessionId: 'A' } };
-const replacement = finalizeDraft(state as never, newDraft('e1'), { existingId: 'A', overwrite: true, googleConnected: false });
+const replacementDraft=newDraft('e1');
+replacementDraft.review={northStar:'Grow my practice',dreams:Array.from({length:3},(_,i)=>({id:`replacement-d${i}`,text:`A specific replacement dream ${i}`,category:'general',source:'user_added',selected:true})),regenerations:0,sourceKey:'test',fallback:false};
+const contributionTools=await import('../src/lib/attendee/contributions');
+const replacementInf=contributionTools.inferContributions('Head Nurse at Mercy Clinic, 2018 to 2024\nLed a team of 12 nurses through an EHR migration\nSkills: triage, patient education, Epic');
+replacementDraft.contributions={sourceKey:'test',items:contributionTools.withIds(replacementInf.items).slice(0,3).map(item=>({...item,selected:true})),confirmedNone:false,replaced:false,stats:replacementInf.stats};
+const replacement = finalizeDraft(state as never, replacementDraft, { existingId: 'A', overwrite: true, googleConnected: false });
 assert.deepEqual(replacement.next.attendee.accounts.A.memberships[0].outcomes, m1.outcomes);
 dual.eventIds = originalEvents;
 console.log('portfolio rules: all checks passed');

@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CaptureRequestBodyAction = typeof CaptureRequestBodyAction[keyof typeof CaptureRequestBodyAction];
+export type CaptureInputAction = typeof CaptureInputAction[keyof typeof CaptureInputAction];
 
 
-export const CaptureRequestBodyAction = {
+export const CaptureInputAction = {
   load: 'load',
   profile: 'profile',
   preferences: 'preferences',
@@ -22,4 +22,6 @@ export const CaptureRequestBodyAction = {
   skip: 'skip',
   seen: 'seen',
   admin: 'admin',
+  entry: 'entry',
+  respond: 'respond',
 } as const;

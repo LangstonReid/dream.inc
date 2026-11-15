@@ -4,7 +4,7 @@ import {prepareEntry} from './entries.js';
 import type {Slots} from '../labeling/types.js';
 export const itemSchema=z.object({id:z.string(),text:z.string().trim().min(3).max(2000),category:z.string().optional()}).passthrough();
 const profileSchema=z.object({
-  northStar:z.string().max(4000).optional(),dreams:z.array(itemSchema).min(3).max(5),gives:z.array(itemSchema).min(3).max(100),
+  northStar:z.string().max(4000).optional(),dreams:z.array(itemSchema).length(3,'Pick your 3 Dreams'),gives:z.array(itemSchema).length(3,'Pick your 3 Gives'),
   givesStatus:z.string().optional(),givesBannerSeen:z.boolean().optional(),linkedin:z.string().max(2000).optional(),
   links:z.unknown().optional(),visibility:z.unknown().optional(),updatedAt:z.string().optional()
 }).strip();
@@ -35,18 +35,15 @@ export async function saveMembership(actor:string,input:unknown) {
   if(!scopeRow)throw new Error('Scope not found');
   const scope=scopeRow.id as string;
   const prepared:Record<string,unknown>[]=[];
-  const overflow:Record<string,unknown>[]=[];
-  // Snapshot conversion preserves all approved text. Three matching slots
-  // are indexed; extra approved items remain visible but do not incur costs.
+  // All six approved entries are matching slots. New submissions never truncate.
   for(const [side,items] of [['dream',dreams],['give',gives]] as const){
-    for(let i=0;i<Math.min(items.length,3);i++){
+    for(let i=0;i<items.length;i++){
       const item=items[i];
       const slots:Slots={what:{value:item.text,source:'typed'}};
       prepared.push({...await prepareEntry(scope,side,i+1,slots,'legacy',item.text,item.text,item.category),ui:item});
     }
-    overflow.push(...items.slice(3).map((item,i)=>({side,position:i+4,item})));
   }
-  return rpc('capture_commit_membership',{p_actor:actor,p_event:m.eventId,p_metadata:{mode:m.mode,profile:settings},p_prepared:prepared,p_overflow:overflow});
+  return rpc('capture_commit_membership',{p_actor:actor,p_event:m.eventId,p_metadata:{mode:m.mode,profile:settings},p_prepared:prepared});
 }
 export async function invite(key:string) {
   z.string().min(1).max(100).parse(key);

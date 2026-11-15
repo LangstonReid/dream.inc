@@ -42,6 +42,8 @@ export function membershipFromDraft(d: Draft): Membership {
   const now = new Date().toISOString();
   const gives: Item[] = approvedGives(d.contributions?.items).map(({ id, text, source }) => ({ id, text: text.trim(), category: topicOf(text), source }));
   const dreams: Item[] = (d.review?.dreams ?? []).filter((x) => x.selected && x.text.trim()).map(({ id, text, category, source }) => ({ id, text: text.trim(), category, source }));
+  if (dreams.length !== 3) throw new Error('Pick your 3 Dreams');
+  if (gives.length !== 3) throw new Error('Pick your 3 Gives');
   return {
     eventId: d.eventId,
     completedAt: now,

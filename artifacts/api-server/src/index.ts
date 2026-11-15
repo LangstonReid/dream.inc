@@ -1,10 +1,10 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import {runWorker,providerMode} from '@workspace/dream-backend';
+import {runWorker,providerMode,relationalEnabled} from '@workspace/dream-backend';
 
 // Paid-provider configuration fails before accepting requests.
 providerMode();
-if(process.env.DREAM_RELATIONAL_BACKEND==='1'){
+if(relationalEnabled()){
   const stop=new AbortController();
   process.once('SIGTERM',()=>stop.abort());
   process.once('SIGINT',()=>stop.abort());

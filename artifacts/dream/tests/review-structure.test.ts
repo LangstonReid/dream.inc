@@ -1,4 +1,4 @@
-// Regression checks for 3-5 dream selection, the structured background review, and step gating. Run from artifacts/dream:
+// Regression checks for exactly three dreams, the structured background review, and step gating. Run from artifacts/dream:
 //   $(ls -d ../../node_modules/.pnpm/esbuild@*/node_modules/esbuild/bin/esbuild | head -1) tests/review-structure.test.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=/tmp/t2.mjs && node /tmp/t2.mjs
 import assert from 'node:assert/strict';
 const store: Record<string, string> = {};
@@ -22,17 +22,18 @@ for (const v of [0, 1, 2]) {
 }
 assert.ok(blankDreams().every((d) => !d.selected));
 
-// Selection range and save: 3, 4, 5 save intact; 2 and 6 blocked; blank selected blocked; North Star required.
+// Exactly three save intact; all other counts are blocked.
 const mkDream = (i: number, selected = true) => ({ id: `d${i}`, text: `Dream number ${i}`, category: 'general' as const, source: 'user_added' as const, selected });
-const withDreams = (n: number, extra: Partial<D['review'] & object> = {}): D => ({ ...newDraft('e1'), mode: 'typed', review: { northStar: 'Grow the studio', dreams: [...Array.from({ length: n }, (_, i) => mkDream(i)), mkDream(99, false)], regenerations: 0, sourceKey: 'k', fallback: false, selectionPolicy: 2, ...extra } });
-for (const n of [3, 4, 5]) {
+const giveFixture=inferContributions('Head Nurse at Mercy Clinic, 2018 to 2024\nLed a team of 12 nurses through an EHR migration\nSkills: triage, patient education, Epic');
+const withDreams = (n: number, extra: Partial<D['review'] & object> = {}): D => ({ ...newDraft('e1'), mode: 'typed', contributions:{sourceKey:'test',items:withIds(giveFixture.items).slice(0,3).map(item=>({...item,selected:true})),confirmedNone:false,replaced:false,stats:giveFixture.stats}, review: { northStar: 'Grow the studio', dreams: [...Array.from({ length: n }, (_, i) => mkDream(i)), mkDream(99, false)], regenerations: 0, sourceKey: 'k', fallback: false, selectionPolicy: 2, ...extra } });
+for (const n of [3]) {
   const d = withDreams(n);
   assert.equal(selectionState(d.review!).valid, true, `${n} valid`);
   const mem = membershipFromDraft(d);
   assert.equal(mem.profile.dreams.length, n, `${n} saved intact`);
   assert.deepEqual(mem.profile.dreams.map((x) => x.text), Array.from({ length: n }, (_, i) => `Dream number ${i}`));
 }
-for (const n of [0, 2, 6]) assert.equal(selectionState(withDreams(n).review!).valid, false, `${n} blocked`);
+for (const n of [0, 1, 2, 4, 5, 6]) assert.equal(selectionState(withDreams(n).review!).valid, false, `${n} blocked`);
 assert.equal(selectionState(withDreams(6).review!).tone, 'over');
 assert.equal(selectionState(withDreams(2).review!).tone, 'under');
 const blank = withDreams(3);
@@ -80,7 +81,7 @@ assert.equal(structureProblem(f), null);
 
 // Gating: review -> background -> structure -> links -> contributions -> how -> account.
 const src = formatted + '\nLed weekly volunteer trainings for 40 tutors';
-const base: D = { ...withDreams(4), sourceText: src };
+const base: D = { ...withDreams(3), contributions:undefined, sourceText: src };
 assert.equal(gateStep({ ...base, step: 'account', review: withDreams(6).review }), 'review');
 assert.equal(gateStep({ ...base, step: 'links', sourceText: 'short' }), 'background');
 assert.equal(gateStep({ ...base, step: 'links' }), 'structure');
@@ -90,7 +91,7 @@ assert.equal(gateStep({ ...approved, step: 'links' }), null);
 assert.equal(gateStep({ ...approved, step: 'account' }), 'contributions');
 const text = approvedStructureText(approved);
 const inf = inferContributions(text);
-const done: D = { ...approved, step: 'account', contributions: { sourceKey: sourceKeyOf(text), items: withIds(inf.items), confirmedNone: false, replaced: false, stats: inf.stats } };
+const done: D = { ...approved, step: 'account', contributions: { sourceKey: sourceKeyOf(text), items: withIds(inf.items).map((item,i)=>({...item,selected:i<3})), confirmedNone: false, replaced: false, stats: inf.stats } };
 assert.equal(gateStep(done), null);
 // Raw source change invalidates approval and downstream contributions.
 const changed: D = { ...done, sourceText: src + '\nMentor for first-time grant writers' };

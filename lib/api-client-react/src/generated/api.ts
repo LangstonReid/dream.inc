@@ -25,8 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CaptureInput,
   CaptureRequest200,
-  CaptureRequestBody,
   HealthStatus
 } from './api.schemas';
 
@@ -68,7 +68,7 @@ export const getCaptureRequestUrl = () => {
 /**
  * @summary Authorized capture and matching data adapter
  */
-export const captureRequest = async (captureRequestBody: CaptureRequestBody, options?: Parameters<typeof customFetch>[1]): Promise<CaptureRequest200> => {
+export const captureRequest = async (captureInput: CaptureInput, options?: Parameters<typeof customFetch>[1]): Promise<CaptureRequest200> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -89,7 +89,7 @@ return customFetch<CaptureRequest200>(getCaptureRequestUrl(),
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(captureRequestBody)
+    body: JSON.stringify(captureInput)
   }
 );}
 
@@ -127,9 +127,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CaptureRequestMutationResult = NonNullable<Awaited<ReturnType<typeof captureRequest>>>
-    export type CaptureRequestMutationBody = BodyType<CaptureRequestBody>
+    export type CaptureRequestMutationBody = BodyType<CaptureInput>
     export type CaptureRequestMutationError = ErrorType<void>
-    export type CaptureRequestMutationVariables = {data: BodyType<CaptureRequestBody>}
+    export type CaptureRequestMutationVariables = {data: BodyType<CaptureInput>}
 
     /**
  * @summary Authorized capture and matching data adapter

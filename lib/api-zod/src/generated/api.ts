@@ -12,7 +12,7 @@ import * as zod from 'zod';
  * @summary Authorized capture and matching data adapter
  */
 export const CaptureRequestBody = zod.object({
-  "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin']),
+  "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin', 'entry', 'respond']),
   "payload": zod.unknown().optional()
 })
 
@@ -25,8 +25,22 @@ export const CaptureRequestResponse = zod.object({
  * Returns server health status
  * @summary Health check
  */
+export const healthCheckResponseWorkerQueuedMin = 0;
+
+export const healthCheckResponseWorkerRunningMin = 0;
+
+export const healthCheckResponseWorkerFailedMin = 0;
+
+
+
 export const HealthCheckResponse = zod.object({
-  "status": zod.string()
+  "status": zod.string(),
+  "worker": zod.object({
+  "last_claim_at": zod.coerce.date().nullable(),
+  "queued": zod.number().int().min(healthCheckResponseWorkerQueuedMin),
+  "running": zod.number().int().min(healthCheckResponseWorkerRunningMin),
+  "failed": zod.number().int().min(healthCheckResponseWorkerFailedMin)
+}).optional()
 })
 
 

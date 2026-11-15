@@ -1,15 +1,18 @@
 import {timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
-import {providerMode} from './config.js';
+import {providerMode,relationalEnabled} from './config.js';
 import {authenticate,ensurePerson} from './data/client.js';
 import {loadCaptureSnapshot,saveProfile,savePreferences,saveEvent,saveMembership,invite} from './data/capture.js';
 import {getOrganizerMatches,getRoomPreview,acceptPair,skipPair,markSeen,matchForIntro,saveIntro} from './data/matching.js';
 import {adminMetrics,enqueueIntroRetry} from './data/jobs.js';
 import {providerForScope} from './ai/index.js';
 import {legacyRequest} from './data/legacy.js';
+import {attendeeMatches,organizerMatches,publicRoomPreview,resolveScope,respondToMatch} from './data/live.js';
+import {saveEntry} from './data/entries.js';
+import {slotSchema} from './labeling/types.js';
 export interface APIRequest {method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown}
 export interface APIResponse {status:(n:number)=>APIResponse;json:(v:unknown)=>unknown;setHeader:(n:string,v:string)=>unknown}
-const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin']),payload:z.unknown().optional()}).strict();
+const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond']),payload:z.unknown().optional()}).strict();
 export async function handleCapture(req:APIRequest,res:APIResponse){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
@@ -17,10 +20,14 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     providerMode();const body=request.parse(req.body);
     const header=req.headers.authorization;
     const token=typeof header==='string'?header.replace(/^Bearer /i,''):'';
-    if(process.env.DREAM_RELATIONAL_BACKEND!=='1'){
+    if(!relationalEnabled()){
       return res.status(200).json({data:await legacyRequest(body.action,body.payload,token)});
     }
     if(body.action==='invite')return res.status(200).json({data:await invite(z.string().parse(body.payload))});
+    if(body.action==='preview'&&typeof body.payload==='object'&&body.payload!==null&&'eventId' in body.payload){
+      const p=z.object({eventId:z.string().min(1).max(200)}).strict().parse(body.payload);
+      return res.status(200).json({data:await publicRoomPreview(p.eventId)});
+    }
     if(body.action==='admin'){
       const expected=process.env.SUPABASE_SERVICE_ROLE_KEY??'';
       if(!expected||Buffer.byteLength(token)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(token),Buffer.from(expected)))return res.status(403).json({error:'Access denied'});
@@ -37,7 +44,22 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
       case 'event':data=await saveEvent(actor,body.payload);break;
       case 'membership':data=await saveMembership(actor,body.payload);break;
       case 'preview':data=await getRoomPreview(actor,z.string().uuid().parse(body.payload));break;
-      case 'matches':{const p=z.object({scope:z.string().uuid(),band:z.number().int().min(0).max(108)}).parse(body.payload);data=await getOrganizerMatches(actor,p.scope,p.band);break;}
+      case 'matches':{
+        if(body.payload===undefined){data=await attendeeMatches(actor);break;}
+        const p=z.object({eventId:z.string().min(1).max(200),band:z.number().int().min(0).max(108)}).parse(body.payload);
+        data=await organizerMatches(actor,p.eventId,p.band);break;
+      }
+      case 'entry':{
+        const p=z.object({eventId:z.string().min(1).max(200),side:z.enum(['dream','give']),position:z.number().int().min(1).max(3),
+          text:z.string().min(3).max(2000),slots:slotSchema.optional(),category:z.string().optional()}).strict().parse(body.payload);
+        const scope=await resolveScope(p.eventId);
+        data=await saveEntry(actor,scope.id,p.side,p.position,p.slots??{what:{value:p.text,source:'typed'}},'legacy',p.text,p.text,p.category);
+        break;
+      }
+      case 'respond':{
+        const p=z.object({id:z.string().uuid(),accept:z.boolean()}).strict().parse(body.payload);
+        data=await respondToMatch(actor,p.id,p.accept);break;
+      }
       case 'accept':case 'skip':case 'seen':{
         const p=z.object({scope:z.string().uuid(),a:z.string().uuid(),b:z.string().uuid()}).parse(body.payload);
         if(body.action==='skip')data=await skipPair(actor,p.scope,p.a,p.b);

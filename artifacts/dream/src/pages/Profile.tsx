@@ -220,7 +220,7 @@ export default function Profile() {
 
         <section className="mt-10" aria-labelledby="h-dreams">
           <h2 id="h-dreams" className="h3">My {dreamsLabel.toLowerCase()}</h2>
-          <p className="mt-1 text-[14px] text-ink-muted">{liveEnabled ? 'Your approved edits are saved to your account. Keep 3–5 dreams and at least 3 gives.' : 'Edits re-rank your matches right away.'}</p>
+          <p className="mt-1 text-[14px] text-ink-muted">{liveEnabled ? 'Your approved edits are saved to your account. Pick your 3 Dreams and pick your 3 Gives.' : 'Edits re-rank your matches right away.'}</p>
           <div className="mt-4"><ItemsSection title={dreamsLabel} kind="dream" items={p.dreams} placeholder={`One specific thing someone could help with for your ${dreamsLabel.toLowerCase()}`} onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
         </section>
 
@@ -229,7 +229,7 @@ export default function Profile() {
           {filled === 0 ? (
             <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4" data-testid="panel-gives-empty">
               <p className="text-[15px] font-medium text-ink">Add what you can offer others.</p>
-              <p className="mt-1 text-[13px] text-ink-muted">You have not kept any contributions yet. Write one or more in your own words: specific expertise, access, or experience. Any number is fine.</p>
+              <p className="mt-1 text-[13px] text-ink-muted">Pick your 3 Gives</p>
             </div>
           ) : (
             <p className="mt-1 text-[14px] text-ink-muted">What you bring to people here.</p>
@@ -240,10 +240,10 @@ export default function Profile() {
               kind="give"
               items={p.gives}
               placeholder="e.g. Can walk early founders through their first enterprise sale"
-              removable={!liveEnabled || p.gives.length > 3}
+              removable={p.gives.length > 3}
               onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.some((g) => g.text.trim()) ? 'ready' : 'pending' }))}
             />
-            <button type="button" className="btn btn-outline mt-3" onClick={addGive} data-testid="button-add-give"><Plus size={15} /> Add an offer</button>
+            <button type="button" className="btn btn-outline mt-3" onClick={addGive} disabled={p.gives.length >= 3} data-testid="button-add-give"><Plus size={15} /> Add an offer</button>
           </div>
         </section>
 

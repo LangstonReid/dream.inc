@@ -119,7 +119,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
             <div className="min-h-0 overflow-y-auto">
               <JoinedEvents account={account} />
             </div>
-            <p className="px-3 pt-2 text-[11px] text-ink-muted">{liveEnabled ? sync === 'saving' ? 'Saving changes…' : sync === 'error' ? 'Changes not saved — see notice' : 'Saved to your account' : 'Saved on this device'}</p>
+            <p className="px-3 pt-2 text-[11px] text-ink-muted">{liveEnabled ? sync === 'saving' ? 'Saving changes…' : sync === 'error' ? 'Changes not saved. See notice.' : 'Saved to your account' : 'Saved on this device'}</p>
           </div>
         )}
       </aside>

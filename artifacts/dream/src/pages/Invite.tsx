@@ -11,6 +11,7 @@ import { logFunnel } from '@/lib/attendee/funnel';
 import { currentAccount } from '@/lib/attendee/account';
 import type { Draft } from '@/lib/attendee/types';
 import { liveEnabled } from '@/lib/live/client';
+import { captureRequest } from '@/lib/live/data';
 
 export default function Invite() {
   const { token } = useParams();
@@ -21,6 +22,17 @@ export default function Invite() {
   const [draft] = useState<Draft | null>(() => (event?.active ? loadDraft(event.id) ?? saveDraft(newDraft(event.id)) : null));
   const inProgress = !!draft && (draft.history.length > 0 || draft.step !== 'mode');
   const forceWelcome = params.get('welcome') === '1';
+  const [preview,setPreview]=useState<{summary:string;prescore:number}[]>([]);
+  const [previewError,setPreviewError]=useState('');
+  useEffect(()=>{
+    setPreview([]);setPreviewError('');
+    if(!liveEnabled||!event?.active)return;
+    let cancelled=false;
+    captureRequest<{summary:string;prescore:number}[]>('preview',{eventId:event.id})
+      .then(rows=>{if(!cancelled)setPreview(rows);})
+      .catch(e=>{if(!cancelled)setPreviewError(e.message);});
+    return()=>{cancelled=true;};
+  },[event?.id,event?.active]);
 
   useEffect(() => {
     if (!event?.active || (inProgress && !forceWelcome)) return;
@@ -60,6 +72,11 @@ export default function Invite() {
             </li>
           ))}
         </ul>
+        {previewError&&<p role="status" className="mt-4 text-[13px] text-ink-muted">{previewError}</p>}
+        {preview.length>0&&<section className="mt-6" aria-label="Room preview">
+          <h2 className="eyebrow">What people here could offer</h2>
+          <ul className="mt-3 flex flex-col gap-3">{preview.slice(0,3).map(row=><li key={row.summary} className="card-flat p-4 text-[14px] text-ink-2">{row.summary}</li>)}</ul>
+        </section>}
         <section className="mt-6 rounded-[20px] border border-line bg-paper-2 p-4" aria-labelledby="next-h">
           <h2 id="next-h" className="eyebrow">What happens next</h2>
           <ol className="mt-2.5 flex flex-col">

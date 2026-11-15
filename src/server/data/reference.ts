@@ -4,7 +4,15 @@ let cached:{terms:Term[];chips:Chip[];until:number}|undefined;
 export async function referenceData() {
   if(cached&&cached.until>Date.now())return cached;
   const terms=checked(await db().from('taxonomy_terms').select('id,kind,canonical,synonyms')) as Term[];
-  const chips=checked(await db().from('chip_tag_map').select('*')) as Chip[];
+  const chips:Chip[]=[];
+  // Hosted PostgREST caps a response at 1,000 rows; the chip seed exceeds it.
+  // Stable ordering prevents gaps or duplicate rows across pages.
+  for(let offset=0;;offset+=500){
+    const page=checked(await db().from('chip_tag_map').select('*')
+      .order('template_id').order('slot').order('chip_text').range(offset,offset+499)) as Chip[];
+    chips.push(...page);
+    if(page.length<500)break;
+  }
   cached={terms,chips,until:Date.now()+60000};return cached;
 }
 export async function recordUnknown(tags:string[],versionId:string) {

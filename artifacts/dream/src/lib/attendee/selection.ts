@@ -4,17 +4,17 @@ import { MIN_SOURCE_CHARS, approvedGives, sourceKeyOf } from './contributions';
 import { structureProblem, structuredText } from './structure';
 
 export const MIN_DREAMS = 3;
-export const MAX_DREAMS = 5;
-/** Minimum checked, non-empty gives to finish onboarding. No maximum. */
+export const MAX_DREAMS = 3;
+/** Exactly three checked, non-empty gives are required. */
 export const MIN_GIVES = 3;
 
 export function givesState(items: DraftGive[] | undefined) {
   const count = approvedGives(items).length;
   const remaining = Math.max(0, MIN_GIVES - count);
-  const message = remaining === 0
+  const message = count === MIN_GIVES
     ? `${count} checked. Ready to continue.`
-    : `Check or add ${remaining} more to continue. You need at least ${MIN_GIVES}.`;
-  return { count, remaining, valid: remaining === 0, message };
+    : 'Pick your 3 Gives';
+  return { count, remaining, valid: count === MIN_GIVES, message };
 }
 
 export type SelectionTone = 'under' | 'ok' | 'over' | 'blank' | 'north-star';
@@ -27,10 +27,10 @@ export function selectionState(r: { northStar: string; dreams: DraftDream[] }) {
   let message: string;
   if (count < MIN_DREAMS) {
     tone = 'under';
-    message = `Select ${MIN_DREAMS - count} more to continue. You need at least ${MIN_DREAMS}.`;
+    message = 'Pick your 3 Dreams';
   } else if (count > MAX_DREAMS) {
     tone = 'over';
-    message = `Uncheck ${count - MAX_DREAMS} to continue. ${MAX_DREAMS} is the most you can pursue at once.`;
+    message = 'Pick your 3 Dreams';
   } else if (blank) {
     tone = 'blank';
     message = blank === 1 ? 'One checked dream is empty. Write it or uncheck it.' : `${blank} checked dreams are empty. Write them or uncheck them.`;

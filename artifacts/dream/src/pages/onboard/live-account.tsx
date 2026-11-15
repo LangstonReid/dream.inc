@@ -56,6 +56,6 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
       <button type="submit" className="sr-only" disabled={busy}>Continue</button>
     </form>}
     {error && <p role="alert" className="mt-4 text-[14px] text-red-800">{error}</p>}
-    <p className="caption mt-6">Only your approved profile, dreams, gives, and selected links are saved. Original background text and résumé files stay on this device. Matching is not enabled yet.</p>
+    <p className="caption mt-6">Only your approved profile, dreams, gives, and selected links are saved. Original background text and résumé files stay on this device.</p>
   </OnboardFrame>;
 }

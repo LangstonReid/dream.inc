@@ -53,10 +53,8 @@ export async function getOrganizerMatches(actor:string,scope:string,band:number)
     .gte('headline_score',band).order('headline_score',{ascending:false}).limit(200));
   // Only pair_scores drives ranking; version text lookup is a separate
   // authorized projection, never a client read of raw match_scores.
-  const entries=checked(await db().from('entries').select('person_id,current_version_id,entry_versions!entries_current_version(accepted_text)')
-    .eq('scope_id',scope).eq('state','active'));
   const pending=checkedCount(await db().from('scoring_jobs').select('id',{count:'exact',head:true}).eq('scope_id',scope).in('status',['queued','running']));
-  return {pairs,entries,pending,queuedAndRunning:pending};
+  return {pairs,pending,queuedAndRunning:pending};
 }
 function checkedCount(r:{count:number|null;error:{message:string}|null}){if(r.error)throw new Error(r.error.message);return r.count??0;}
 export async function acceptPair(actor:string,scope:string,a:string,b:string) {
