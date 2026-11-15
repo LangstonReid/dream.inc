@@ -65,7 +65,7 @@ export default function Landing() {
       <Page>
         {/* Hero */}
         <section className="dot-grid border-b border-line">
-          <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-28">
+          <div className="wrap grid items-center gap-12 py-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-16">
             <div>
               <Eyebrow>For events and communities</Eyebrow>
               <h1 className="h1 mt-5 max-w-[14ch] lg:text-[64px]">
@@ -92,7 +92,7 @@ export default function Landing() {
 
         {/* Builders' introduction */}
         <section className="border-b border-line bg-paper" aria-labelledby="builders-video-title">
-          <div className="wrap section">
+          <div className="wrap pb-16 pt-12 md:pb-24 md:pt-14">
             <div className="mx-auto mb-8 max-w-[650px] text-center sm:mb-10">
               <Eyebrow>From the builders</Eyebrow>
               <h2 id="builders-video-title" className="h2 mt-4">Why we’re building <em>Dream.</em></h2>
@@ -185,7 +185,7 @@ export default function Landing() {
         {/* How it works */}
         <section id="product" className="scroll-mt-20 bg-paper-2">
           <div className="wrap section">
-            <SectionHead eyebrow="How it works" title={<>Two sentences in. <em>One good introduction</em> out.</>} className="max-w-[24ch]" />
+            <SectionHead eyebrow="How it works" title={<>Two sentences in. <em>One good introduction</em> out.</>} />
             <ol className="mt-14 grid gap-4 lg:grid-cols-3">
               {steps.map((s, i) => (
                 <li key={s.n} className={['card flex flex-col p-6 lg:p-8', i === 1 ? 'lg:translate-y-8' : '', i === 2 ? 'lg:translate-y-16' : ''].join(' ')}>
