@@ -41,7 +41,7 @@ export function blankGives(): Item[] {
 export function membershipFromDraft(d: Draft): Membership {
   const now = new Date().toISOString();
   const gives: Item[] = approvedGives(d.contributions?.items).map(({ id, text, source }) => ({ id, text: text.trim(), category: topicOf(text), source }));
-  const dreams: Item[] = (d.review?.dreams ?? []).filter((x) => x.selected).slice(0, 3).map(({ id, text, category, source }) => ({ id, text: text.trim(), category, source }));
+  const dreams: Item[] = (d.review?.dreams ?? []).filter((x) => x.selected && x.text.trim()).map(({ id, text, category, source }) => ({ id, text: text.trim(), category, source }));
   return {
     eventId: d.eventId,
     completedAt: now,

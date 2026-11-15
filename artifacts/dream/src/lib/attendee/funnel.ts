@@ -33,7 +33,7 @@ export function logFunnel(e: Omit<FunnelEvent, 'at'>) {
   }
 }
 
-export const FUNNEL_ORDER = ['welcome', 'mode', 'typed', 'followups', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review', 'background', 'links', 'contributions', 'how', 'account'];
+export const FUNNEL_ORDER = ['welcome', 'mode', 'typed', 'followups', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review', 'background', 'structure', 'links', 'contributions', 'how', 'account'];
 
 export interface FunnelSummary {
   started: number;

@@ -26,3 +26,15 @@ The user explicitly chose "Frontend only with local analysis" for resume and Lin
 **Why:** They approved browser-local analysis rather than changing the project's frontend-only scope.
 
 **How to apply:** Read supported resume contents locally and use pasted profile text for LinkedIn. Disclose rule-based inference and unsupported formats; do not fetch profile URLs or activate remote AI, uploads, or backend services.
+
+“Here's what we heard” must start with unchecked goal suggestions and prominently require attendees to select 3–5. This does not change the separate contribution checklist's checked-by-default policy.
+
+**Why:** The user reversed automatic goal selection and expanded the review range so attendees make an explicit choice.
+
+**How to apply:** Keep three initial dream inputs, preserve explicit selections on refresh/back, and retain all 3–5 selected goals in the completed profile without truncating to three.
+
+Attendees should be able to paste unformatted LinkedIn/resume text, then review and edit an organized overview before continuing.
+
+**Why:** The user wants clear copy/paste instructions and a readable suggested structure instead of requiring attendees to format their own source text.
+
+**How to apply:** Preserve original text separately, use conservative local formatting with editable titles and bullets, avoid invented facts, and base contribution suggestions on the attendee-approved version.

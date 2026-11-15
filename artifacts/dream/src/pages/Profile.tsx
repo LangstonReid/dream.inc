@@ -49,12 +49,24 @@ function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (v: 
 
 function NorthStar({ value, onSave }: { value: string; onSave: (v: string) => void }) {
   const [v, setV] = useState(value);
+  const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setV(value), [value]);
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [v]);
   return (
     <section className="rounded-[20px] bg-accent p-5 text-accent-foreground sm:p-6">
       <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
       <label htmlFor="p-ns" className="sr-only">North Star</label>
-      <textarea id="p-ns" rows={2} className="mt-2 w-full resize-none rounded-xl border border-white/25 bg-white/10 px-3 py-2 font-display text-[22px] leading-[1.3] focus:outline-none focus:ring-2 focus:ring-white/70" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v.trim() !== value && onSave(v.trim())} data-testid="input-profile-north-star" />
+      <textarea ref={input} id="p-ns" rows={2} className="mt-2 w-full resize-none overflow-hidden rounded-xl border border-white/25 bg-white/10 px-3 py-2 font-display text-[22px] leading-[1.3] focus:outline-none focus:ring-2 focus:ring-white/70" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v.trim() !== value && onSave(v.trim())} data-testid="input-profile-north-star" />
       {!v.trim() && <p className="text-[12px]">Your North Star cannot be empty.</p>}
     </section>
   );

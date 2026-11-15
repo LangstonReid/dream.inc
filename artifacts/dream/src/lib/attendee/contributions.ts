@@ -5,8 +5,8 @@ import { clip, hashKey, lowerFirst, sentence, uid } from './text';
 
 export const MIN_SOURCE_CHARS = 80;
 
-const VERB = /\b(led|lead|leading|managed|manage|managing|built|building|designed|launched|founded|co-founded|cofounded|ran|running|taught|teaching|coached|mentored|grew|scaled|negotiated|wrote|published|developed|implemented|sold|closed|raised|organized|organised|produced|directed|trained|hired|recruited|edited|analyzed|analysed|created|oversaw|owned|shipped|treated|cooked|consulted|advised|supervised|delivered|coordinated|reduced|increased|improved|opened|curated|facilitated|performed|restored|installed|repaired|drafted|litigated|audited|prepared|served|volunteered)\b/i;
-const ROLE = /\b(manager|engineer|designer|nurse|teacher|director|founder|co-founder|consultant|analyst|developer|chef|cook|lawyer|attorney|paralegal|accountant|bookkeeper|writer|editor|producer|coordinator|specialist|lead|head|owner|officer|associate|assistant|scientist|researcher|therapist|architect|artist|photographer|recruiter|marketer|strategist|advisor|adviser|instructor|professor|lecturer|physician|doctor|pharmacist|dentist|hygienist|electrician|plumber|contractor|planner|organizer|organiser|principal|partner|president|vp|ceo|cto|coo|cfo|barista|baker|farmer|pastor|counselor|social worker|librarian|technician|mechanic|pilot|journalist|reporter|musician|stylist|realtor|agent|broker|trainer|coach|curator|administrator|operator|buyer|merchandiser)\b/i;
+export const VERB = /\b(led|lead|leading|managed|manage|managing|built|building|designed|launched|founded|co-founded|cofounded|ran|running|taught|teaching|coached|mentored|grew|scaled|negotiated|wrote|published|developed|implemented|sold|closed|raised|organized|organised|produced|directed|trained|hired|recruited|edited|analyzed|analysed|created|oversaw|owned|shipped|treated|cooked|consulted|advised|supervised|delivered|coordinated|reduced|increased|improved|opened|curated|facilitated|performed|restored|installed|repaired|drafted|litigated|audited|prepared|served|volunteered)\b/i;
+export const ROLE = /\b(manager|engineer|designer|nurse|teacher|director|founder|co-founder|consultant|analyst|developer|chef|cook|lawyer|attorney|paralegal|accountant|bookkeeper|writer|editor|producer|coordinator|specialist|lead|head|owner|officer|associate|assistant|scientist|researcher|therapist|architect|artist|photographer|recruiter|marketer|strategist|advisor|adviser|instructor|professor|lecturer|physician|doctor|pharmacist|dentist|hygienist|electrician|plumber|contractor|planner|organizer|organiser|principal|partner|president|vp|ceo|cto|coo|cfo|barista|baker|farmer|pastor|counselor|social worker|librarian|technician|mechanic|pilot|journalist|reporter|musician|stylist|realtor|agent|broker|trainer|coach|curator|administrator|operator|buyer|merchandiser)\b/i;
 const SKILL_HEAD = /^(skills|top skills|core skills|key skills|expertise|areas of expertise|tools|technologies|tech stack|languages|certifications|licenses|specialties|specialities|competencies|proficiencies)\s*[:\-–]?\s*(.*)$/i;
 const NOISE = /(https?:\/\/|www\.|@[a-z0-9-]+\.|\+?\d[\d\s().-]{7,}\d|linkedin\.com|page \d+ of \d+)/i;
 
@@ -69,7 +69,7 @@ export function inferContributions(raw: string): Inferred {
     if (NOISE.test(line)) continue;
     const role = line.match(/^(.{3,70}?)\s+(?:at|@|,|\||–|-)\s+([A-Z][^,|–]{1,60}?)(?:\s*[,|–-]|\s+\(?\d{4}|$)/);
     if (role && ROLE.test(role[1]) && !VERB.test(role[1]) && line.length <= 140) {
-      roles.push({ text: `Can share what working as ${role[1].trim()} at ${role[2].trim()} actually involves`, evidence: line });
+      roles.push({ text: `Can share what working as ${role[1].trim()} at ${role[2].trim().replace(/[.!?;:]+$/, '')} actually involves`, evidence: line });
       continue;
     }
     if (VERB.test(line) && line.length >= 25 && line.length <= 320) {

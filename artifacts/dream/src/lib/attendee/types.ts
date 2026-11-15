@@ -48,6 +48,28 @@ export interface ExtractionState {
   chars: number;
 }
 
+export interface StructureBullet {
+  id: string;
+  text: string;
+}
+
+export interface StructureSection {
+  id: string;
+  title: string;
+  items: StructureBullet[];
+}
+
+export interface StructureDraft {
+  /** sourceKeyOf(sourceText) the sections were built from (or re-confirmed against). */
+  sourceKey: string;
+  sections: StructureSection[];
+  approved: boolean;
+  /** True once the attendee changed anything, so a source change never silently replaces their edits. */
+  edited: boolean;
+  /** Set when the sections were rebuilt automatically after the pasted text changed. */
+  rebuilt?: boolean;
+}
+
 export interface LegacyTyped {
   label: string;
   text: string;
@@ -55,7 +77,7 @@ export interface LegacyTyped {
 
 export type Step =
   | 'mode' | 'typed' | 'followups' | 'coach-1' | 'coach-2' | 'coach-3' | 'coach-4'
-  | 'drafting' | 'review' | 'background' | 'links' | 'contributions' | 'how' | 'account';
+  | 'drafting' | 'review' | 'background' | 'structure' | 'links' | 'contributions' | 'how' | 'account';
 
 export interface StoredFile {
   fileId: string;
@@ -96,12 +118,18 @@ export interface Draft {
   /** followups.dreams[i] is the dream index (0-2) question i refines. */
   followups: { questions: string[]; answers: string[]; skipped: boolean[]; index: number; sourceKey: string; dreams: number[] };
   coaching: CoachAnswers;
-  review: { northStar: string; dreams: DraftDream[]; regenerations: number; sourceKey: string; fallback: boolean } | null;
+  /**
+   * selectionPolicy 2: suggestions start unchecked and the attendee picks 3 to 5.
+   * policyNotice: set once when an older auto-selected draft was cleared by migration.
+   */
+  review: { northStar: string; dreams: DraftDream[]; regenerations: number; sourceKey: string; fallback: boolean; selectionPolicy?: 2; policyNotice?: boolean } | null;
   linkedin: string;
   resume: StoredFile | null;
   /** Pasted LinkedIn profile text or resume text (or text extracted from the file). Stays in this browser. */
   sourceText?: string;
   extraction?: ExtractionState | null;
+  /** Locally organized, attendee-edited overview of sourceText. Private; never copied to the profile. */
+  structure?: StructureDraft | null;
   contributions?: { sourceKey: string; items: DraftGive[]; confirmedNone: boolean; replaced: boolean; stats: ContributionStats } | null;
   links: Links;
   account: { firstName: string; lastName: string; email: string; method: 'email' | 'google-preview' };

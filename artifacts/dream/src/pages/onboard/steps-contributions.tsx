@@ -4,6 +4,7 @@ import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/at
 import { ItemCard } from '@/components/attendee/item-card';
 import { Dots } from '@/components/dream';
 import { MIN_SOURCE_CHARS, approvedGives, inferContributions, sourceKeyOf, withIds } from '@/lib/attendee/contributions';
+import { approvedStructureText, structureReady } from '@/lib/attendee/selection';
 import { uid } from '@/lib/attendee/text';
 import type { DraftGive } from '@/lib/attendee/types';
 import { cn } from '@/lib/utils';
@@ -12,12 +13,14 @@ import type { StepProps } from './types';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function ContributionsStep({ draft, set, go, frame }: StepProps) {
-  const text = (draft.sourceText ?? '').trim();
+  // Only the overview the attendee approved feeds suggestions, never the raw paste.
+  const ready = structureReady(draft);
+  const text = approvedStructureText(draft);
   const key = sourceKeyOf(text);
   const c = draft.contributions;
   const current = !!c && c.sourceKey === key;
   const [newId, setNewId] = useState<string | null>(null);
-  const tooShort = text.length < MIN_SOURCE_CHARS;
+  const tooShort = !ready || text.length < MIN_SOURCE_CHARS;
 
   useEffect(() => {
     if (current || tooShort) return;
@@ -28,8 +31,9 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
       const out = inferContributions(text);
       set((d) => {
         const prev = d.contributions;
-        const manual = (prev?.items ?? []).filter((x) => x.source === 'user_added' && x.text.trim());
-        return { ...d, contributions: { sourceKey: key, items: [...withIds(out.items), ...manual], confirmedNone: false, replaced: !!prev && prev.items.some((x) => x.source !== 'user_added'), stats: out.stats } };
+        // Keep what the attendee wrote or reworded themselves; drop stale machine suggestions.
+        const manual = (prev?.items ?? []).filter((x) => (x.source === 'user_added' || (x.source === 'user_edited' && x.selected)) && x.text.trim());
+        return { ...d, contributions: { sourceKey: key, items: [...withIds(out.items), ...manual], confirmedNone: false, replaced: !!prev && prev.items.some((x) => x.source === 'ai_draft'), stats: out.stats } };
       });
     })();
     return () => {
@@ -43,11 +47,11 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
   if (tooShort) {
     return (
       <OnboardFrame {...frame}>
-        <StepHead title="We need your background text first" sub="There is not enough resume or LinkedIn text to suggest anything from, and we will not guess." />
+        <StepHead title="Confirm your background first" sub="Suggestions are built only from the overview you approve, and we will not guess." />
         <div className="card-flat flex flex-col items-start gap-3 p-5" data-testid="panel-contrib-empty-source">
           <FileSearch size={22} className="text-accent" />
-          <p className="text-[14px] text-ink-2">Go back and paste your profile or resume text, or upload a PDF or DOCX we can read on this device.</p>
-          <button type="button" className="btn btn-accent" onClick={() => go('background')} data-testid="button-contrib-to-background">Add background text</button>
+          <p className="text-[14px] text-ink-2">Check and approve your organized background, or add more text if it is too short.</p>
+          <button type="button" className="btn btn-accent" onClick={() => go(draft.structure ? 'structure' : 'background')} data-testid="button-contrib-to-background">{draft.structure ? 'Review my overview' : 'Add background text'}</button>
         </div>
       </OnboardFrame>
     );
@@ -59,7 +63,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
         <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-5 text-center" role="status" aria-live="polite">
           <Dots label="Reading your background" className="text-accent" />
           <h1 className="h3">Reading your background</h1>
-          <p className="max-w-[36ch] text-[14px] text-ink-muted">Scanning {text.length.toLocaleString()} characters of your text for roles, hands-on experience, and skills. This runs in your browser.</p>
+          <p className="max-w-[36ch] text-[14px] text-ink-muted">Scanning {text.length.toLocaleString()} characters of your approved overview for roles, hands-on experience, and skills. This runs in your browser.</p>
         </div>
       </OnboardFrame>
     );
@@ -84,12 +88,12 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
     >
       <StepHead title="What you could offer here" sub="Suggested from the text you gave us. Uncheck anything inaccurate, edit the wording, or add your own." />
       <p className="mb-4 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-contrib-stats">
-        Read {s.chars.toLocaleString()} characters across {s.lines} lines. Found {s.roleLines} role {s.roleLines === 1 ? 'line' : 'lines'}, {s.experienceLines} experience {s.experienceLines === 1 ? 'line' : 'lines'}, and {s.skillLines} skills {s.skillLines === 1 ? 'line' : 'lines'}.
+        Read {s.chars.toLocaleString()} characters of your approved overview across {s.lines} lines. Found {s.roleLines} role {s.roleLines === 1 ? 'line' : 'lines'}, {s.experienceLines} experience {s.experienceLines === 1 ? 'line' : 'lines'}, and {s.skillLines} skills {s.skillLines === 1 ? 'line' : 'lines'}.
       </p>
       {c.replaced && (
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-accent-soft/50 px-4 py-3 text-[13px] text-ink" role="status" data-testid="text-contrib-replaced">
           <RotateCcw size={15} className="mt-0.5 shrink-0 text-accent" />
-          <span className="flex-1">Your background text changed, so earlier suggestions were replaced with fresh ones. Anything you added yourself was kept.</span>
+          <span className="flex-1">Your approved overview changed, so earlier suggestions were replaced with fresh ones. Anything you added or reworded yourself was kept.</span>
           <button type="button" className="tlink" onClick={() => set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, replaced: false } } : d))}>OK</button>
         </div>
       )}
@@ -99,7 +103,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
           <FileSearch size={22} className="text-accent" />
           <p className="text-[15px] font-medium text-ink">We could not find clear experience lines to suggest from.</p>
           <p className="text-[13px] text-ink-muted">This works best with job titles (for example "Head Nurse at Mercy Clinic"), lines that say what you did ("Led a team of 12"), or a "Skills:" line. Edit your text, or write your own below.</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => go('background')} data-testid="button-contrib-edit-source">Edit background text</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => go('structure')} data-testid="button-contrib-edit-source">Edit my overview</button>
         </div>
       )}
 

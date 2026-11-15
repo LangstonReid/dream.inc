@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, FileText, Globe, Instagram, Lock, Upload, X, Youtube } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardPaste, FileText, Globe, Instagram, Lock, Upload, X, Youtube } from 'lucide-react';
 import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { Dots } from '@/components/dream';
 import { welcomeCopy } from '@/lib/attendee/copy';
@@ -17,6 +17,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
   const [drag, setDrag] = useState(false);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [howTo, setHowTo] = useState<'linkedin' | 'resume'>('linkedin');
   const input = useRef<HTMLInputElement>(null);
   const liValid = isLinkedIn(draft.linkedin);
   const liErr = touched && draft.linkedin.trim() && !liValid ? 'Use a profile link like linkedin.com/in/yourname' : null;
@@ -79,8 +80,8 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
       {...frame}
       footer={
         <PrimaryBar
-          label={busy ? 'Reading your file' : 'Continue'}
-          onClick={() => go('links')}
+          label={busy ? 'Reading your file' : 'Organize my background'}
+          onClick={() => go('structure')}
           disabled={blocked}
           note={!enough ? `Paste or extract your resume or LinkedIn text to continue. ${Math.max(0, MIN_SOURCE_CHARS - text.trim().length)} more characters.` : undefined}
         />
@@ -109,7 +110,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
             />
             {liValid && <CheckCircle2 size={20} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-success" aria-label="Valid LinkedIn link" />}
           </div>
-          <p id="li-note" className="mt-1.5 text-[12px] text-ink-muted">We save the link but cannot open it from here. To use your LinkedIn, copy the text of your profile (About, Experience, Skills) and paste it below.</p>
+          <p id="li-note" className="mt-1.5 text-[12px] text-ink-muted">We only save this link. We cannot open it or log in for you, so the link alone tells us nothing. Paste your profile text below instead. We will never ask for your LinkedIn password.</p>
           {liErr && <p id="li-err" className="mt-1 text-[13px] text-[#9a2a20]" role="alert">{liErr}</p>}
         </div>
 
@@ -162,6 +163,32 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
           {fileErr && <p className="mt-1.5 text-[13px] text-[#9a2a20]" role="alert">{fileErr}</p>}
         </div>
 
+        <section className="rounded-[20px] border border-line bg-paper-2 p-5" aria-labelledby="howto-title" data-testid="panel-paste-guide">
+          <p id="howto-title" className="flex items-center gap-2 text-[15px] font-medium text-ink"><ClipboardPaste size={16} className="text-accent" /> How to copy and paste your background</p>
+          <div className="mt-3 inline-flex rounded-full border border-line bg-paper p-1" role="tablist" aria-label="Where your text comes from">
+            {(['linkedin', 'resume'] as const).map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={howTo === k} onClick={() => setHowTo(k)} className={cn('min-h-[36px] rounded-full px-4 text-[13px] transition-colors', howTo === k ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-paper-3')} data-testid={`tab-howto-${k}`}>
+                {k === 'linkedin' ? 'From LinkedIn' : 'From a resume'}
+              </button>
+            ))}
+          </div>
+          {howTo === 'linkedin' ? (
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[14px] leading-[1.5] text-ink-2" data-testid="list-howto-linkedin">
+              <li>In another tab or the LinkedIn app, open your own profile.</li>
+              <li>Tap "see more" under About, Experience and Skills so the full text shows.</li>
+              <li>Select the text you want to share. Copy it.</li>
+              <li>Come back to this page and paste it in the box below. Pasting the text matters: the link alone is not enough.</li>
+            </ol>
+          ) : (
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[14px] leading-[1.5] text-ink-2" data-testid="list-howto-resume">
+              <li>Open your resume document.</li>
+              <li>Select the parts you want to share, or all of it. Copy.</li>
+              <li>Come back here and paste in the box below. Or upload the PDF or DOCX above and we read it on this device.</li>
+            </ol>
+          )}
+          <p className="mt-3 text-[12px] leading-[1.5] text-ink-muted">On a computer: Cmd or Ctrl + A selects everything, Cmd or Ctrl + C copies, Cmd or Ctrl + V pastes. On a phone: long press the text, choose Select, then Copy, then long press the box below and choose Paste. One long paragraph or messy, unformatted text is fine. We organize it next and you check it.</p>
+        </section>
+
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor="src-text" className="label">Your resume or LinkedIn profile text</label>
@@ -177,7 +204,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
             data-testid="input-source-text"
           />
           <p className="mt-1.5 flex justify-between gap-3 text-[12px] text-ink-muted">
-            <span>This is what we read. Edit anything that is wrong or private.</span>
+            <span>Edit or delete anything that is wrong or private. Next, we sort it into sections for you to check.</span>
             <span className="font-mono tabular-nums">{text.trim().length.toLocaleString()} chars</span>
           </p>
         </div>
@@ -212,7 +239,7 @@ export function LinksStep({ draft, set, go, frame }: StepProps) {
         />
       }
     >
-      <StepHead title="Anything else we should know about you?" sub="Optional. Saved to your profile for matches you choose to show them to. We do not open or read these links." />
+      <StepHead title="Build a richer profile" sub="Optional. Add places where people you connect with can see more of your work. They are only shown to matches you choose. We do not open or read these links, and they do not change your suggestions." />
       <div className="flex flex-col gap-5">
         {LINKS.map(({ key, label, placeholder, Icon }) => (
           <div key={key}>

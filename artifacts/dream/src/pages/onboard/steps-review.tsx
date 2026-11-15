@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, RefreshCw, Star } from 'lucide-react';
+import { Info, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { ItemCard } from '@/components/attendee/item-card';
 import { Dots } from '@/components/dream';
 import { blankDreams, previewCoachingSynthesis, previewTypedSynthesis } from '@/lib/attendee/drafting';
 import { hashKey, topicOf, uid } from '@/lib/attendee/text';
+import { MAX_DREAMS, MIN_DREAMS, selectionState } from '@/lib/attendee/selection';
 import type { Draft, DraftDream } from '@/lib/attendee/types';
 import { cn } from '@/lib/utils';
 import type { StepProps } from './types';
@@ -17,7 +18,8 @@ function sourceKey(d: Draft) {
 }
 
 function keepUserItems(prev: DraftDream[] | undefined): DraftDream[] {
-  return (prev ?? []).filter((x) => x.source !== 'ai_draft' && x.text.trim()).map((x) => ({ ...x, selected: false }));
+  // Keeps the attendee's own cards and whatever they explicitly checked or unchecked.
+  return (prev ?? []).filter((x) => x.source !== 'ai_draft' && x.text.trim());
 }
 
 async function generate(d: Draft, variant: number) {
@@ -49,13 +51,13 @@ export function DraftingStep({ draft, set, go, frame }: StepProps) {
         set((d) => {
           const kept = keepUserItems(d.review?.dreams);
           const dreams = [...out.dreams, ...kept];
-          return { ...d, review: { northStar: d.review && d.review.northStar && kept.length ? d.review.northStar : out.northStar, dreams, regenerations: d.review?.regenerations ?? 0, sourceKey: key, fallback: false } };
+          return { ...d, review: { northStar: d.review && d.review.northStar && kept.length ? d.review.northStar : out.northStar, dreams, regenerations: d.review?.regenerations ?? 0, sourceKey: key, fallback: false, selectionPolicy: 2 } };
         });
         go('review', { replace: true });
       })
       .catch(() => {
         if (!alive) return;
-        set((d) => ({ ...d, review: { northStar: d.review?.northStar ?? '', dreams: [...blankDreams(), ...keepUserItems(d.review?.dreams)], regenerations: d.review?.regenerations ?? 0, sourceKey: key, fallback: true } }));
+        set((d) => ({ ...d, review: { northStar: d.review?.northStar ?? '', dreams: [...blankDreams(), ...keepUserItems(d.review?.dreams)], regenerations: d.review?.regenerations ?? 0, sourceKey: key, fallback: true, selectionPolicy: 2 } }));
         go('review', { replace: true });
       });
     return () => {
@@ -80,8 +82,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
   const [newId, setNewId] = useState<string | null>(null);
   const r = draft.review;
   if (!r) return null;
-  const selected = r.dreams.filter((x) => x.selected);
-  const valid = selected.length === 3 && selected.every((x) => x.text.trim()) && r.northStar.trim().length > 0;
+  const st = selectionState(r);
   const canRegen = draft.mode === 'coaching' && r.regenerations < 2;
 
   const patchDream = (id: string, fn: (x: DraftDream) => DraftDream) =>
@@ -92,18 +93,37 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
     const variant = r.regenerations + 1;
     try {
       const out = await generate(draft, variant);
-      set((d) => (d.review ? { ...d, review: { ...d.review, northStar: out.northStar, dreams: [...out.dreams, ...keepUserItems(d.review.dreams)], regenerations: variant, fallback: false } } : d));
+      set((d) => (d.review ? { ...d, review: { ...d.review, northStar: out.northStar, dreams: [...out.dreams, ...keepUserItems(d.review.dreams)], regenerations: variant, fallback: false, selectionPolicy: 2 } } : d));
     } catch {
       set((d) => (d.review ? { ...d, review: { ...d.review, regenerations: variant } } : d));
     }
     setBusy(false);
   };
 
-  const helper = selected.length === 3 ? '3 of 3 selected' : selected.length > 3 ? `${selected.length} selected. Uncheck ${selected.length - 3} to keep your top 3.` : `Pick your top 3. ${selected.length} of 3 selected.`;
+  const toneClass = st.tone === 'ok' ? 'text-success' : st.tone === 'under' ? 'text-ink-2' : 'text-[#9a2a20]';
 
   return (
-    <OnboardFrame {...frame} footer={<PrimaryBar label="Continue" onClick={() => go('background')} disabled={!valid || busy} note={<span aria-live="polite">{helper}</span>} />}>
-      <StepHead title={r.fallback ? "Let's write these together" : "Here's what we heard"} sub={r.fallback ? 'Write your North Star and three dreams in your own words.' : 'Edit anything that is off. Keep exactly three dreams.'} />
+    <OnboardFrame
+      {...frame}
+      footer={
+        <PrimaryBar
+          label={st.valid ? `Continue with ${st.count} dreams` : 'Continue'}
+          onClick={() => go('background')}
+          disabled={!st.valid || busy}
+          note={<span aria-live="polite" className={cn(!st.valid && st.tone !== 'under' && 'text-[#9a2a20]')} data-testid="text-continue-hint">{st.message}</span>}
+        />
+      }
+    >
+      <StepHead title={r.fallback ? "Let's write these together" : "Here's what we heard"} sub={r.fallback ? 'Write your North Star, then write and check 3 to 5 dreams in your own words.' : 'These are suggestions from your answers. Nothing is chosen for you.'} />
+
+      {r.policyNotice && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-accent-soft/50 px-4 py-3 text-[13px] text-ink" role="status" data-testid="text-selection-policy-notice">
+          <Info size={15} className="mt-0.5 shrink-0 text-accent" />
+          <span className="flex-1">We changed how this step works: you now choose 3 to 5 dreams yourself. Your earlier checks were cleared, and every word you wrote or edited is still here.</span>
+          <button type="button" className="icon-btn h-8 w-8 border-transparent" aria-label="Dismiss notice" onClick={() => set((d) => (d.review ? { ...d, review: { ...d.review, policyNotice: false } } : d))} data-testid="button-dismiss-policy-notice"><X size={14} /></button>
+        </div>
+      )}
+
       <section className="rounded-[20px] bg-accent p-5 text-accent-foreground" aria-labelledby="ns-label">
         <p id="ns-label" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
         <label htmlFor="north-star" className="sr-only">North Star</label>
@@ -119,32 +139,53 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
         {!r.northStar.trim() && <p className="mt-1 text-[12px] opacity-90">Write one sentence here.</p>}
       </section>
 
-      <div className="mt-6 flex items-baseline justify-between">
-        <h2 className="eyebrow">Your dreams</h2>
-        <span className={cn('text-[13px]', selected.length === 3 ? 'text-success' : 'text-ink-muted')} data-testid="text-selected-count">{helper}</span>
-      </div>
+      <section className="mt-6 rounded-[20px] border border-line bg-surface p-5" aria-labelledby="pick-title" data-testid="panel-selection">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 id="pick-title" className="font-display text-[22px] leading-[1.2] text-ink">Select {MIN_DREAMS}–{MAX_DREAMS} dreams to pursue</h2>
+            <p className="mt-1.5 text-[14px] leading-[1.5] text-ink-muted">You decide what people here help you with. Check the ones that matter most right now, edit any wording, or add your own.</p>
+          </div>
+          <p className="shrink-0 text-right" aria-live="polite">
+            <span className={cn('block font-display text-[34px] leading-none tabular-nums', toneClass)} data-testid="text-selected-count">{st.count}</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">selected</span>
+          </p>
+        </div>
+        <div className="mt-4 flex items-center gap-1.5" aria-hidden>
+          {Array.from({ length: Math.max(MAX_DREAMS, st.count) }, (_, i) => (
+            <span
+              key={i}
+              className={cn(
+                'h-1.5 flex-1 rounded-full transition-colors duration-300',
+                i < st.count ? (i >= MAX_DREAMS ? 'bg-[#9a2a20]' : st.tone === 'over' ? 'bg-[#9a2a20]/60' : 'bg-accent') : i < MIN_DREAMS ? 'bg-line-strong/40' : 'bg-paper-3',
+              )}
+            />
+          ))}
+        </div>
+        <p className={cn('mt-2.5 text-[13px]', toneClass)} data-testid="text-selection-status">{st.message}</p>
+      </section>
+
       {busy ? (
-        <div className="mt-3 flex flex-col gap-3" aria-busy>
+        <div className="mt-4 flex flex-col gap-3" aria-busy>
           {[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] animate-pulse rounded-[20px] bg-paper-3" />)}
         </div>
       ) : (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-3">
           {r.dreams.map((x, i) => (
             <div key={x.id}>
-            {x.dreamIndex !== undefined && <p className="eyebrow mb-1.5" data-testid={`text-dream-origin-${i}`}>From Dream {x.dreamIndex + 1}</p>}
-            <ItemCard
-              key={x.id}
-              label="dream"
-              index={i}
-              text={x.text}
-              selected={x.selected}
-              startEditing={x.id === newId}
-              placeholder="One specific thing someone here could help with"
-              onToggle={() => patchDream(x.id, (y) => ({ ...y, selected: !y.selected }))}
-              onSave={(t) => patchDream(x.id, (y) => ({ ...y, text: t, category: topicOf(t), source: y.source === 'user_added' ? 'user_added' : 'user_edited' }))}
-              onRemove={x.source === 'user_added' ? () => set((d) => (d.review ? { ...d, review: { ...d.review, dreams: d.review.dreams.filter((y) => y.id !== x.id) } } : d)) : undefined}
-              testId={`card-dream-${i}`}
-            />
+              {x.dreamIndex !== undefined && <p className="eyebrow mb-1.5" data-testid={`text-dream-origin-${i}`}>From Dream {x.dreamIndex + 1}</p>}
+              <ItemCard
+                key={x.id}
+                label="dream"
+                index={i}
+                text={x.text}
+                selected={x.selected}
+                startEditing={x.id === newId}
+                placeholder="One specific thing someone here could help with"
+                onToggle={() => patchDream(x.id, (y) => ({ ...y, selected: !y.selected }))}
+                onSave={(t) => patchDream(x.id, (y) => ({ ...y, text: t, category: topicOf(t), source: y.source === 'user_added' ? 'user_added' : 'user_edited' }))}
+                onRemove={x.source === 'user_added' ? () => set((d) => (d.review ? { ...d, review: { ...d.review, dreams: d.review.dreams.filter((y) => y.id !== x.id) } } : d)) : undefined}
+                testId={`card-dream-${i}`}
+              />
             </div>
           ))}
         </div>
@@ -156,7 +197,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
           onClick={() => {
             const id = uid('d');
             setNewId(id);
-            set((d) => (d.review ? { ...d, review: { ...d.review, dreams: [...d.review.dreams, { id, text: '', category: 'general', source: 'user_added', selected: (d.review.dreams.filter((y) => y.selected).length < 3) }] } } : d));
+            set((d) => (d.review ? { ...d, review: { ...d.review, dreams: [...d.review.dreams, { id, text: '', category: 'general', source: 'user_added', selected: false }] } } : d));
           }}
           data-testid="button-add-dream"
         >
@@ -169,7 +210,8 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
           </button>
         )}
       </div>
-      <PreviewNote>Preview draft: written in your browser by simple local rules from your own answers, not by an AI model. In your-own-words mode each card refines one of your three dreams with only that dream's follow-up answers. Nothing leaves this device.</PreviewNote>
+      <p className="mt-2 text-[12px] text-ink-muted">New cards start unchecked. Check them once they say what you mean.</p>
+      <PreviewNote>Preview draft: written in your browser by simple local rules from your own answers, not by an AI model. In your-own-words mode each card refines one of your three dreams with only that dream's follow-up answers, so you get one card per dream; add your own if you want a fourth or fifth. Nothing leaves this device.</PreviewNote>
     </OnboardFrame>
   );
 }

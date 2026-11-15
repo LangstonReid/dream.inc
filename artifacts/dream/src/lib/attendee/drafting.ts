@@ -48,7 +48,7 @@ export function labelFor(key: keyof Omit<CoachAnswers, 'other'>, id: string): st
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const mk = (text: string): DraftDream => ({ id: uid('d'), text: sentence(text), category: topicOf(text), source: 'ai_draft', selected: true });
+const mk = (text: string): DraftDream => ({ id: uid('d'), text: sentence(text), category: topicOf(text), source: 'ai_draft', selected: false });
 
 function dedupe(list: string[]): string[] {
   const seen = new Set<string>();
@@ -167,5 +167,5 @@ export async function previewCoachingSynthesis(c: CoachAnswers, variant: number)
 }
 
 export function blankDreams(): DraftDream[] {
-  return [0, 1, 2].map(() => ({ id: uid('d'), text: '', category: 'general' as Topic, source: 'user_added', selected: true }));
+  return [0, 1, 2].map(() => ({ id: uid('d'), text: '', category: 'general' as Topic, source: 'user_added', selected: false }));
 }

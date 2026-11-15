@@ -26,6 +26,7 @@ export function newDraft(eventId: string): Draft {
     resume: null,
     sourceText: '',
     extraction: null,
+    structure: null,
     contributions: null,
     links: { instagram: '', website: '', youtube: '' },
     account: { firstName: '', lastName: '', email: '', method: 'email' },
@@ -64,7 +65,7 @@ export function saveDraft(d: Draft): Draft {
  * those are moved to legacyTyped (shown to the attendee for recovery), never treated as dreams.
  */
 export function migrateDraft(d: Draft): Draft {
-  let next: Draft = { ...d, sourceText: d.sourceText ?? '', extraction: d.extraction ?? null, contributions: d.contributions ?? null, legacyTyped: d.legacyTyped ?? [] };
+  let next: Draft = { ...d, sourceText: d.sourceText ?? '', extraction: d.extraction ?? null, structure: d.structure ?? null, contributions: d.contributions ?? null, legacyTyped: d.legacyTyped ?? [] };
   if (d.schema !== 2) {
     const legacy = [
       { label: 'What was standing in the way', text: (d.typed?.[1] ?? '').trim() },
@@ -92,6 +93,11 @@ export function migrateDraft(d: Draft): Draft {
     next = { ...next, followups: { questions: [], answers: [], skipped: [], index: 0, sourceKey: '', dreams: [] } };
     if (next.step === 'followups') next = { ...next, step: 'typed' };
   }
+  if (next.review && next.review.selectionPolicy !== 2) {
+    // Older drafts auto-checked every suggestion. Clear the checks once, keep every word.
+    const hadChecks = next.review.dreams.some((x) => x.selected);
+    next = { ...next, review: { ...next.review, dreams: next.review.dreams.map((x) => ({ ...x, selected: false })), selectionPolicy: 2, policyNotice: hadChecks } };
+  }
   return next;
 }
 
@@ -105,5 +111,5 @@ export function clearDraft(eventId: string) {
 
 export const STEP_SECTION: Record<Step, 0 | 1 | 2> = {
   mode: 0, typed: 0, followups: 0, 'coach-1': 0, 'coach-2': 0, 'coach-3': 0, 'coach-4': 0, drafting: 0, review: 0,
-  background: 1, links: 1, contributions: 1, how: 2, account: 2,
+  background: 1, structure: 1, links: 1, contributions: 1, how: 2, account: 2,
 };

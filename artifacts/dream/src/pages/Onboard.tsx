@@ -4,6 +4,7 @@ import { eventStyle } from '@/components/dream';
 import { useStore } from '@/lib/store';
 import { getEvent } from '@/lib/selectors';
 import { STEP_SECTION, loadDraft, newDraft, saveDraft } from '@/lib/attendee/draft';
+import { gateStep } from '@/lib/attendee/selection';
 import { logFunnel } from '@/lib/attendee/funnel';
 import type { Draft, Step } from '@/lib/attendee/types';
 import { AttendeeError } from '@/components/attendee/attendee-error';
@@ -12,6 +13,7 @@ import { ModeStep, TypedStep, FollowupsStep } from './onboard/steps-typed';
 import { CoachStep } from './onboard/steps-coach';
 import { DraftingStep, ReviewStep } from './onboard/steps-review';
 import { BackgroundStep, LinksStep } from './onboard/steps-gives';
+import { StructureStep } from './onboard/steps-structure';
 import { ContributionsStep } from './onboard/steps-contributions';
 import { HowStep } from './onboard/step-how';
 import { AccountStep } from './onboard/step-account';
@@ -39,6 +41,17 @@ function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
     set((d) => ({ ...d, step: d.history[d.history.length - 1], history: d.history.slice(0, -1) }));
     window.scrollTo(0, 0);
   }, [draft.history.length, ev.token, nav, set]);
+
+  // A resumed or back-navigated draft can never sit past a step that still needs the attendee.
+  const gate = gateStep(draft);
+  useEffect(() => {
+    if (!gate) return;
+    set((d) => {
+      const at = d.history.lastIndexOf(gate);
+      return { ...d, step: gate, history: at >= 0 ? d.history.slice(0, at) : d.history.filter((s) => s !== d.step) };
+    });
+    setBanner('Please check this step before going on.');
+  }, [gate, set]);
 
   useEffect(() => {
     if (draft.step !== 'drafting') logFunnel({ eventId, session: draft.id, type: 'view', screen: draft.step });
@@ -68,6 +81,7 @@ function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
       case 'drafting': return <DraftingStep {...p} />;
       case 'review': return <ReviewStep {...p} />;
       case 'background': return <BackgroundStep {...p} />;
+      case 'structure': return <StructureStep {...p} />;
       case 'links': return <LinksStep {...p} />;
       case 'contributions': return <ContributionsStep {...p} />;
       case 'how': return <HowStep {...p} />;
