@@ -5,3 +5,4 @@
 - [Data privacy commitments](data-privacy.md) — No data sales, organization-scoped personal information, and deletion requests by email.
 - [Public demo presentations](demo-presentations.md) — Keep a fictional, account-free multi-role tour without granting real administrator access.
 - [Marketing claims](marketing-claims.md) — Pilots are planned; hypothetical event figures must stay visibly illustrative, never presented as measured outcomes.
+- [Supabase email configuration](auth-provider-settings.md) — Confirm provider redirects and production delivery settings; an accepted signup alone does not prove email delivery.
