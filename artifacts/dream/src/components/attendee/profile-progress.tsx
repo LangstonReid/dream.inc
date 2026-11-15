@@ -1,72 +1,45 @@
 import { useMemo } from 'react';
-import { Award, Compass, HandHeart, Users } from 'lucide-react';
-import { computeProgress, nextMilestone, MILESTONES } from '@/lib/attendee/portfolio';
+import { ArrowDown, HandHeart, Sparkles } from 'lucide-react';
+import { computeProgress } from '@/lib/attendee/portfolio';
 import type { LocalAccount } from '@/lib/attendee/types';
-import { cn } from '@/lib/utils';
-
-function Meter({ label, value, max, testId }: { label: string; value: number; max: number; testId: string }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} aria-valuetext={`${value} of ${max}`} className="h-2 w-full overflow-hidden rounded-full bg-paper-3" data-testid={testId}>
-      <div className="h-full origin-left rounded-full bg-accent transition-transform duration-700 ease-out" style={{ transform: `scaleX(${pct / 100})` }} />
-    </div>
-  );
-}
-
-function Badges({ count, noun }: { count: number; noun: string }) {
-  return (
-    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${noun} milestones`}>
-      {MILESTONES.map((t) => {
-        const got = count >= t;
-        return (
-          <li key={t} className={cn('badge', got ? 'badge-soft' : 'opacity-60')} aria-label={`${t} ${noun}: ${got ? 'earned' : 'not yet'}`}>
-            {got && <Award size={12} className="text-accent" />} {t}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function Track({ icon: Icon, title, count, noun, sub, zero, testId }: { icon: typeof Compass; title: string; count: number; noun: string; sub: string; zero: string; testId: string }) {
-  const next = nextMilestone(count);
-  return (
-    <section className="card-flat p-5" data-testid={testId}>
-      <p className="flex items-center gap-2 eyebrow"><Icon size={14} className="text-accent" /> {title}</p>
-      <p className="mt-3 flex items-baseline gap-2"><span className="display text-[44px] leading-none" data-testid={`${testId}-count`}>{count}</span><span className="text-[14px] text-ink-muted">{noun}</span></p>
-      <p className="mt-1 text-[13px] text-ink-2">{sub}</p>
-      <div className="mt-4">
-        {next !== null ? (
-          <>
-            <Meter label={`${title}: ${count} of next milestone ${next}`} value={count} max={next} testId={`${testId}-meter`} />
-            <p className="mt-1.5 text-[12px] text-ink-muted">{count === 0 ? zero : `${next - count} more to reach ${next}.`}</p>
-          </>
-        ) : (
-          <p className="text-[12px] text-ink-muted">Every milestone reached.</p>
-        )}
-      </div>
-      <Badges count={count} noun={noun} />
-    </section>
-  );
-}
 
 export function ProfileProgress({ account }: { account: LocalAccount }) {
-  const p = useMemo(() => computeProgress(account), [account]);
+  const progress = useMemo(() => computeProgress(account), [account]);
+  const helpedMessage = progress.othersHelped === 0
+    ? 'Your offers are ready to help. When you make a difference, log it on that match to celebrate it here.'
+    : progress.othersHelped === 1
+      ? 'You helped someone move a dream forward. That is worth celebrating.'
+      : `You helped ${progress.othersHelped} dreams move forward. Every offer can open a new door.`;
+
   return (
-    <section className="mt-10" aria-labelledby="h-progress">
-      <h2 id="h-progress" className="h3">Your progress</h2>
-      <p className="mt-1 text-[14px] text-ink-muted">Across every community you joined. Outcomes are self-reported from accepted matches and saved on this device only.</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Track icon={Compass} title="Dreamer" count={p.dreamsAchieved} noun={p.dreamsAchieved === 1 ? 'dream achieved' : 'dreams achieved'} sub={`${p.dreamsWithMatches} of your ${p.dreams} ${p.dreams === 1 ? 'dream has' : 'dreams have'} someone suggested who could help.`} zero="Accept a match, then mark the dream achieved once it happens." testId="track-dreamer" />
-        <Track icon={HandHeart} title="Giver" count={p.othersHelped} noun={p.othersHelped === 1 ? 'dream made possible' : 'dreams made possible'} sub={`Using ${p.gives} ${p.gives === 1 ? 'give' : 'gives'} you listed.`} zero="When you help someone you matched with, log it on that match." testId="track-giver" />
-      </div>
-      {p.dreams > 0 && (
-        <div className="card-flat mt-3 p-5" data-testid="panel-dreams-matched">
-          <div className="flex items-baseline justify-between gap-2"><p className="text-[14px] font-medium text-ink">Dreams with a suggested match</p><p className="font-mono text-[13px] text-ink-2">{p.dreamsWithMatches} / {p.dreams}</p></div>
-          <div className="mt-2"><Meter label="Dreams with at least one suggested match" value={p.dreamsWithMatches} max={p.dreams} testId="meter-dreams-matched" /></div>
+    <section className="mt-10" aria-labelledby="h-progress" data-testid="giver-progress">
+      <h2 id="h-progress" className="h3">Your giving</h2>
+      <p className="mt-1 text-[14px] text-ink-muted">Small acts of help add up, across every community you&rsquo;re part of.</p>
+      <div className="card-flat mt-4 overflow-hidden" data-testid="panel-giving">
+        <div className="flex items-start gap-4 p-5 sm:p-6">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+            {progress.othersHelped > 0 ? <Sparkles size={20} aria-hidden /> : <HandHeart size={20} aria-hidden />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">Dreams you&rsquo;ve helped move forward</p>
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="display text-[40px] leading-none" data-testid="giver-helped-count">{progress.othersHelped}</span>
+              <span className="text-[14px] text-ink-muted">{progress.othersHelped === 1 ? 'dream helped' : 'dreams helped'}</span>
+            </p>
+            <p className="mt-2 text-[13px] leading-[1.5] text-ink-2" data-testid="giver-helped-message">{helpedMessage}</p>
+          </div>
         </div>
-      )}
-      <p className="mt-3 flex items-center gap-2 text-[13px] text-ink-muted" data-testid="text-events-joined"><Users size={14} /> {p.events} {p.events === 1 ? 'community' : 'communities'} joined</p>
+        <div className="flex flex-col gap-3 border-t border-line bg-paper-2/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="flex items-center gap-2 text-[14px] text-ink-2">
+            <HandHeart size={16} className="shrink-0 text-accent" aria-hidden />
+            <span><strong className="font-medium text-ink" data-testid="giver-offers-count">{progress.gives}</strong> {progress.gives === 1 ? 'way you can offer help' : 'ways you can offer help'}</span>
+          </p>
+          <a href="#h-gives" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-full px-3 text-[13px] font-medium text-accent transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent sm:self-auto" data-testid="link-view-gives">
+            See my offers <ArrowDown size={14} aria-hidden />
+          </a>
+        </div>
+      </div>
+      <p className="mt-2 text-[12px] text-ink-muted">Helped counts are self-reported after an introduction and saved on this device.</p>
     </section>
   );
 }
