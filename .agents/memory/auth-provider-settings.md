@@ -23,3 +23,11 @@ A delivered magic-link sign-in email does not verify new-attendee signup confirm
 **Why:** Existing-account sign-in was confirmed successfully while the invite-based new-account confirmation path still lacked end-to-end evidence. Already-confirmed addresses can receive a neutral signup/resend response without another confirmation email.
 
 **How to apply:** Use the reported live invite and an explicitly approved, unused inbox for a normal signup. Verify the actual confirmation email, return destination, and membership save. Never delete or reset an existing account merely to make that test possible, and never silently convert a fictional demo invite into a live invite.
+
+## Returning attendees must not get stuck at signup
+
+An attendee who starts with “Create account” but already has a confirmed account must be able to continue the same invite using secure email access, without changing their existing password or profile.
+
+**Why:** The reported failing invite used an already-confirmed address. Requiring a new inbox would avoid that real failure rather than fix it; a neutral duplicate-signup response does not mean another confirmation was sent.
+
+**How to apply:** Test the supplied address as a returning-attendee case when appropriate, preserving the original invite destination. Keep new-account test evidence separate. Email-code verification must use the requested email action, and code length must follow provider settings rather than assuming six digits; this provider has used eight-digit codes.
