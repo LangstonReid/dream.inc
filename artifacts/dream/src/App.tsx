@@ -16,7 +16,6 @@ import Matches from '@/pages/Matches';
 import Messages from '@/pages/Messages';
 import Profile from '@/pages/Profile';
 import Settings from '@/pages/Settings';
-import OrgDashboard from '@/pages/OrgDashboard';
 import EventNew from '@/pages/EventNew';
 import EventDetail from '@/pages/EventDetail';
 import OrganizationAnalytics from '@/pages/org/OrganizationAnalytics';
@@ -84,6 +83,12 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
 }
 
+function OrganizerHome() {
+  const { state } = useStore();
+  const event = getEvents(state)[0];
+  return <Navigate to={event ? `/org/events/${event.id}?tab=people` : '/org/events/new'} replace />;
+}
+
 function App() {
   return (
     <StoreProvider>
@@ -105,7 +110,7 @@ function App() {
               <Route path="/messages/:id" element={<Messages />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/org" element={<OrgDashboard />} />
+              <Route path="/org" element={<OrganizerHome />} />
               <Route path="/org/analytics" element={<OrganizationAnalytics />} />
               <Route path="/impact/:token" element={<SharedImpact />} />
               <Route path="/org/events" element={<Navigate to="/org" replace />} />

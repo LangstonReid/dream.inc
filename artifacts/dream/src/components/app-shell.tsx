@@ -17,8 +17,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/profile', label: 'Profile', icon: User },
   ],
   organizer: [
-    { to: '/org', label: 'Dashboard', icon: LayoutGrid, exact: true },
-    { to: '/org/events/e1', label: 'People', icon: Users },
+    { to: '/org/events/e1', label: 'Dashboard', icon: LayoutGrid },
     { to: '/org/analytics', label: 'Analytics', icon: BarChart3, exact: true },
     { to: '/org/events/new', label: 'New event', icon: Plus, exact: true },
     { to: '/org/billing', label: 'Billing', icon: CreditCard },
@@ -41,7 +40,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
     ? routeEventId
     : getEvents(state)[0]?.id ?? 'e1';
   const items = role === 'organizer'
-    ? NAV.organizer.map((item) => item.label === 'People' ? { ...item, to: `/org/events/${currentEventId}?tab=people` } : item)
+    ? NAV.organizer.map((item) => item.label === 'Dashboard' ? { ...item, to: `/org/events/${currentEventId}?tab=people` } : item)
     : NAV[role];
   const unread = getThreads(state).filter((t) => t.unread).length;
   const isActive = (it: NavItem) => {
