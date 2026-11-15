@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 Object.defineProperty(globalThis,'window',{value:{location:{pathname:'/demo/profile',href:'https://app.invalid/demo/profile'}},configurable:true});
-const {demoMode,isDemoPath}=await import('../src/lib/runtime-mode');
+const {demoMode,isDemoPath,DEMO_START_PATH}=await import('../src/lib/runtime-mode');
 const {liveEnabled,supabase}=await import('../src/lib/live/client');
 const {demoAttendee}=await import('../src/lib/demo-seed');
 const {computeAccountMatches}=await import('../src/lib/attendee/portfolio');
 assert.equal(demoMode,true);
+assert.equal(DEMO_START_PATH,'/org/events/e2?tab=dashboard','Tour starts in organizer view');
 assert.equal(liveEnabled,false,'Demo must not enable hosted account capture');
 assert.equal(supabase,null,'Demo must not create a real auth client');
 for(const path of ['/demo','/demo/admin','/demo/profile'])assert.equal(isDemoPath(path),true);

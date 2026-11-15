@@ -30,7 +30,7 @@ import { liveEnabled } from '@/lib/live/client';
 import LiveSignIn from '@/pages/LiveSignIn';
 import AuthCallback from '@/pages/AuthCallback';
 import { LiveBoundary } from '@/components/live-boundary';
-import { demoBase, demoMode } from '@/lib/runtime-mode';
+import { demoBase, demoMode, DEMO_START_PATH } from '@/lib/runtime-mode';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -107,13 +107,14 @@ function App() {
   return (
     <StoreProvider>
       <TooltipProvider delayDuration={150}>
+        <div className={demoMode?'demo-shell':undefined}>
         <BrowserRouter basename={demoMode?demoBase:import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <ScrollTop />
           <AttendeeMetadata />
           <RoutedErrorBoundary>
             <LiveBoundary>
             <Routes>
-              <Route path="/" element={<Landing />} />
+              <Route path="/" element={demoMode?<Navigate to={DEMO_START_PATH} replace/>:<Landing />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/join" element={<Join />} />
@@ -144,6 +145,7 @@ function App() {
           </RoutedErrorBoundary>
           <RoleSwitcher />
         </BrowserRouter>
+        </div>
         <Toaster />
       </TooltipProvider>
     </StoreProvider>

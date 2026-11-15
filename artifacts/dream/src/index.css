@@ -464,6 +464,13 @@
 }
 
 @layer components {
+  .demo-shell { --demo-ribbon-height: 120px; padding-top: var(--demo-ribbon-height); }
+  /* Override shell positioning utilities so the demo ribbon never hides navigation. */
+  .demo-shell aside.fixed.inset-y-0 { top: var(--demo-ribbon-height) !important; }
+  .demo-shell header.sticky { top: var(--demo-ribbon-height) !important; }
+  @media (min-width: 1024px) {
+    .demo-shell { --demo-ribbon-height: 84px; }
+  }
   .wrap { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 24px; }
   @media (min-width: 1024px) { .wrap { padding-inline: 80px; } }
   .section { padding-block: 64px; }
