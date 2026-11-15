@@ -65,13 +65,14 @@ const RECOVERY = 'dream-auth-recovery-v1';
 export function rememberAuthIntent(email: string, next: string | null) {
   try { localStorage.setItem(INTENT, JSON.stringify({email:normalizedEmail(email), next:safeAuthNext(next), at:Date.now()})); } catch { /* No passwords or profile text are stored here. */ }
 }
-export function pendingAuthNext(email: string): string | null {
+export function pendingAuthIntent(email: string): {next:string|null} | null {
   try {
     const intent = JSON.parse(localStorage.getItem(INTENT) ?? 'null');
-    if (!intent || normalizedEmail(email) !== intent.email || Date.now() - intent.at > 48 * 3600e3 || intent.at > Date.now()) return null;
-    return safeAuthNext(intent.next);
+    if (!intent || normalizedEmail(email) !== intent.email || !Number.isFinite(intent.at) || Date.now() - intent.at > 48 * 3600e3 || intent.at > Date.now()) return null;
+    return {next:safeAuthNext(intent.next)};
   } catch { return null; }
 }
+export function pendingAuthNext(email:string):string|null { return pendingAuthIntent(email)?.next??null; }
 export function clearAuthIntent(email: string) {
   try {
     const intent = JSON.parse(localStorage.getItem(INTENT) ?? 'null');

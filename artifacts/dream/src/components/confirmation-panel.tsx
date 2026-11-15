@@ -4,7 +4,7 @@ import { requireSupabase } from '@/lib/live/client';
 import { authCallbackUrl, authMessage, normalizedEmail, rememberAuthIntent } from '@/lib/live/auth-flow';
 import { useAuthEmailCooldown } from '@/lib/live/use-auth-email-cooldown';
 
-export function ConfirmationPanel({email,next,onChangeEmail}: {email:string;next:string|null;onChangeEmail?:()=>void}) {
+export function ConfirmationPanel({email,next,onChangeEmail,embedded=false}: {email:string;next:string|null;onChangeEmail?:()=>void;embedded?:boolean}) {
   const cooldown=useAuthEmailCooldown();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -24,14 +24,14 @@ export function ConfirmationPanel({email,next,onChangeEmail}: {email:string;next
     finally{setBusy(false);}
   }
   const signin=`/signin${next?`?next=${encodeURIComponent(next)}`:''}`;
-  return <section className="card-flat p-5" aria-label="Email confirmation">
-    <h2 className="h3 text-2xl">Check your email</h2>
-    <p className="mt-3 text-[15px]">If confirmation is needed for <strong className="break-all">{email}</strong>, look for an account-confirmation email. Check your spam folder too.</p>
-    <p className="mt-3 text-[14px] text-ink-muted">Open the confirmation link to return here and continue. Already confirmed or already have an account? Sign in below.</p>
-    {requested&&<p className="mt-3 text-sm" role="status">Confirmation requested. Check your inbox; a request does not guarantee delivery.</p>}
+  return <section className={embedded?'':'card-flat p-5'} aria-label="Email confirmation">
+    {!embedded&&<h2 className="h3 text-2xl">Check your email</h2>}
+    <p className="mt-3 text-[15px]">Check <strong className="break-all">{email}</strong> for a confirmation link. Open it to return to Dream and continue.</p>
+    <p className="mt-3 text-[14px] text-ink-muted">Nothing yet? Check your spam folder or resend below.</p>
+    {requested&&<p className="mt-3 text-sm" role="status">Confirmation requested. Check your inbox.</p>}
     {error&&<p className="mt-3 text-sm text-red-800" role="alert">{error}</p>}
     <div className="mt-5 flex flex-col gap-3">
-      <Link to={signin} className="btn btn-accent" data-testid="link-confirmation-signin">Continue to sign in</Link>
+      <Link to={signin} className="btn btn-accent" data-testid="link-confirmation-signin">Already confirmed? Sign in</Link>
       <button type="button" className="btn btn-outline" onClick={()=>void resend()} disabled={busy||remaining>0} data-testid="button-resend-confirmation">
         {busy?'Requesting…':remaining?`Resend in ${remaining}s`:'Resend confirmation'}
       </button>

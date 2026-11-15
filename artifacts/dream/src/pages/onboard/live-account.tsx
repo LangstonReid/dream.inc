@@ -59,7 +59,7 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
     } catch (e) { setError(e instanceof Error ? e.message : 'We could not save your profile. Your answers are still on this device.'); }
     finally { setBusy(false); }
   };
-  return <OnboardFrame {...frame} footer={<PrimaryBar label={busy ? 'Saving…' : account ? 'Save my profile' : 'Create account'} onClick={() => void submit()} disabled={busy || (verify&&!account) || mismatch} />}>
+  return <OnboardFrame {...frame} footer={<PrimaryBar label={verify&&!account?'Waiting for confirmation':busy ? 'Saving…' : account ? 'Save my profile' : 'Create account'} onClick={() => void submit()} disabled={busy || (verify&&!account) || mismatch} />}>
     <StepHead title="Save your profile" sub={account ? `Signed in as ${account.email}. Your approved dreams and gives will be saved securely for ${ev.name}.` : 'Create your account so you can return to your profile on any device.'} />
     {account?.memberships.some(m => m.eventId === ev.id) && <p className="mb-5 rounded-xl bg-paper-2 p-3 text-[14px]">You already have a profile for this event. Saving replaces its dreams, gives, and profile links with the version you just approved.</p>}
     {mismatch&&<section className="card-flat mb-5 p-4" aria-label="Choose your account"><p>Your profile was started for <strong className="break-all">{draft.account.email}</strong>, but you are signed in as <strong className="break-all">{account.email}</strong>. Your answers have not been changed.</p>
@@ -74,7 +74,7 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
     <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); void submit(); }}>
       <div className="grid grid-cols-2 gap-3">{(['firstName','lastName'] as const).map(k => <label key={k} className="label" htmlFor={`acc-${k}`}>{k === 'firstName' ? 'First name' : 'Last name'}<input id={`acc-${k}`} className="field mt-1" autoComplete={k === 'firstName' ? 'given-name' : 'family-name'} value={draft.account[k]} onChange={e => set(d => ({ ...d, account: { ...d.account, [k]: e.target.value } }))} /></label>)}</div>
       {!account && <><label className="label" htmlFor="acc-email">Email<input id="acc-email" type="email" autoComplete="email" className="field mt-1" value={draft.account.email} onChange={e => set(d => ({ ...d, account: { ...d.account, email: e.target.value } }))} /></label>
-      <label className="label" htmlFor="acc-pw">Password<input id="acc-pw" type="password" autoComplete="new-password" minLength={8} className="field mt-1" value={password} onChange={e => setPassword(e.target.value)} /><span className="caption mt-1 block">At least 8 characters. Managed securely by Supabase.</span></label>
+      <label className="label" htmlFor="acc-pw">Password<input id="acc-pw" type="password" autoComplete="new-password" minLength={8} className="field mt-1" value={password} onChange={e => setPassword(e.target.value)} /><span className="caption mt-1 block">At least 8 characters.</span></label>
       <Link to={signin} className="tlink text-[14px]">Already have an account? Sign in to finish</Link></>}
       <button type="submit" className="sr-only" disabled={busy}>Continue</button>
     </form>}

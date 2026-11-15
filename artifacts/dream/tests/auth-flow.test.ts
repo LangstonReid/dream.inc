@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {accountDestination,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
+import {accountDestination,allowPasswordRecovery,authCallbackUrl,authMessage,clearPasswordRecovery,hasPasswordRecovery,pendingAuthIntent,pendingAuthNext,rememberAuthIntent,safeAuthNext} from '../src/lib/live/auth-flow';
 import {captureAuthReturn,completeAuthReturn} from '../src/lib/live/auth-return';
 import {newDraft,persistDraftForAuth,loadDraft} from '../src/lib/attendee/draft';
 
@@ -59,6 +59,15 @@ assert.match(authMessage({code:'email_not_confirmed'}),/Confirm your email/);
 rememberAuthIntent(' Controlled@Example.invalid ',next);
 assert.equal(pendingAuthNext('controlled@example.invalid'),next);
 assert.equal(pendingAuthNext('another@example.invalid'),null);
+rememberAuthIntent('controlled@example.invalid',null);
+assert.deepEqual(pendingAuthIntent('controlled@example.invalid'),{next:null},'A verified signup without a destination can still resume');
+assert.equal(pendingAuthIntent('another@example.invalid'),null);
+const validIntent=localStorage.getItem('dream-auth-intent-v1')!;
+for(const at of ['not-a-time',null,Date.now()+60_000,Date.now()-49*3600e3]){
+  localStorage.setItem('dream-auth-intent-v1',JSON.stringify({...JSON.parse(validIntent),at}));
+  assert.equal(pendingAuthIntent('controlled@example.invalid'),null,'Malformed, future and expired signup intents must not auto-resume');
+}
+localStorage.setItem('dream-auth-intent-v1',validIntent);
 allowPasswordRecovery(user.id);
 assert.equal(hasPasswordRecovery(user.id),true);
 assert.equal(hasPasswordRecovery('different-user'),false);
