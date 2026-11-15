@@ -7,3 +7,11 @@ Treat Supabase Auth email configuration as part of the account flow, not just th
 **Why:** Account confirmation code can pass checks while provider settings still send people to localhost or restrict delivery to authorized team recipients. Dream's provider configuration had both conditions despite successful signup API responses.
 
 **How to apply:** Verify the canonical deployed Site URL, explicit callback paths for approved deployment aliases and the current authorized preview, and production SMTP or a configured email hook. Preserve compatibility with already-issued sign-in callback links. Do not allow arbitrary preview hosts, disable confirmation, or infer inbox delivery from an accepted API request.
+
+## Approved account-email identity
+
+Use **Dream <hello@dream.inc>** for Supabase account emails, delivered through Resend with a send-only credential restricted to the verified Dream domain.
+
+**Why:** The user explicitly selected this sender. The domain was already verified, so connecting account delivery did not require DNS changes or a paid-plan change.
+
+**How to apply:** Keep the SMTP credential private to the provider configuration, not frontend code. Obtain approval before changing the sender identity, DNS, or paid services. Test recipients and test passwords do not belong in project memory.
