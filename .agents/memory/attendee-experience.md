@@ -14,3 +14,15 @@ The latest user instruction is: "Don't build or connect any backend, just build 
 **Why:** The user changed scope after initially approving live services. The attached specification still contains backend requirements, but the explicit message overrides them.
 
 **How to apply:** Use browser-only persistence and clearly identified previews for account creation, goal drafting, file selection, and matching. Do not activate provisioned auth, AI, storage, or email services unless the user later explicitly requests backend work.
+
+The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees must review preselected suggested contributions after optional links and before the matching explanation.
+
+**Why:** The user clarified that the initial three fields represent separate dreams, not three questions about one dream, and wants to approve what the system thinks they can offer.
+
+**How to apply:** Preserve each dream's identity through follow-ups and review. Suggest contributions from actual background evidence, keep unchecked items out of the final profile, and never treat aspirations as proven expertise.
+
+The user explicitly chose "Frontend only with local analysis" for resume and LinkedIn-based suggestions.
+
+**Why:** They approved browser-local analysis rather than changing the project's frontend-only scope.
+
+**How to apply:** Read supported resume contents locally and use pasted profile text for LinkedIn. Disclose rule-based inference and unsupported formats; do not fetch profile URLs or activate remote AI, uploads, or backend services.

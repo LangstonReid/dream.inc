@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, FileText, Globe, Instagram, Linkedin, Lock, Star, Upload, X, Youtube } from 'lucide-react';
+import { Eye, EyeOff, Plus, FileText, Globe, Instagram, Linkedin, Lock, Star, Upload, X, Youtube } from 'lucide-react';
 import { Page } from '@/components/dream';
 import { ItemCard } from '@/components/attendee/item-card';
 import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
@@ -60,7 +60,7 @@ function NorthStar({ value, onSave }: { value: string; onSave: (v: string) => vo
   );
 }
 
-function ItemsSection({ title, items, onChange, placeholder, kind }: { title: string; items: Item[]; onChange: (items: Item[]) => void; placeholder: string; kind: string }) {
+function ItemsSection({ title, items, onChange, placeholder, kind, removable }: { title: string; items: Item[]; onChange: (items: Item[]) => void; placeholder: string; kind: string; removable?: boolean }) {
   return (
     <div className="flex flex-col gap-3">
       {items.map((it, i) => (
@@ -71,6 +71,7 @@ function ItemsSection({ title, items, onChange, placeholder, kind }: { title: st
           text={it.text}
           placeholder={placeholder}
           onSave={(t) => onChange(items.map((x) => (x.id === it.id ? { ...x, text: t.trim() ? t : x.text, category: topicOf(t), source: x.source === 'user_added' ? 'user_added' : 'user_edited' } : x)))}
+          onRemove={removable ? () => onChange(items.filter((x) => x.id !== it.id)) : undefined}
           testId={`card-${kind}-${i}`}
         />
       ))}
@@ -178,6 +179,7 @@ export default function Profile() {
   if (!account || !membership || !event) return <NoProfile />;
   const p = membership.profile;
   const filled = p.gives.filter((g) => g.text.trim()).length;
+  const addGive = () => edit((x) => ({ ...x, gives: [...x.gives, { id: uid('g'), text: '', category: 'general', source: 'user_added' }] }), false);
 
   return (
     <PortalShell event={event}>
@@ -196,10 +198,10 @@ export default function Profile() {
 
         <section className="mt-10" aria-labelledby="h-gives">
           <h2 id="h-gives" className="h3">My gives</h2>
-          {p.givesStatus === 'pending' ? (
-            <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4">
-              <p className="text-[15px] font-medium text-ink">Tell us 3 things you can offer others.</p>
-              <p className="mt-1 text-[13px] text-ink-muted">This preview does not read your LinkedIn or resume, so nothing was drafted for you. Write them in your own words: specific expertise, access, or experience. {filled}/3 done.</p>
+          {filled === 0 ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4" data-testid="panel-gives-empty">
+              <p className="text-[15px] font-medium text-ink">Add what you can offer others.</p>
+              <p className="mt-1 text-[13px] text-ink-muted">You have not kept any contributions yet. Write one or more in your own words: specific expertise, access, or experience. Any number is fine.</p>
             </div>
           ) : (
             <p className="mt-1 text-[14px] text-ink-muted">What you bring to people here.</p>
@@ -210,14 +212,16 @@ export default function Profile() {
               kind="give"
               items={p.gives}
               placeholder="e.g. Can walk early founders through their first enterprise sale"
-              onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.every((g) => g.text.trim()) ? 'ready' : x.givesStatus }))}
+              removable
+              onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.some((g) => g.text.trim()) ? 'ready' : 'pending' }))}
             />
+            <button type="button" className="btn btn-outline mt-3" onClick={addGive} data-testid="button-add-give"><Plus size={15} /> Add a give</button>
           </div>
         </section>
 
         <section className="mt-10" aria-labelledby="h-bg">
           <h2 id="h-bg" className="h3">Background</h2>
-          <p className="mt-1 text-[14px] text-ink-muted">Stored on this device. Nothing here is uploaded or fetched.</p>
+          <p className="mt-1 text-[14px] text-ink-muted">Stored on this device. Nothing here is uploaded or fetched, and your resume text is never shown to matches.</p>
           <ul className="card-flat mt-4 divide-y divide-line px-4 sm:px-5">
             <LinkRow
               label="LinkedIn"

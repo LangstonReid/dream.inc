@@ -12,6 +12,7 @@ import { ModeStep, TypedStep, FollowupsStep } from './onboard/steps-typed';
 import { CoachStep } from './onboard/steps-coach';
 import { DraftingStep, ReviewStep } from './onboard/steps-review';
 import { BackgroundStep, LinksStep } from './onboard/steps-gives';
+import { ContributionsStep } from './onboard/steps-contributions';
 import { HowStep } from './onboard/step-how';
 import { AccountStep } from './onboard/step-account';
 
@@ -68,6 +69,7 @@ function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
       case 'review': return <ReviewStep {...p} />;
       case 'background': return <BackgroundStep {...p} />;
       case 'links': return <LinksStep {...p} />;
+      case 'contributions': return <ContributionsStep {...p} />;
       case 'how': return <HowStep {...p} />;
       case 'account': return <AccountStep {...p} />;
       default: return <ModeStep {...p} />;

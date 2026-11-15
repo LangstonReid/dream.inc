@@ -13,7 +13,7 @@ import { withTimeout } from './types';
 function sourceKey(d: Draft) {
   return d.mode === 'coaching'
     ? hashKey(['c', d.coaching])
-    : hashKey(['t', d.typed.map((t) => t.trim()), d.followups.questions.map((_, i) => (d.followups.skipped[i] ? '' : d.followups.answers[i]?.trim() ?? ''))]);
+    : hashKey(['t', d.typed.map((t) => t.trim()), d.followups.questions.map((_, i) => [d.followups.dreams[i], d.followups.skipped[i] ? '' : d.followups.answers[i]?.trim() ?? ''])]);
 }
 
 function keepUserItems(prev: DraftDream[] | undefined): DraftDream[] {
@@ -28,7 +28,7 @@ async function generate(d: Draft, variant: number) {
       return await withTimeout(previewCoachingSynthesis(d.coaching, variant));
     }
   }
-  const fu = d.followups.questions.map((q, i) => ({ q, a: d.followups.skipped[i] ? '' : d.followups.answers[i] ?? '' }));
+  const fu = d.followups.questions.map((q, i) => ({ q, a: d.followups.skipped[i] ? '' : d.followups.answers[i] ?? '', dream: d.followups.dreams[i] ?? -1 }));
   return withTimeout(previewTypedSynthesis(d.typed, fu));
 }
 
@@ -130,6 +130,8 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
       ) : (
         <div className="mt-3 flex flex-col gap-3">
           {r.dreams.map((x, i) => (
+            <div key={x.id}>
+            {x.dreamIndex !== undefined && <p className="eyebrow mb-1.5" data-testid={`text-dream-origin-${i}`}>From Dream {x.dreamIndex + 1}</p>}
             <ItemCard
               key={x.id}
               label="dream"
@@ -143,6 +145,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
               onRemove={x.source === 'user_added' ? () => set((d) => (d.review ? { ...d, review: { ...d.review, dreams: d.review.dreams.filter((y) => y.id !== x.id) } } : d)) : undefined}
               testId={`card-dream-${i}`}
             />
+            </div>
           ))}
         </div>
       )}
@@ -166,7 +169,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
           </button>
         )}
       </div>
-      <PreviewNote>Preview draft: written in your browser by simple rules from your own answers, not by an AI model. Nothing leaves this device.</PreviewNote>
+      <PreviewNote>Preview draft: written in your browser by simple local rules from your own answers, not by an AI model. In your-own-words mode each card refines one of your three dreams with only that dream's follow-up answers. Nothing leaves this device.</PreviewNote>
     </OnboardFrame>
   );
 }

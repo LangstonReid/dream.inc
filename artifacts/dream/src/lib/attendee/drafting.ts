@@ -62,52 +62,50 @@ function dedupe(list: string[]): string[] {
 
 /* ---------------- Mode A ---------------- */
 
-export async function previewFollowups(typed: [string, string, string]): Promise<string[]> {
-  await wait(650);
-  const [a1, a2, a3] = typed.map((t) => t.trim());
-  const all = `${a1} ${a2} ${a3}`.toLowerCase();
+export interface DreamQuestion { dream: number; q: string }
+
+/** One or two targeted questions for a single dream, based only on what that dream already says. */
+export function followupsForDream(text: string): string[] {
+  const t = text.trim();
+  const low = ` ${t.toLowerCase()} `;
   const q: string[] = [];
-  if (!a2) q.push('What has gotten in the way so far, or what have you already tried?');
-  const hasWho = topicsOf(all).some((t) => ['customers', 'hiring', 'partnerships', 'funding', 'press'].includes(t)) || /\bfor\s+(a|an|the)?\s*[a-z]+/.test(a1.toLowerCase());
-  if (!hasWho) q.push('Who exactly would you need to reach, for example a type of customer, investor, or role?');
-  if (!/\d|month|week|year|deadline|by (the )?(end|fall|spring|summer|winter)/.test(all)) q.push('Is there a date or deadline that makes this matter now?');
-  if (q.length < 3 && a1.length < 70) q.push('Where are you today with this: idea, early, or already running?');
-  return q.slice(0, 3);
+  const hasWho = topicsOf(low).some((x) => ['customers', 'hiring', 'partnerships', 'funding', 'press'].includes(x)) || /\b(for|with|at|from)\s+(a|an|the|my)?\s*[a-z]{3,}/.test(low);
+  const hasTime = /\d|month|week|year|deadline|summer|fall|autumn|spring|winter|by (the )?end|this season/.test(low);
+  const hasStage = /\b(already|currently|started|launched|running|idea|been|since|now have|i have)\b/.test(low);
+  if (!hasWho) q.push('Who would you most need to reach for this one, for example a type of customer, mentor, employer, or collaborator?');
+  if (!hasTime) q.push('Is there a date or moment that makes this one matter now?');
+  if (!hasStage && t.length < 120) q.push('Where are you today with this one: just an idea, early steps, or already underway?');
+  if (!q.length) q.push('What would a good first conversation about this one help you decide or do?');
+  return q.slice(0, 2);
 }
 
-const TOPIC_DREAMS: Record<Topic, [string, string]> = {
-  customers: ['Get introduced to two people who could become paying customers', 'Talk with someone who has sold to this exact kind of customer'],
-  funding: ['Get warm intros to two investors who write first checks in my space', 'Have my pitch pressure-tested by someone who has raised before'],
-  hiring: ['Meet someone who has hired an early team and will review my job post', 'Get introduced to two strong candidates for my first hire'],
-  career: ['Get an honest read on my next move from someone who made a similar switch', 'Get introduced to a hiring manager in the field I want to join'],
-  mentorship: ['Find a mentor a few steps ahead who will talk with me monthly', 'Spend an hour with someone who has made this same decision'],
-  press: ['Meet an editor or reporter who covers my space', 'Get feedback on my pitch from someone who has landed coverage'],
-  partnerships: ['Get introduced to a decision maker at one potential partner', 'Learn how a first partnership deal is structured from someone who closed one'],
-  product: ['Get blunt feedback on my first version from someone who has shipped one', 'Find a technical collaborator to help build the next version'],
-  skills: ['Find someone who will teach me the skill I am missing, hands on', 'Get a code or work review from someone who does this daily'],
-  network: ['Meet two people at my stage working on something similar', 'Get introduced to a connector who knows the people I need'],
-  retail: ['Talk with a current or former buyer about how retail deals really work', 'Get introduced to one retailer that fits my product'],
-  distribution: ['Meet someone who has built a channel that reaches my audience', 'Get introduced to one partner who already reaches my customers'],
-  manufacturing: ['Get introduced to a manufacturer who can do a small first run', 'Talk with someone who has taken a physical product to production'],
-  community: ['Meet local organizers who already gather the people I want to reach', 'Find a partner who runs a group my work could serve'],
-  pricing: ['Have my pricing reviewed by someone who has priced a similar product', 'Talk with someone who raised prices without losing customers'],
-  'real-estate': ['Talk with someone who has negotiated a lease like mine', 'Get introduced to a broker or landlord in my area'],
-  general: ['Get honest feedback on my plan from someone a few steps ahead', 'Meet one person who has already done what I am attempting'],
-};
+export function typedFollowups(typed: [string, string, string]): DreamQuestion[] {
+  return typed.flatMap((t, i) => followupsForDream(t).map((q) => ({ dream: i, q })));
+}
 
-export async function previewTypedSynthesis(typed: [string, string, string], followups: { q: string; a: string }[]): Promise<{ northStar: string; dreams: DraftDream[] }> {
+export async function previewFollowups(typed: [string, string, string]): Promise<DreamQuestion[]> {
+  await wait(650);
+  return typedFollowups(typed);
+}
+
+/** Normalized form used to catch exact duplicate dreams. */
+export function dreamKey(t: string): string {
+  return t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Each output dream refines exactly one input dream, using only that dream's follow-up answers. */
+export function typedSynthesis(typed: [string, string, string], followups: { q: string; a: string; dream: number }[]): { northStar: string; dreams: DraftDream[] } {
+  const dreams = typed.map((raw, i) => {
+    const answers = followups.filter((f) => f.dream === i && f.a.trim()).map((f) => sentence(upperFirst(f.a.trim())));
+    const base = sentence(upperFirst(raw.trim()));
+    return { ...mk([base, ...answers].join(' ')), dreamIndex: i };
+  });
+  return { northStar: sentence(clip(typed[0], 18)), dreams };
+}
+
+export async function previewTypedSynthesis(typed: [string, string, string], followups: { q: string; a: string; dream: number }[]): Promise<{ northStar: string; dreams: DraftDream[] }> {
   await wait(1100);
-  const [a1, a2, a3] = typed.map((t) => t.trim());
-  const answers = followups.map((f) => f.a.trim()).filter(Boolean);
-  const topics = topicsOf([a1, a2, a3, ...answers].join(' '));
-  const northStar = sentence(clip(a1, 18));
-  const list: string[] = [`Talk with someone who has already done this: ${lowerFirst(clip(a1, 10))}`];
-  if (a2) list.push(`Get advice from someone who got past this: ${lowerFirst(clip(a2, 10))}`);
-  if (a3) list.push(`Make this real within 3 months: ${lowerFirst(clip(a3, 11))}`);
-  if (topics[0]) list.push(TOPIC_DREAMS[topics[0]][0]);
-  if (answers[0]) list.push(`Find someone who can help with this: ${lowerFirst(clip(answers[0], 10))}`);
-  list.push(TOPIC_DREAMS[topics[1] ?? 'general'][0], TOPIC_DREAMS.general[1]);
-  return { northStar, dreams: dedupe(list).slice(0, 5).map(mk) };
+  return typedSynthesis(typed, followups);
 }
 
 /* ---------------- Mode B ---------------- */

@@ -1,4 +1,4 @@
-// Resume files stay in this browser's IndexedDB. Never uploaded, never read.
+// Resume files stay in this browser's IndexedDB. Never uploaded. Text is extracted locally in the browser only.
 const DB = 'attendee-files';
 const STORE = 'files';
 
