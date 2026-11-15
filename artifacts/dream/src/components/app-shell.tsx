@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { CreditCard, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useStore, type Role } from '@/lib/store';
+import { getEvents, getThreads } from '@/lib/selectors';
+import { organization } from '@/data/content';
+import { Avatar, EventMark, Wordmark } from './dream';
+
+type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
+
+const NAV: Record<Role, NavItem[]> = {
+  attendee: [
+    { to: '/home', label: 'Home', icon: Home },
+    { to: '/matches', label: 'Matches', icon: Sparkle },
+    { to: '/messages', label: 'Messages', icon: MessageCircle },
+    { to: '/profile', label: 'Profile', icon: User },
+  ],
+  organizer: [
+    { to: '/org', label: 'Dashboard', icon: LayoutGrid, exact: true },
+    { to: '/org/events/e1', label: 'People', icon: Users },
+    { to: '/org/events/new', label: 'New event', icon: Plus, exact: true },
+    { to: '/org/billing', label: 'Billing', icon: CreditCard },
+  ],
+  admin: [
+    { to: '/admin', label: 'Overview', icon: LayoutGrid, exact: true },
+    { to: '/admin/matching', label: 'Matching desk', icon: Shuffle },
+    { to: '/org', label: 'Organizers', icon: Users, exact: true },
+  ],
+};
+
+const ROLE_LABEL: Record<Role, string> = { attendee: 'Attendee', organizer: 'Organizer', admin: 'Super admin' };
+
+export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
+  const { state } = useStore();
+  const { pathname } = useLocation();
+  const role = state.role;
+  const items = NAV[role];
+  const unread = getThreads(state).filter((t) => t.unread).length;
+  const isActive = (it: NavItem) => (it.exact ? pathname === it.to : pathname === it.to || pathname.startsWith(it.to + '/'));
+  const who = role === 'attendee' ? state.me.name : role === 'organizer' ? organization.owner : 'Dream team';
+  const sub = role === 'attendee' ? 'Attendee' : role === 'organizer' ? organization.name : 'Super admin';
+
+  return (
+    <div className="min-h-[100dvh] bg-paper lg:pl-[240px]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
+        <div className="px-3">
+          <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} />
+          <p className="eyebrow mt-3">{ROLE_LABEL[role]}</p>
+        </div>
+        <nav className="mt-8 flex flex-col gap-1" aria-label="App">
+          {items.map((it) => (
+            <Link key={it.to} to={it.to} className="navlink" data-active={isActive(it) ? 'true' : 'false'} data-testid={`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`}>
+              <it.icon size={17} strokeWidth={1.6} />
+              <span className="flex-1">{it.label}</span>
+              {it.to === '/messages' && unread > 0 && <span className="badge px-2 py-0 text-[11px]">{unread}</span>}
+            </Link>
+          ))}
+        </nav>
+        {role !== 'attendee' && (
+          <div className="mt-8">
+            <p className="eyebrow px-3">Events</p>
+            <div className="mt-2 flex flex-col gap-1">
+              {getEvents(state).map((e) => (
+                <Link key={e.id} to={`/org/events/${e.id}`} className="navlink" data-active={pathname.startsWith(`/org/events/${e.id}`) ? 'true' : 'false'}>
+                  <EventMark event={e} size={22} />
+                  <span className="truncate">{e.name}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mt-auto flex items-center gap-3 rounded-2xl px-3 py-2">
+          <Avatar name={who} size={34} />
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-medium text-ink">{who}</p>
+            <p className="truncate text-[12px] text-ink-muted">{sub}</p>
+          </div>
+        </div>
+      </aside>
+
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper px-6 lg:hidden">
+        <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} className="text-[24px]" />
+        <span className="eyebrow">{ROLE_LABEL[role]}</span>
+      </header>
+
+      <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-12 lg:py-12', !hideMobileTabs && !bare && 'pb-32 lg:pb-12')}>{children}</main>
+
+      {!hideMobileTabs && (
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper-2 lg:hidden" aria-label="Tabs" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <div className={cn('grid h-16', items.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
+            {items.map((it) => (
+              <Link key={it.to} to={it.to} className={cn('relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-accent', isActive(it) ? 'text-ink font-medium' : 'text-ink-muted')} data-testid={`tab-${it.label.toLowerCase().replace(/\s+/g, '-')}`}>
+                <it.icon size={19} strokeWidth={isActive(it) ? 2 : 1.6} />
+                {it.label}
+                {it.to === '/messages' && unread > 0 && <span className="absolute right-[calc(50%-18px)] top-2.5 h-2 w-2 rounded-full bg-ink" />}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}

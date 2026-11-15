@@ -1,6 +1,6 @@
-# [Project name]
+# Dream
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Dream connects people inside events and communities through what they want (their Dream) and what they can offer (their Give).
 
 ## Run & Operate
 
@@ -30,11 +30,13 @@ _Populate as you build — non-obvious choices a reader couldn't infer from the 
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Organizers pay for the platform. Attendees use it to find relevant people and exchange opportunities. The first build is a frontend demonstration with realistic sample data, not a live networking service.
+
+The detailed frontend requirements, page list, design tokens, and copy constraints are in `attached_assets/dream-replit-frontend-prompt_1794699700931.md`.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+The initial build must remain frontend-only: no backend or authentication calls. Include attendee, organizer, and super admin views with a persistent development role switcher.
 
 ## Gotchas
 

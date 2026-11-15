@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Dream"
+description = "A community connection platform matching people by their Dreams and Gives, with attendee, organizer, and administrator experiences."
+version = "1.0.0"
+id = "artifacts/dream"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21491
+
+[services.development]
+run = "pnpm --filter @workspace/dream run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/dream", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/dream/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21491"
+BASE_PATH = "/"
