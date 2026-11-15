@@ -1,6 +1,6 @@
 ---
 name: Attendee experience scope
-description: Product rules for white-label attendee onboarding, private local background analysis, and capture-only backend scope.
+description: Product rules for branded onboarding, exactly three Dreams and Gives, private background analysis, and authorized relational activation.
 ---
 
 Invite/onboarding pages use the organizer's event identity, logo, and colors, never Dream as a platform brand. The attendee portal is person-first: attendee identity at top left and joined events near the bottom of navigation. Account collection belongs at the end of onboarding.
@@ -9,17 +9,17 @@ Invite/onboarding pages use the organizer's event identity, logo, and colors, ne
 
 **How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Keep event context visible without making it the portal's primary identity. Do not expose developer role-switching controls in attendee screens.
 
-The user requested Vercel hosting and Supabase persistence, then expanded the backend scope to preparation for matching: relational infrastructure, deterministic stub labeling/scoring, job queues, and a dormant paid provider. Real paid calls are not yet authorized.
+The user authorized hosted Supabase relational activation, live match UI wiring, deterministic stub labeling/scoring, job queues, and a prepared paid-provider switch. Real paid calls are not yet authorized; leave AI_PROVIDER=stub and never enable OpenAI automatically.
 
-**Why:** The infrastructure specification supersedes the earlier capture-only scope but explicitly says the UI is final and no provider key is available yet.
+**Why:** The November 15, 2026 activation brief supersedes capture-only and preparation-only scope, while explicitly forbidding paid calls and requiring the existing UI to remain unchanged.
 
-**How to apply:** Do backend work through data adapters without changing pages, components, copy, routes, layout or style. Keep stub mode as the default and make paid activation explicit. Do not silently upload browser-local drafts, background text or demo data. Preserve approved entries beyond three when adapting the older onboarding to three indexed matching slots; do not truncate profiles without consent.
+**How to apply:** Wire the existing screens through data adapters without redesigning layouts or components. Change copy only where the activation brief explicitly permits it. Do not upload browser-local drafts, background text, or demo data. Read the optional OpenAI key from plain server environment variables, not managed-AI credentials.
 
-The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees review preselected contributions after optional links and before the matching explanation, and must keep at least three nonempty gives.
+The typed path should collect three distinct dreams, then ask one or two targeted follow-ups for each dream individually. Attendees review preselected contributions after optional links and before the matching explanation. Every completed attendee profile must have exactly three Dreams and exactly three Gives.
 
-**Why:** The user clarified that initial fields represent separate dreams, wants to approve inferred contributions, and later made at least three gives mandatory.
+**Why:** The user explicitly replaced the previous three-to-five Dream range and minimum-three Gives rule with exactly three of each in the November 15, 2026 brief.
 
-**How to apply:** Preserve each dream's identity through follow-ups and review. Suggest contributions from actual background evidence, keep unchecked items out of the final profile, and never treat aspirations as proven expertise.
+**How to apply:** Enforce exactly three on both client and server, including profile edits. Use "Pick your 3 Dreams" and "Pick your 3 Gives" for validation copy. Preserve each dream's identity, ground contributions in actual evidence, exclude unchecked items, and never treat aspirations as proven expertise. Existing excess Dreams may be removed from the visible profile only in saved order after the first three, with their text preserved as deleted historical entries.
 
 The user explicitly chose "Frontend only with local analysis" for resume and LinkedIn-based suggestions.
 
@@ -27,11 +27,11 @@ The user explicitly chose "Frontend only with local analysis" for resume and Lin
 
 **How to apply:** Read supported resume contents locally and use pasted profile text for LinkedIn. Do not fetch profile URLs, upload original background files, or activate remote AI. Save only the profile information the attendee explicitly approves.
 
-“Here's what we heard” must start with unchecked goal suggestions and prominently require attendees to select 3–5. This does not change the separate contribution checklist's checked-by-default policy.
+“Here's what we heard” must start with unchecked goal suggestions and prominently require exactly three. This does not change the separate contribution checklist's checked-by-default suggestion policy, but exactly three Gives must be selected before completion.
 
-**Why:** The user reversed automatic goal selection and expanded the review range so attendees make an explicit choice.
+**Why:** Explicit attendee selection remains required; the later exactly-three decision supersedes the earlier three-to-five range.
 
-**How to apply:** Keep three initial dream inputs, preserve explicit selections on refresh/back, and retain all 3–5 selected goals in the completed profile without truncating to three.
+**How to apply:** Keep three initial Dream inputs and preserve explicit selections on refresh/back. Reject invalid counts instead of silently truncating new submissions. Treat the authorized historical-data migration separately from new attendee saves.
 
 Attendees should be able to paste unformatted LinkedIn/resume text, then review and edit an organized overview before continuing.
 
