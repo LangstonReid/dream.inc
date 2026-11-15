@@ -11,8 +11,6 @@ import { logFunnel } from '@/lib/attendee/funnel';
 import { currentAccount } from '@/lib/attendee/account';
 import type { Draft } from '@/lib/attendee/types';
 
-const NEXT = ['Share your dreams (about 2 minutes)', 'Share what you can give (about 1 minute)', 'Create your account', 'Get matched and start talking'];
-
 export default function Invite() {
   const { token } = useParams();
   const [params] = useSearchParams();
@@ -33,11 +31,17 @@ export default function Invite() {
   if (inProgress && !forceWelcome) return <Navigate to={`/onboard?e=${event.id}&resume=1`} replace />;
 
   const copy = welcomeCopy(event);
+  const nextSteps = [
+    `Share your ${(event.labelDreams || 'Dreams').toLowerCase()} (about 2 minutes)`,
+    `Share what you can ${(event.labelGives || 'Gives').toLowerCase().replace(/s$/, '')} (about 1 minute)`,
+    'Create your account',
+    'Get matched and start talking',
+  ];
   const acct = currentAccount(state);
   const already = acct?.memberships.some((m) => m.eventId === event.id);
 
   return (
-    <div style={eventStyle(event.accent)} className="flex min-h-[100dvh] flex-col bg-paper">
+    <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className="flex min-h-[100dvh] flex-col bg-paper">
       <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pb-[calc(130px+env(safe-area-inset-bottom))] pt-6 sm:pt-10">
         <div className="flex items-center gap-3">
           <EventMark event={event} size={40} />
@@ -58,7 +62,7 @@ export default function Invite() {
         <section className="mt-6 rounded-[20px] border border-line bg-paper-2 p-4" aria-labelledby="next-h">
           <h2 id="next-h" className="eyebrow">What happens next</h2>
           <ol className="mt-2.5 flex flex-col">
-            {NEXT.map((n, i) => (
+            {nextSteps.map((n, i) => (
               <li key={n} className="flex items-baseline gap-3 border-t border-dashed border-line py-2 text-[14px] text-ink first:border-t-0">
                 <span className="w-5 font-mono text-[12px] text-accent">{String(i + 1).padStart(2, '0')}</span>
                 {n}

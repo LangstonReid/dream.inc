@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Check, Copy, Search } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { Avatar, Chip, EmptyState, EventMark, LineChart, Page, Stat } from '@/components/dream';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,22 +13,21 @@ import { eventPeople, getEvent, getMatches, getPerson } from '@/lib/selectors';
 import { buildReason } from '@/data/matches';
 import { signupSeries } from '@/data/signups';
 import { mulberry32 } from '@/data/rng';
-import { ACCENT_SWATCHES } from '@/data/content';
 import type { DreamEvent, Match, Person, PersonStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
 import { CopyLink, joinUrl } from './EventNew';
 import { EventAnalytics } from './org/EventAnalytics';
-import { DEFAULT_BULLETS, DEFAULT_GIVES_INTRO, DEFAULT_HEADLINE } from '@/lib/attendee/copy';
+import BrandingSettings from '@/components/organizer/BrandingSettings';
 
-type Tab = 'overview' | 'people' | 'matches' | 'analytics' | 'settings';
+type Tab = 'dashboard' | 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
 
 function StatusBadge({ s }: { s: PersonStatus }) {
   return <span className={cn('badge', s === 'network' && 'badge-success')}>{STATUS_LABEL[s]}</span>;
 }
 
-/* ---------------- Overview ---------------- */
-function Overview({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
+/* ---------------- Event dashboard ---------------- */
+function Dashboard({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
   const series = signupSeries(ev.id);
   return (
     <div className="flex flex-col gap-4">
@@ -58,32 +57,74 @@ function Overview({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] 
   );
 }
 
+function EventJoinLink({ ev }: { ev: DreamEvent }) {
+  const [copied, setCopied] = useState(false);
+  const url = joinUrl(ev.token);
+  return (
+    <div className="min-w-0 border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0" data-testid="banner-join-link">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="eyebrow">Join link</p>
+          <p className="mt-1 text-[12px] text-ink-muted">Anyone with this link can take a seat.</p>
+        </div>
+        <button
+          type="button"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-ink transition-colors hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-accent"
+          aria-label="Copy attendee join link"
+          onClick={() => {
+            navigator.clipboard?.writeText(url).catch(() => undefined);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1800);
+          }}
+          data-testid="button-copy-banner-link"
+        >
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <a href={url} className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2" title={url} data-testid="text-banner-join-url">{url}</a>
+        <Link to={`/i/${ev.token}`} className="tlink shrink-0 text-[12px]">Preview the invite</Link>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- People ---------------- */
-function People({ ev, ppl }: { ev: DreamEvent; ppl: Person[] }) {
+function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
   const [q, setQ] = useState('');
   const [st, setSt] = useState<PersonStatus | 'all'>('all');
   const list = ppl.filter((p) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.dream} ${p.give}`.toLowerCase().includes(q.toLowerCase())));
-  if (ppl.length === 0) return <EmptyState sentence={`No ${ev.attendeeLabel} yet. Send the link and they will show up here.`} action={{ label: 'Copy the join link', onClick: () => navigator.clipboard?.writeText(joinUrl(ev.token)).catch(() => undefined) }} />;
   return (
     <div>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative lg:w-[320px]">
-          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
-          <input className="field pl-10" placeholder={`Search ${ev.attendeeLabel}, Dreams, Gives`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" data-testid="input-search-people" />
-        </div>
-        <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 lg:mx-0 lg:px-0">
-          {(['all', 'network', 'onboarding', 'invited'] as const).map((s) => (
-            <Chip key={s} active={st === s} onClick={() => setSt(s)} testId={`chip-status-${s}`}>
-              {s === 'all' ? 'All' : STATUS_LABEL[s]}
-              <span className="opacity-60 tabular-nums">{s === 'all' ? ppl.length : ppl.filter((p) => p.status === s).length}</span>
-            </Chip>
-          ))}
-        </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats">
+        <Stat label="Invited" value={ppl.length} />
+        <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
+        <Stat label="Matches made" value={ms.filter((m) => m.status !== 'skipped').length} />
+        <Stat label="Intros accepted" value={ms.filter((m) => m.status === 'accepted').length} />
       </div>
-      {list.length === 0 ? (
-        <EmptyState className="mt-6" sentence="Nobody matches that search." action={{ label: 'Clear filters', onClick: () => { setQ(''); setSt('all'); } }} />
+      {ppl.length === 0 ? (
+        <EmptyState className="mt-6" sentence={`No ${ev.attendeeLabel} yet. Send the link and they will show up here.`} action={{ label: 'Copy the join link', onClick: () => navigator.clipboard?.writeText(joinUrl(ev.token)).catch(() => undefined) }} />
       ) : (
         <>
+          <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative lg:w-[320px]">
+              <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
+              <input className="field pl-10" placeholder={`Search ${ev.attendeeLabel}, Dreams, Gives`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" data-testid="input-search-people" />
+            </div>
+            <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 lg:mx-0 lg:px-0">
+              {(['all', 'network', 'onboarding', 'invited'] as const).map((s) => (
+                <Chip key={s} active={st === s} onClick={() => setSt(s)} testId={`chip-status-${s}`}>
+                  {s === 'all' ? 'All' : STATUS_LABEL[s]}
+                  <span className="opacity-60 tabular-nums">{s === 'all' ? ppl.length : ppl.filter((p) => p.status === s).length}</span>
+                </Chip>
+              ))}
+            </div>
+          </div>
+          {list.length === 0 ? (
+            <EmptyState className="mt-6" sentence="Nobody matches that search." action={{ label: 'Clear filters', onClick: () => { setQ(''); setSt('all'); } }} />
+          ) : (
+            <>
           <div className="card mt-6 hidden overflow-hidden lg:block">
             <table className="w-full table-fixed text-left text-[14px]">
               <thead className="bg-paper-2">
@@ -136,6 +177,8 @@ function People({ ev, ppl }: { ev: DreamEvent; ppl: Person[] }) {
               </li>
             ))}
           </ul>
+            </>
+          )}
         </>
       )}
     </div>
@@ -376,15 +419,8 @@ function Settings({ ev }: { ev: DreamEvent }) {
   const { update } = useStore();
   const { toast } = useToast();
   const [strict, setStrict] = useState(ev.strictness);
-  const [logoText, setLogoText] = useState(ev.logoText);
-  const [accent, setAccent] = useState(ev.accent);
-  const [label, setLabel] = useState(ev.attendeeLabel);
   const [confirm, setConfirm] = useState(false);
-  const [headline, setHeadline] = useState(ev.welcomeHeadline ?? '');
-  const [bullets, setBullets] = useState<string[]>([0, 1, 2].map((i) => ev.welcomeBullets?.[i] ?? ''));
-  const [givesIntro, setGivesIntro] = useState(ev.givesIntro ?? '');
-  const copyDirty = headline !== (ev.welcomeHeadline ?? '') || givesIntro !== (ev.givesIntro ?? '') || bullets.some((b, i) => b !== (ev.welcomeBullets?.[i] ?? ''));
-  const dirty = copyDirty || strict !== ev.strictness || logoText !== ev.logoText || accent !== ev.accent || label !== ev.attendeeLabel;
+  const strictDirty = strict !== ev.strictness;
 
   const patch = (p: Partial<DreamEvent>) => update((s) => ({ ...s, eventPatches: { ...s.eventPatches, [ev.id]: { ...s.eventPatches[ev.id], ...p } } }));
 
@@ -395,7 +431,9 @@ function Settings({ ev }: { ev: DreamEvent }) {
   ];
 
   return (
-    <div className="flex max-w-[760px] flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <BrandingSettings event={ev} />
+
       <section className="card p-6 sm:p-8">
         <h2 className="h3">Strictness</h2>
         <p className="mt-2 text-[14px] text-ink-muted">The lowest score a match needs before it reaches your queue. When someone would get fewer than 3 matches, we fill from just below and label it.</p>
@@ -412,58 +450,12 @@ function Settings({ ev }: { ev: DreamEvent }) {
         </div>
       </section>
 
-      <section className="card p-6 sm:p-8">
-        <h2 className="h3">White label</h2>
-        <div className="mt-5 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-start">
-          <EventMark event={{ logoText, accent, logoImage: ev.logoImage }} size={64} />
-          <div className="flex flex-col gap-5">
-            <div>
-              <label className="label" htmlFor="st-logo">Logo text</label>
-              <input id="st-logo" className="field" maxLength={4} value={logoText} onChange={(e) => setLogoText(e.target.value.toUpperCase())} data-testid="input-logo-text" />
-            </div>
-            <div>
-              <span className="label">Accent</span>
-              <div className="flex flex-wrap gap-2">
-                {ACCENT_SWATCHES.map((c) => (
-                  <button key={c} aria-label={`Accent ${c}`} aria-pressed={accent === c} onClick={() => setAccent(c)} className={cn('h-11 w-11 rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink', accent === c ? 'border-ink' : 'border-transparent hover:border-line-strong')} style={{ background: c }} />
-                ))}
-              </div>
-            </div>
-          </div>
+      {strictDirty && (
+        <div className="flex justify-end gap-2">
+          <button className="btn btn-outline" onClick={() => setStrict(ev.strictness)} data-testid="button-discard-strictness">Discard</button>
+          <button className="btn btn-ink" onClick={() => { patch({ strictness: strict }); toast({ title: 'Matching settings saved' }); }} data-testid="button-save-strictness">Save matching settings</button>
         </div>
-      </section>
-
-      <section className="card p-6 sm:p-8">
-        <h2 className="h3">What you call people</h2>
-        <p className="mt-2 text-[14px] text-ink-muted">Used on the invite and in onboarding. For example: guests, founders, members.</p>
-        <input className="field mt-4 max-w-[320px]" value={label} onChange={(e) => setLabel(e.target.value.toLowerCase())} aria-label="Attendee label" data-testid="input-attendee-label" />
-      </section>
-
-      <section className="card p-6 sm:p-8">
-        <h2 className="h3">Welcome and gives copy</h2>
-        <p className="mt-2 text-[14px] text-ink-muted">Shown to {ev.attendeeLabel} on the first screen and the gives step. Leave a field blank to use the default.</p>
-        <div className="mt-5 flex flex-col gap-4">
-          <div>
-            <label className="label" htmlFor="st-headline">Welcome headline</label>
-            <textarea id="st-headline" rows={2} className="field" value={headline} placeholder={DEFAULT_HEADLINE} onChange={(e) => setHeadline(e.target.value)} data-testid="input-welcome-headline" />
-          </div>
-          {bullets.map((b, i) => (
-            <div key={i}>
-              <label className="label" htmlFor={`st-bullet-${i}`}>Value bullet {i + 1}</label>
-              <input id={`st-bullet-${i}`} className="field" value={b} placeholder={DEFAULT_BULLETS[i]} onChange={(e) => setBullets((x) => x.map((y, j) => (j === i ? e.target.value : y)))} data-testid={`input-welcome-bullet-${i}`} />
-            </div>
-          ))}
-          <div>
-            <label className="label" htmlFor="st-gives">What can you offer body copy</label>
-            <textarea id="st-gives" rows={3} className="field" value={givesIntro} placeholder={DEFAULT_GIVES_INTRO} onChange={(e) => setGivesIntro(e.target.value)} data-testid="input-gives-intro" />
-          </div>
-        </div>
-      </section>
-
-      <div className="flex justify-end gap-2">
-        <button className="btn btn-outline" disabled={!dirty} onClick={() => { setStrict(ev.strictness); setLogoText(ev.logoText); setAccent(ev.accent); setLabel(ev.attendeeLabel); setHeadline(ev.welcomeHeadline ?? ''); setBullets([0, 1, 2].map((i) => ev.welcomeBullets?.[i] ?? '')); setGivesIntro(ev.givesIntro ?? ''); }}>Discard</button>
-        <button className="btn btn-ink" disabled={!dirty || !label.trim() || !logoText.trim()} onClick={() => { patch({ strictness: strict, logoText, accent, attendeeLabel: label.trim(), welcomeHeadline: headline.trim() || undefined, welcomeBullets: bullets.map((b) => b.trim()), givesIntro: givesIntro.trim() || undefined }); toast({ title: 'Settings saved' }); }} data-testid="button-save-settings">Save settings</button>
-      </div>
+      )}
 
       <section className="mt-8 border-t border-line pt-6">
         <h2 className="text-[15px] font-medium text-ink">{ev.active ? 'Deactivate this event' : 'This event is paused'}</h2>
@@ -494,7 +486,12 @@ export default function EventDetail() {
   const [params, setParams] = useSearchParams();
   const { state } = useStore();
   const ev = getEvent(state, id);
-  const tab = (params.get('tab') as Tab) || 'overview';
+  const requestedTab = params.get('tab');
+  const tab: Tab = requestedTab === 'overview'
+    ? 'dashboard'
+    : (['dashboard', 'people', 'matches', 'analytics', 'settings'] as const).includes(requestedTab as Tab)
+      ? requestedTab as Tab
+      : 'dashboard';
   const ppl = useMemo(() => (ev ? eventPeople(ev.id, state) : []), [ev, state]);
   const ms = ev ? getMatches(state).filter((m) => m.eventId === ev.id) : [];
 
@@ -507,7 +504,7 @@ export default function EventDetail() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' },
+    { id: 'dashboard', label: 'Dashboard' },
     { id: 'people', label: 'People' },
     { id: 'matches', label: 'Matches' },
     { id: 'analytics', label: 'Analytics' },
@@ -517,13 +514,16 @@ export default function EventDetail() {
   return (
     <AppShell>
       <Page>
-        <div className="flex items-start gap-4">
-          <EventMark event={ev} size={52} />
-          <div className="min-w-0">
-            <p className="eyebrow">{ev.kind} · {ev.dateLabel}</p>
-            <h1 className="h2 mt-2">{ev.name}</h1>
-            <p className="mt-1 text-[14px] text-ink-muted">Hosted by {ev.host}{ev.active ? '' : ' · Paused'}</p>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <EventMark event={ev} size={52} />
+            <div className="min-w-0">
+              <p className="eyebrow">{ev.kind} · {ev.dateLabel}</p>
+              <h1 className="h2 mt-2">{ev.name}</h1>
+              <p className="mt-1 text-[14px] text-ink-muted">Hosted by {ev.host}{ev.active ? '' : ' · Paused'}</p>
+            </div>
           </div>
+          <EventJoinLink ev={ev} />
         </div>
         <div role="tablist" className="no-scrollbar -mx-6 mt-8 flex gap-1 overflow-x-auto border-b border-line px-6 lg:mx-0 lg:px-0">
           {tabs.map((t) => (
@@ -531,7 +531,7 @@ export default function EventDetail() {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
-              onClick={() => setParams(t.id === 'overview' ? {} : { tab: t.id }, { replace: true })}
+              onClick={() => setParams(t.id === 'dashboard' ? {} : { tab: t.id }, { replace: true })}
               className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
               data-testid={`tab-event-${t.id}`}
             >
@@ -542,8 +542,8 @@ export default function EventDetail() {
           ))}
         </div>
         <div className="mt-8">
-          {tab === 'overview' && <Overview ev={ev} ppl={ppl} ms={ms} />}
-          {tab === 'people' && <People ev={ev} ppl={ppl} />}
+          {tab === 'dashboard' && <Dashboard ev={ev} ppl={ppl} ms={ms} />}
+          {tab === 'people' && <People ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'analytics' && <EventAnalytics ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}

@@ -90,7 +90,7 @@ function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
     }
   })();
 
-  return <div style={eventStyle(ev.accent)}>{body}</div>;
+  return <div style={eventStyle(ev.accent, ev.brandTheme, ev.brandAccentColor)}>{body}</div>;
 }
 
 export default function Onboard() {

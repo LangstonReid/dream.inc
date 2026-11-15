@@ -69,9 +69,10 @@ export function Avatar({ name, size = 40, className, seed }: { name: string; siz
   );
 }
 
-export function EventMark({ event, size = 40, className }: { event: Pick<DreamEvent, 'logoText' | 'logoImage' | 'accent'>; size?: number; className?: string }) {
-  if (event.logoImage) {
-    return <img src={event.logoImage} alt="" className={cn('shrink-0 rounded-full object-cover border border-line', className)} style={{ width: size, height: size }} />;
+export function EventMark({ event, size = 40, className }: { event: Pick<DreamEvent, 'logoText' | 'logoImage' | 'iconImage' | 'accent'>; size?: number; className?: string }) {
+  const mark = event.iconImage ?? event.logoImage;
+  if (mark) {
+    return <img src={mark} alt="" className={cn('shrink-0 rounded-full object-cover border border-line', className)} style={{ width: size, height: size }} />;
   }
   return (
     <span
@@ -157,10 +158,21 @@ export function Stat({ label, value, note }: { label: string; value: ReactNode; 
   );
 }
 
-export function eventStyle(accent: string): CSSProperties {
+export function eventStyle(accent: string, theme: 'light' | 'dark' = 'light', accentColor = accent): CSSProperties {
   return {
     ['--accent' as string]: accent,
-    ['--accent-soft' as string]: `color-mix(in srgb, ${accent} 11%, var(--paper))`,
+    ['--accent-soft' as string]: `color-mix(in srgb, ${accentColor} 11%, var(--paper))`,
+    ...(theme === 'dark' ? {
+      ['--paper' as string]: '#181614',
+      ['--paper-2' as string]: '#211e1b',
+      ['--paper-3' as string]: '#302b26',
+      ['--ink' as string]: '#f7f3eb',
+      ['--ink-2' as string]: '#e5dfd5',
+      ['--ink-muted' as string]: '#b8afa3',
+      ['--line' as string]: 'rgba(255,255,255,0.14)',
+      ['--line-strong' as string]: 'rgba(255,255,255,0.36)',
+      ['--card-surface' as string]: '#211e1b',
+    } : {}),
   } as CSSProperties;
 }
 

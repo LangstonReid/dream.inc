@@ -16,7 +16,6 @@ function fmtDuration(ms: number): string {
 
 export function EventAnalytics({ ev }: { ev: DreamEvent }) {
   const f = useMemo(() => summarize(ev.id), [ev.id]);
-  const max = Math.max(1, ...f.reach.map((r) => r.sessions));
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[14px] text-ink-muted">Onboarding funnel recorded in this browser for {ev.name}. Counts only, no answers. A production version would aggregate across all devices.</p>
@@ -32,41 +31,27 @@ export function EventAnalytics({ ev }: { ev: DreamEvent }) {
           <p className="mt-2 text-[14px] text-ink-muted">Open the invite link to record one.</p>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-4 lg:grid-cols-2">
           <section className="card p-6">
-            <p className="eyebrow">Sessions reaching each screen</p>
-            <ul className="mt-5 flex flex-col gap-2.5">
-              {f.reach.map((r) => (
-                <li key={r.screen} className="grid grid-cols-[120px_1fr_40px] items-center gap-3 text-[13px]">
-                  <span className="truncate text-ink-2">{SCREEN_LABEL[r.screen] ?? r.screen}</span>
-                  <span className="h-2 overflow-hidden rounded-full bg-paper-3"><span className="block h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${r.sessions / max})` }} /></span>
-                  <span className="text-right font-mono tabular-nums text-ink">{r.sessions}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <div className="flex flex-col gap-4">
-            <section className="card p-6">
               <p className="eyebrow">Mode chosen</p>
               <dl className="mt-4 grid grid-cols-2 gap-3">
                 <div><dt className="text-[13px] text-ink-muted">Own words</dt><dd className="font-mono text-[22px] text-ink">{f.modes.typed}</dd></div>
                 <div><dt className="text-[13px] text-ink-muted">Coaching</dt><dd className="font-mono text-[22px] text-ink">{f.modes.coaching}</dd></div>
               </dl>
-            </section>
-            <section className="card p-6">
-              <p className="eyebrow">Last screen before leaving</p>
-              {f.dropoff.length === 0 ? (
-                <p className="mt-3 text-[14px] text-ink-muted">Nobody has dropped off.</p>
-              ) : (
-                <ul className="mt-3 flex flex-col gap-1.5 text-[14px]">
-                  {f.dropoff.map((d) => (
-                    <li key={d.screen} className="flex justify-between"><span className="text-ink-2">{SCREEN_LABEL[d.screen] ?? d.screen}</span><span className="font-mono tabular-nums">{d.sessions}</span></li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-3 text-[12px] text-ink-muted">Includes people still in progress.</p>
-            </section>
-          </div>
+          </section>
+          <section className="card p-6">
+            <p className="eyebrow">Last screen before leaving</p>
+            {f.dropoff.length === 0 ? (
+              <p className="mt-3 text-[14px] text-ink-muted">Nobody has dropped off.</p>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-1.5 text-[14px]">
+                {f.dropoff.map((d) => (
+                  <li key={d.screen} className="flex justify-between"><span className="text-ink-2">{SCREEN_LABEL[d.screen] ?? d.screen}</span><span className="font-mono tabular-nums">{d.sessions}</span></li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-[12px] text-ink-muted">Includes people still in progress.</p>
+          </section>
         </div>
       )}
     </div>

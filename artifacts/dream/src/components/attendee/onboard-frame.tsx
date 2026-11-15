@@ -4,12 +4,11 @@ import { EventMark } from '@/components/dream';
 import { cn } from '@/lib/utils';
 import type { DreamEvent } from '@/data/types';
 
-const SECTIONS = ['Your dreams', 'Your gives', 'Finish'];
-
-export function Progress({ section }: { section: number }) {
+export function Progress({ section, event }: { section: number; event: DreamEvent }) {
+  const sections = [`Your ${(event.labelDreams || 'Dreams').toLowerCase()}`, `Your ${(event.labelGives || 'Gives').toLowerCase()}`, 'Finish'];
   return (
-    <div className="grid grid-cols-3 gap-2" aria-label={`Step ${section + 1} of 3: ${SECTIONS[section]}`} role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={section + 1}>
-      {SECTIONS.map((s, i) => (
+    <div className="grid grid-cols-3 gap-2" aria-label={`Step ${section + 1} of 3: ${sections[section]}`} role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={section + 1}>
+      {sections.map((s, i) => (
         <div key={s}>
           <div className="h-1 overflow-hidden rounded-full bg-paper-3">
             <div className="h-full origin-left rounded-full bg-accent transition-transform duration-500" style={{ transform: `scaleX(${i < section ? 1 : i === section ? 0.5 : 0})` }} />
@@ -43,7 +42,7 @@ export function OnboardFrame({
           </div>
           <span className="w-11" />
         </div>
-        {section !== null && <div className="mx-auto max-w-[640px] px-5 pb-3"><Progress section={section} /></div>}
+        {section !== null && <div className="mx-auto max-w-[640px] px-5 pb-3"><Progress section={section} event={event} /></div>}
       </header>
       {banner && (
         <div className="mx-auto mt-3 flex max-w-[640px] items-center gap-3 px-5" role="status">

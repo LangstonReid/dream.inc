@@ -35,9 +35,18 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
   const { state } = useStore();
   const { pathname } = useLocation();
   const role = state.role;
-  const items = NAV[role];
+  const routeEventId = pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
+  const currentEventId = routeEventId && getEvents(state).some((event) => event.id === routeEventId)
+    ? routeEventId
+    : getEvents(state)[0]?.id ?? 'e1';
+  const items = role === 'organizer'
+    ? NAV.organizer.map((item) => item.label === 'People' ? { ...item, to: `/org/events/${currentEventId}?tab=people` } : item)
+    : NAV[role];
   const unread = getThreads(state).filter((t) => t.unread).length;
-  const isActive = (it: NavItem) => (it.exact ? pathname === it.to : pathname === it.to || pathname.startsWith(it.to + '/'));
+  const isActive = (it: NavItem) => {
+    const path = it.to.split('?')[0];
+    return it.exact ? pathname === path : pathname === path || pathname.startsWith(path + '/');
+  };
   const who = role === 'attendee' ? state.me.name : role === 'organizer' ? organization.owner : 'Dream team';
   const sub = role === 'attendee' ? 'Attendee' : role === 'organizer' ? organization.name : 'Super admin';
 

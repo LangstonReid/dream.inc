@@ -5,9 +5,38 @@ import { threads } from '@/data/threads';
 import { MANUAL_SEED } from '@/data/content';
 import type { DreamEvent, Match, Person, Thread } from '@/data/types';
 import type { StoreState } from './store';
+import { resolveBranding } from './branding';
+
+export function getBaseEvents(s: StoreState): DreamEvent[] {
+  return [...events, ...s.createdEvents].map((event) => ({ ...event, ...s.eventPatches[event.id] }));
+}
+
+export function getBaseEvent(s: StoreState, id: string | undefined): DreamEvent | undefined {
+  return id ? getBaseEvents(s).find((event) => event.id === id) : undefined;
+}
 
 export function getEvents(s: StoreState): DreamEvent[] {
-  return [...events, ...s.createdEvents].map((e) => ({ ...e, ...s.eventPatches[e.id] }));
+  return getBaseEvents(s).map((patched) => {
+    const event = patched;
+    const custom = s.eventBrandingEnabled?.[event.id] ? s.eventBrandOverrides?.[event.id] : undefined;
+    const brand = resolveBranding(patched, s.organizationBrandDefaults, custom);
+    return {
+      ...patched,
+      name: brand.eventDisplayName,
+      host: brand.organizerDisplayName,
+      logoImage: brand.primaryLogo ?? undefined,
+      iconImage: brand.squareMark ?? undefined,
+      accent: brand.primaryColor,
+      brandAccentColor: brand.accentColor,
+      brandTheme: brand.theme,
+      labelDreams: brand.labelDreams,
+      labelGives: brand.labelGives,
+      token: brand.slug,
+      welcomeHeadline: brand.welcomeHeadline,
+      welcomeBullets: brand.valueBullets,
+      givesIntro: brand.givesIntroCopy,
+    };
+  });
 }
 
 export function getEvent(s: StoreState, id: string | undefined): DreamEvent | undefined {

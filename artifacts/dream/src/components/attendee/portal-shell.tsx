@@ -93,7 +93,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
   const count = account?.memberships.length ?? 0;
 
   return (
-    <div style={eventStyle(event.accent)} className="min-h-[100dvh] bg-paper lg:pl-[248px]">
+    <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className="min-h-[100dvh] bg-paper lg:pl-[248px]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
         <Link to="/profile" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-accent" data-testid="link-identity">
           <Avatar name={name} size={38} />
@@ -166,7 +166,7 @@ export function NoProfile() {
   const ev = getEvent(state, 'e1');
   const events = Object.values(state.attendee.accounts).length;
   return (
-    <div style={ev ? eventStyle(ev.accent) : undefined} className="flex min-h-[100dvh] items-center justify-center bg-paper-2 px-6">
+    <div style={ev ? eventStyle(ev.accent, ev.brandTheme, ev.brandAccentColor) : undefined} className="flex min-h-[100dvh] items-center justify-center bg-paper-2 px-6">
       <div className="card w-full max-w-[460px] p-8 text-center">
         <h1 className="h3">No profile on this device</h1>
         <p className="mt-3 text-[15px] text-ink-muted">

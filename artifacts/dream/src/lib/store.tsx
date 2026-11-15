@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { people } from '@/data/people';
 import { emptyAttendee, type AttendeeState } from './attendee/types';
+import type { BrandFeatureInterest, BrandingVersion, EventBrandOverrides, OrganizationBrandDefaults } from './branding';
 import type { DreamEvent, GiveCategory, ManualMatch, Match, MatchStatus, Message, PlanId, Thread } from '@/data/types';
 
 export type Role = 'attendee' | 'organizer' | 'admin';
@@ -30,6 +31,11 @@ export interface StoreState {
   extraMatches: Match[];
   createdEvents: DreamEvent[];
   eventPatches: Record<string, Partial<DreamEvent>>;
+  organizationBrandDefaults: OrganizationBrandDefaults;
+  eventBrandingEnabled: Record<string, boolean>;
+  eventBrandOverrides: Record<string, EventBrandOverrides>;
+  brandHistory: Record<string, BrandingVersion[]>;
+  brandFeatureInterests: BrandFeatureInterest[];
   runsUsed: Record<string, number>;
   plan: PlanId;
   planChangedAt: string | null;
@@ -66,6 +72,11 @@ function initialState(): StoreState {
     extraMatches: [],
     createdEvents: [],
     eventPatches: {},
+    organizationBrandDefaults: {},
+    eventBrandingEnabled: {},
+    eventBrandOverrides: {},
+    brandHistory: {},
+    brandFeatureInterests: [],
     runsUsed: {},
     plan: 'community',
     planChangedAt: null,

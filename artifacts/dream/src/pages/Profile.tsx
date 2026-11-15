@@ -192,6 +192,8 @@ export default function Profile() {
   const edit = useProfileEditor();
   if (!account || !membership || !event) return <NoProfile />;
   const p = membership.profile;
+  const dreamsLabel = event.labelDreams || 'Dreams';
+  const givesLabel = event.labelGives || 'Gives';
   const filled = p.gives.filter((g) => g.text.trim()).length;
   const addGive = () => edit((x) => ({ ...x, gives: [...x.gives, { id: uid('g'), text: '', category: 'general', source: 'user_added' }] }), false);
 
@@ -216,13 +218,13 @@ export default function Profile() {
         <div className="mt-4"><NorthStar value={p.northStar} onSave={(v) => edit((x) => ({ ...x, northStar: v }))} /></div>
 
         <section className="mt-10" aria-labelledby="h-dreams">
-          <h2 id="h-dreams" className="h3">My dreams</h2>
+          <h2 id="h-dreams" className="h3">My {dreamsLabel.toLowerCase()}</h2>
           <p className="mt-1 text-[14px] text-ink-muted">Edits re-rank your matches right away.</p>
-          <div className="mt-4"><ItemsSection title="Dreams" kind="dream" items={p.dreams} placeholder="One specific thing someone could help with" onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
+          <div className="mt-4"><ItemsSection title={dreamsLabel} kind="dream" items={p.dreams} placeholder={`One specific thing someone could help with for your ${dreamsLabel.toLowerCase()}`} onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
         </section>
 
         <section className="mt-10" aria-labelledby="h-gives">
-          <h2 id="h-gives" className="h3">My gives</h2>
+          <h2 id="h-gives" className="h3">My {givesLabel.toLowerCase()}</h2>
           {filled === 0 ? (
             <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4" data-testid="panel-gives-empty">
               <p className="text-[15px] font-medium text-ink">Add what you can offer others.</p>
@@ -233,14 +235,14 @@ export default function Profile() {
           )}
           <div className="mt-4">
             <ItemsSection
-              title="Gives"
+              title={givesLabel}
               kind="give"
               items={p.gives}
               placeholder="e.g. Can walk early founders through their first enterprise sale"
               removable
               onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.some((g) => g.text.trim()) ? 'ready' : 'pending' }))}
             />
-            <button type="button" className="btn btn-outline mt-3" onClick={addGive} data-testid="button-add-give"><Plus size={15} /> Add a give</button>
+            <button type="button" className="btn btn-outline mt-3" onClick={addGive} data-testid="button-add-give"><Plus size={15} /> Add an offer</button>
           </div>
         </section>
 
