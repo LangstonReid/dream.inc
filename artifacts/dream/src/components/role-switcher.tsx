@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronUp } from 'lucide-react';
 import { useStore, type Role } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
+const ATTENDEE_ROUTES = ['/i', '/onboard', '/home', '/matches', '/messages', '/profile', '/settings'];
+
 const ROLES: { id: Role; label: string; home: string }[] = [
-  { id: 'attendee', label: 'Attendee', home: '/home' },
+  { id: 'attendee', label: 'Attendee', home: '/i/long-table' },
   { id: 'organizer', label: 'Organizer', home: '/org' },
   { id: 'admin', label: 'Super Admin', home: '/admin' },
 ];
@@ -14,7 +16,9 @@ export function RoleSwitcher() {
   const { state, update, reset } = useStore();
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
+  const { pathname } = useLocation();
   const current = ROLES.find((r) => r.id === state.role) ?? ROLES[0];
+  if (ATTENDEE_ROUTES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   return (
     <div className="fixed bottom-[76px] left-3 z-50 lg:bottom-4 lg:left-4" data-testid="role-switcher">

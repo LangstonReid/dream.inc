@@ -3,17 +3,19 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { StoreProvider } from '@/lib/store';
+import { StoreProvider, useStore } from '@/lib/store';
+import { getEvents } from '@/lib/selectors';
+import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import { RoleSwitcher } from '@/components/role-switcher';
 import Landing from '@/pages/Landing';
 import Pricing from '@/pages/Pricing';
 import SignIn from '@/pages/SignIn';
 import Invite from '@/pages/Invite';
 import Onboard from '@/pages/Onboard';
-import Home from '@/pages/Home';
 import Matches from '@/pages/Matches';
 import Messages from '@/pages/Messages';
 import Profile from '@/pages/Profile';
+import Settings from '@/pages/Settings';
 import OrgDashboard from '@/pages/OrgDashboard';
 import EventNew from '@/pages/EventNew';
 import EventDetail from '@/pages/EventDetail';
@@ -30,6 +32,45 @@ function ScrollTop() {
   return null;
 }
 
+function AttendeeMetadata() {
+  const { pathname, search } = useLocation();
+  const { state } = useStore();
+  const events = getEvents(state);
+  const attendee = /^\/(i\/|onboard(?:\/|$)|home(?:\/|$)|matches(?:\/|$)|messages(?:\/|$)|profile(?:\/|$)|settings(?:\/|$))/.test(pathname);
+  const eventId = new URLSearchParams(search).get('e')
+    ?? activeMembership(currentAccount(state))?.eventId
+    ?? state.inviteEventId;
+  const event = pathname.startsWith('/i/')
+    ? events.find((e) => e.token === pathname.split('/')[2])
+    : events.find((e) => e.id === eventId) ?? events[0];
+  const name = event?.name ?? 'Your community';
+  const section = pathname.startsWith('/messages') ? 'Messages'
+    : pathname.startsWith('/matches') ? 'Your matches'
+    : pathname.startsWith('/profile') ? 'My profile'
+    : pathname.startsWith('/settings') ? 'Settings'
+    : 'Welcome';
+  useEffect(() => {
+    if (!attendee) {
+      document.title = 'Dream';
+      return;
+    }
+    document.title = `${section} | ${name}`;
+    const original: { node: HTMLMetaElement; content: string }[] = [];
+    for (const selector of ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]']) {
+      const node = document.querySelector<HTMLMetaElement>(selector);
+      if (!node) continue;
+      original.push({ node, content: node.content });
+      node.content = selector.includes('title')
+        ? `${section} | ${name}`
+        : `Find people at ${name} who can help with your goals, and share what you can offer.`;
+    }
+    return () => {
+      original.forEach(({ node, content }) => { node.content = content; });
+    };
+  }, [attendee, name, section]);
+  return null;
+}
+
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
@@ -41,6 +82,7 @@ function App() {
       <TooltipProvider delayDuration={150}>
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <ScrollTop />
+          <AttendeeMetadata />
           <RoutedErrorBoundary>
             <Routes>
               <Route path="/" element={<Landing />} />
@@ -48,12 +90,13 @@ function App() {
               <Route path="/signin" element={<SignIn />} />
               <Route path="/i/:token" element={<Invite />} />
               <Route path="/onboard" element={<Onboard />} />
-              <Route path="/home" element={<Home />} />
+              <Route path="/home" element={<Navigate to="/matches" replace />} />
               <Route path="/matches" element={<Matches />} />
               <Route path="/matches/:id" element={<Matches />} />
               <Route path="/messages" element={<Messages />} />
               <Route path="/messages/:id" element={<Messages />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/org" element={<OrgDashboard />} />
               <Route path="/org/events" element={<Navigate to="/org" replace />} />
               <Route path="/org/events/new" element={<EventNew />} />

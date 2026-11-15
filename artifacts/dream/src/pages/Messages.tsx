@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Send } from 'lucide-react';
-import { AppShell } from '@/components/app-shell';
+import { PortalShell, usePortal } from '@/components/attendee/portal-shell';
+import { accountThreads } from '@/lib/attendee/account';
 import { Avatar, EmptyState, Page } from '@/components/dream';
 import { useStore } from '@/lib/store';
-import { firstName, getEvent, getMatches, getMe, getPerson, getThreads, timeAgo } from '@/lib/selectors';
+import { firstName, getEvent, getEvents, getMatches, getMe, getPerson, getThreads, timeAgo } from '@/lib/selectors';
 import { openingLine } from '@/data/threads';
 import { cn } from '@/lib/utils';
 import type { Thread } from '@/data/types';
@@ -40,14 +41,15 @@ function ThreadList({ threads, activeId }: { threads: Thread[]; activeId?: strin
   );
 }
 
-function ThreadView({ thread }: { thread: Thread }) {
+function ThreadView({ thread, myShort }: { thread: Thread; myShort?: string }) {
   const { state, update } = useStore();
   const me = getMe(state);
+  const dreamShort = myShort ?? me.dreamShort;
   const p = getPerson(state, thread.personId);
   const m = getMatches(state).find((x) => x.id === thread.matchId);
   const ev = m ? getEvent(state, m.eventId) : undefined;
   const hasMine = thread.messages.some((x) => x.from === 'me');
-  const [text, setText] = useState(() => (!hasMine && p ? openingLine(firstName(p.name), p.giveShort, me.dreamShort) : ''));
+  const [text, setText] = useState(() => (!hasMine && p ? openingLine(firstName(p.name), p.giveShort, dreamShort) : ''));
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -138,11 +140,16 @@ function ThreadView({ thread }: { thread: Thread }) {
 export default function Messages() {
   const { id } = useParams();
   const { state } = useStore();
-  const threads = getThreads(state);
+  const { account, membership, event } = usePortal();
+  const sample = !account;
+  const threads = account ? accountThreads(state, account) : getThreads(state);
   const active = threads.find((t) => t.id === id);
+  const shellEvent = event ?? getEvent(state, 'e1') ?? getEvents(state)[0];
+  const first = membership?.profile.dreams[0]?.text.trim().replace(/[.!?]+$/, '');
+  const myShort = first ? first.charAt(0).toLowerCase() + first.slice(1) : undefined;
 
   return (
-    <AppShell bare hideMobileTabs={!!id}>
+    <PortalShell event={shellEvent} bare hideMobileTabs={!!id}>
       <Page className="lg:grid lg:h-[100dvh] lg:grid-cols-[45%_55%]">
         <section className={cn('border-line lg:flex lg:min-h-0 lg:flex-col lg:border-r', id ? 'hidden lg:flex' : 'pb-24 lg:pb-0')}>
           <div className="px-6 pb-4 pt-8 lg:pt-12">
@@ -150,6 +157,7 @@ export default function Messages() {
             <h1 className="h2 mt-3">
               Your <em>introductions.</em>
             </h1>
+            {sample && <p className="mt-3 rounded-xl bg-paper-2 px-3 py-2 text-[13px] text-ink-muted" data-testid="text-sample-threads">Sample conversations for this preview. Create a profile from your event link to start your own.</p>}
           </div>
           <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <ThreadList threads={threads} activeId={id} />
@@ -157,7 +165,7 @@ export default function Messages() {
         </section>
         <section className={cn('min-h-0', id ? 'flex h-[calc(100dvh-56px)] flex-col lg:h-[100dvh]' : 'hidden lg:flex lg:flex-col')}>
           {active ? (
-            <ThreadView key={active.id} thread={active} />
+            <ThreadView key={active.id} thread={active} myShort={myShort} />
           ) : id ? (
             <div className="p-6"><EmptyState sentence="This conversation could not be found." action={{ label: 'Back to messages', to: '/messages' }} /></div>
           ) : (
@@ -167,6 +175,6 @@ export default function Messages() {
           )}
         </section>
       </Page>
-    </AppShell>
+    </PortalShell>
   );
 }

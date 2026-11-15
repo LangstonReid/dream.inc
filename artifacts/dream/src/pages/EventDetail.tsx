@@ -17,8 +17,10 @@ import { ACCENT_SWATCHES } from '@/data/content';
 import type { DreamEvent, Match, Person, PersonStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
 import { CopyLink, joinUrl } from './EventNew';
+import { EventAnalytics } from './org/EventAnalytics';
+import { DEFAULT_BULLETS, DEFAULT_GIVES_INTRO, DEFAULT_HEADLINE } from '@/lib/attendee/copy';
 
-type Tab = 'overview' | 'people' | 'matches' | 'settings';
+type Tab = 'overview' | 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
 
 function StatusBadge({ s }: { s: PersonStatus }) {
@@ -378,7 +380,11 @@ function Settings({ ev }: { ev: DreamEvent }) {
   const [accent, setAccent] = useState(ev.accent);
   const [label, setLabel] = useState(ev.attendeeLabel);
   const [confirm, setConfirm] = useState(false);
-  const dirty = strict !== ev.strictness || logoText !== ev.logoText || accent !== ev.accent || label !== ev.attendeeLabel;
+  const [headline, setHeadline] = useState(ev.welcomeHeadline ?? '');
+  const [bullets, setBullets] = useState<string[]>([0, 1, 2].map((i) => ev.welcomeBullets?.[i] ?? ''));
+  const [givesIntro, setGivesIntro] = useState(ev.givesIntro ?? '');
+  const copyDirty = headline !== (ev.welcomeHeadline ?? '') || givesIntro !== (ev.givesIntro ?? '') || bullets.some((b, i) => b !== (ev.welcomeBullets?.[i] ?? ''));
+  const dirty = copyDirty || strict !== ev.strictness || logoText !== ev.logoText || accent !== ev.accent || label !== ev.attendeeLabel;
 
   const patch = (p: Partial<DreamEvent>) => update((s) => ({ ...s, eventPatches: { ...s.eventPatches, [ev.id]: { ...s.eventPatches[ev.id], ...p } } }));
 
@@ -433,9 +439,30 @@ function Settings({ ev }: { ev: DreamEvent }) {
         <input className="field mt-4 max-w-[320px]" value={label} onChange={(e) => setLabel(e.target.value.toLowerCase())} aria-label="Attendee label" data-testid="input-attendee-label" />
       </section>
 
+      <section className="card p-6 sm:p-8">
+        <h2 className="h3">Welcome and gives copy</h2>
+        <p className="mt-2 text-[14px] text-ink-muted">Shown to {ev.attendeeLabel} on the first screen and the gives step. Leave a field blank to use the default.</p>
+        <div className="mt-5 flex flex-col gap-4">
+          <div>
+            <label className="label" htmlFor="st-headline">Welcome headline</label>
+            <textarea id="st-headline" rows={2} className="field" value={headline} placeholder={DEFAULT_HEADLINE} onChange={(e) => setHeadline(e.target.value)} data-testid="input-welcome-headline" />
+          </div>
+          {bullets.map((b, i) => (
+            <div key={i}>
+              <label className="label" htmlFor={`st-bullet-${i}`}>Value bullet {i + 1}</label>
+              <input id={`st-bullet-${i}`} className="field" value={b} placeholder={DEFAULT_BULLETS[i]} onChange={(e) => setBullets((x) => x.map((y, j) => (j === i ? e.target.value : y)))} data-testid={`input-welcome-bullet-${i}`} />
+            </div>
+          ))}
+          <div>
+            <label className="label" htmlFor="st-gives">What can you offer body copy</label>
+            <textarea id="st-gives" rows={3} className="field" value={givesIntro} placeholder={DEFAULT_GIVES_INTRO} onChange={(e) => setGivesIntro(e.target.value)} data-testid="input-gives-intro" />
+          </div>
+        </div>
+      </section>
+
       <div className="flex justify-end gap-2">
-        <button className="btn btn-outline" disabled={!dirty} onClick={() => { setStrict(ev.strictness); setLogoText(ev.logoText); setAccent(ev.accent); setLabel(ev.attendeeLabel); }}>Discard</button>
-        <button className="btn btn-ink" disabled={!dirty || !label.trim() || !logoText.trim()} onClick={() => { patch({ strictness: strict, logoText, accent, attendeeLabel: label.trim() }); toast({ title: 'Settings saved' }); }} data-testid="button-save-settings">Save settings</button>
+        <button className="btn btn-outline" disabled={!dirty} onClick={() => { setStrict(ev.strictness); setLogoText(ev.logoText); setAccent(ev.accent); setLabel(ev.attendeeLabel); setHeadline(ev.welcomeHeadline ?? ''); setBullets([0, 1, 2].map((i) => ev.welcomeBullets?.[i] ?? '')); setGivesIntro(ev.givesIntro ?? ''); }}>Discard</button>
+        <button className="btn btn-ink" disabled={!dirty || !label.trim() || !logoText.trim()} onClick={() => { patch({ strictness: strict, logoText, accent, attendeeLabel: label.trim(), welcomeHeadline: headline.trim() || undefined, welcomeBullets: bullets.map((b) => b.trim()), givesIntro: givesIntro.trim() || undefined }); toast({ title: 'Settings saved' }); }} data-testid="button-save-settings">Save settings</button>
       </div>
 
       <section className="mt-8 border-t border-line pt-6">
@@ -483,6 +510,7 @@ export default function EventDetail() {
     { id: 'overview', label: 'Overview' },
     { id: 'people', label: 'People' },
     { id: 'matches', label: 'Matches' },
+    { id: 'analytics', label: 'Analytics' },
     { id: 'settings', label: 'Settings' },
   ];
 
@@ -517,6 +545,7 @@ export default function EventDetail() {
           {tab === 'overview' && <Overview ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'people' && <People ev={ev} ppl={ppl} />}
           {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
+          {tab === 'analytics' && <EventAnalytics ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}
         </div>
       </Page>

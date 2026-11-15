@@ -40,6 +40,10 @@ export interface DreamEvent {
   active: boolean;
   dreamExamples: { trying: string; help: string }[];
   createdAt: string;
+  /** Organizer overrides for the attendee welcome and gives copy. */
+  welcomeHeadline?: string;
+  welcomeBullets?: string[];
+  givesIntro?: string;
 }
 
 export type MatchStatus = 'pending' | 'accepted' | 'skipped' | 'archived';

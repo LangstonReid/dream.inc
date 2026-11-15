@@ -1,208 +1,172 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { AppShell } from '@/components/app-shell';
-import { Avatar, Cascade, Chip, Dots, EmptyState, EventMark, Page } from '@/components/dream';
-import { MatchCard, MatchPair } from '@/components/match-card';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { Avatar, Page } from '@/components/dream';
+import { EventSwitcher, NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/lib/store';
-import { firstName, getEvent, getMatches, getMe, getPerson, isNew, myMatches, otherId, threadForMatch } from '@/lib/selectors';
-import { openingLine } from '@/data/threads';
+import { patchAccount, patchMembership } from '@/lib/attendee/account';
+import { computeMatches, displayName, summaryLine, type LocalMatch } from '@/lib/attendee/matching';
+import { timeAgo } from '@/lib/selectors';
 import { cn } from '@/lib/utils';
+import type { LocalAccount, Membership } from '@/lib/attendee/types';
 
-type Filter = 'all' | 'saved' | 'new';
-const PAGE = 6;
-
-function Feed({ activeId }: { activeId?: string }) {
-  const { state } = useStore();
-  const [filter, setFilter] = useState<Filter>('all');
-  const [shown, setShown] = useState(PAGE);
-  const [loading, setLoading] = useState(false);
-  const sentinel = useRef<HTMLDivElement>(null);
-
-  const all = myMatches(state);
-  const list = filter === 'saved' ? all.filter((m) => state.saved.includes(m.id)) : filter === 'new' ? all.filter(isNew) : all;
-  const visible = list.slice(0, shown);
-  const more = shown < list.length;
-
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !more) return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting && !loading) {
-        setLoading(true);
-        window.setTimeout(() => {
-          setShown((n) => n + PAGE);
-          setLoading(false);
-        }, 650);
-      }
-    }, { rootMargin: '200px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [more, loading]);
-
-  const counts: Record<Filter, number> = { all: all.length, saved: all.filter((m) => state.saved.includes(m.id)).length, new: all.filter(isNew).length };
-
+function DirectionTag({ m }: { m: LocalMatch }) {
   return (
-    <div>
-      <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
-        {(['all', 'saved', 'new'] as Filter[]).map((f) => (
-          <Chip key={f} active={filter === f} onClick={() => { setFilter(f); setShown(PAGE); }} testId={`chip-filter-${f}`}>
-            {f === 'all' ? 'All' : f === 'saved' ? 'Saved' : 'New'}
-            <span className="opacity-60 tabular-nums">{counts[f]}</span>
-          </Chip>
-        ))}
-      </div>
-      <div className="mt-6 flex flex-col gap-4">
-        {visible.length === 0 ? (
-          filter === 'saved' ? (
-            <EmptyState sentence="Nothing saved yet. Tap the bookmark on anyone worth a second look." action={{ label: 'See all matches', onClick: () => setFilter('all') }} />
-          ) : filter === 'new' ? (
-            <EmptyState sentence="No new matches since your last visit." action={{ label: 'See all matches', onClick: () => setFilter('all') }} />
-          ) : (
-            <EmptyState sentence="Your first matches arrive after the host's next round." action={{ label: 'Edit my Dream', to: '/profile' }} />
-          )
-        ) : (
-          visible.map((m, i) => (
-            <Cascade key={m.id} index={i % PAGE}>
-              <MatchCard match={m} active={m.id === activeId} />
-            </Cascade>
-          ))
-        )}
-        <div ref={sentinel} className="flex h-12 items-center justify-center">
-          {more && loading && <Dots label="Loading more matches" />}
-          {!more && visible.length > PAGE && <p className="caption">That is everyone for now.</p>}
-        </div>
-      </div>
-    </div>
+    <span className={cn('badge', m.direction === 'help-you' ? 'badge-soft' : '')}>
+      {m.direction === 'help-you' ? 'Someone can help you' : 'You can help someone'}
+    </span>
   );
 }
 
-function Detail({ id }: { id: string }) {
-  const { state, update } = useStore();
+function StrengthTag({ m }: { m: LocalMatch }) {
+  return <span className={cn('badge', m.strength === 'Strong' && 'badge-success')}>{m.strength}</span>;
+}
+
+function MatchRow({ m, active, accepted }: { m: LocalMatch; active: boolean; accepted: boolean }) {
+  return (
+    <li>
+      <Link to={`/matches/${m.person.id}`} className={cn('card-flat flex items-start gap-3 p-4 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent', active && 'border-accent')} data-testid={`card-match-${m.person.id}`}>
+        <Avatar name={m.person.name} size={44} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="person-name truncate text-[19px]">{displayName(m.person.name)}</p>
+            <span className="shrink-0 font-mono text-[11px] text-ink-muted">{timeAgo(m.createdAt)}</span>
+          </div>
+          <p className="mt-0.5 line-clamp-2 text-[14px] text-ink-2">{summaryLine(m)}</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <DirectionTag m={m} />
+            <StrengthTag m={m} />
+            {accepted && <span className="badge">Accepted</span>}
+          </div>
+        </div>
+        <ChevronRight size={18} className="mt-3 shrink-0 text-ink-muted" />
+      </Link>
+    </li>
+  );
+}
+
+function Detail({ m, account, membership }: { m: LocalMatch; account: LocalAccount; membership: Membership }) {
+  const { update } = useStore();
   const nav = useNavigate();
   const { toast } = useToast();
-  const m = getMatches(state).find((x) => x.id === id);
-  const me = getMe(state);
-  const them = m ? getPerson(state, otherId(m)) : undefined;
-  const [text, setText] = useState(() => (them ? openingLine(firstName(them.name), them.giveShort, me.dreamShort) : ''));
+  const first = m.person.name.split(' ')[0];
+  const threadId = membership.accepted[m.person.id];
 
-  if (!m || !them) return <EmptyState sentence="This match is no longer here." action={{ label: 'Back to matches', to: '/matches' }} />;
-  const ev = getEvent(state, m.eventId);
-  const thread = threadForMatch(state, m.id);
-
-  const send = () => {
-    const body = text.trim();
-    if (!body) return;
-    const tid = thread?.id ?? `tx-${m.id}`;
-    const msg = { id: `s-${Date.now()}`, from: 'me' as const, text: body, at: new Date().toISOString() };
-    update((s) => ({
-      ...s,
-      extraThreads: thread || s.extraThreads.some((t) => t.id === tid) ? s.extraThreads : [...s.extraThreads, { id: tid, matchId: m.id, personId: them.id, unread: false, messages: [] }],
-      sent: { ...s.sent, [tid]: [...(s.sent[tid] ?? []), msg] },
-    }));
-    toast({ title: `Sent to ${firstName(them.name)}`, description: 'They get it by text and email.' });
+  const accept = () => {
+    const tid = threadId ?? `tx-${account.id}-${m.person.id}`;
+    if (!threadId) {
+      update((s) => {
+        let next = s;
+        if (!s.extraThreads.some((t) => t.id === tid)) {
+          next = {
+            ...next,
+            extraThreads: [...next.extraThreads, { id: tid, matchId: m.id, personId: m.person.id, unread: false, messages: [] }],
+            extraMatches: next.extraMatches.some((x) => x.id === m.id)
+              ? next.extraMatches
+              : [...next.extraMatches, { id: m.id, eventId: membership.eventId, aId: `acct:${account.id}`, bId: m.person.id, score: Math.round(m.score * 10), reason: summaryLine(m), status: 'accepted', createdAt: new Date().toISOString(), filled: false }],
+          };
+        }
+        next = patchAccount(next, account.id, (a) => ({ ...a, threadIds: a.threadIds.includes(tid) ? a.threadIds : [...a.threadIds, tid] }));
+        return patchMembership(next, account.id, membership.eventId, (mm) => ({ ...mm, accepted: { ...mm.accepted, [m.person.id]: tid } }));
+      });
+    }
     nav(`/messages/${tid}`);
   };
 
+  const notNow = () => {
+    update((s) => patchMembership(s, account.id, membership.eventId, (mm) => ({ ...mm, dismissed: [...mm.dismissed, m.person.id], dismissedTopics: [...mm.dismissedTopics, m.topic] })));
+    toast({ title: `Hidden ${first}`, description: 'Similar matches will rank lower. Preview: saved on this device only.' });
+    nav('/matches');
+  };
+
   return (
-    <div className="card card-lg p-6 sm:p-8" data-testid="panel-match-detail">
-      <div className="flex items-center justify-between gap-3">
-        <MatchPair a={me.name} b={them.name} size={44} />
-        <span className="badge">Score {m.score}</span>
-      </div>
-      <h1 className="mt-6 font-display text-[32px] leading-[1.1] tracking-[-0.025em] text-ink" data-testid="text-match-name">{them.name}</h1>
-      <p className="mt-2 text-[15px] text-ink-muted">{them.bio}</p>
-
-      <div className="mt-6 rounded-2xl bg-paper-2 p-4">
-        <p className="eyebrow">Why you were matched</p>
-        <p className="mt-1.5 text-[15px] text-ink-2">
-          <span className="font-medium text-ink">For:</span> {m.reason}.
-        </p>
-      </div>
-
-      <dl className="mt-6 flex flex-col gap-6">
-        <div>
-          <dt className="eyebrow">Their give</dt>
-          <dd className="mt-1.5 text-[16px] leading-[1.6] text-ink-2">{them.give}</dd>
+    <article className="card p-5 sm:p-7" data-testid="detail-match">
+      <Link to="/matches" className="btn btn-ghost btn-sm -ml-3 mb-3 lg:hidden"><ArrowLeft size={16} /> All matches</Link>
+      <div className="flex items-center gap-4">
+        <Avatar name={m.person.name} size={56} />
+        <div className="min-w-0">
+          <h2 className="person-name text-[26px]">{displayName(m.person.name)}</h2>
+          <p className="text-[14px] text-ink-muted">{m.person.giveShort.charAt(0).toUpperCase() + m.person.giveShort.slice(1)}</p>
         </div>
-        <div>
-          <dt className="eyebrow">Their dream</dt>
-          <dd className="mt-1.5 text-[16px] leading-[1.6] text-ink-2">{them.dream}</dd>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-1.5"><DirectionTag m={m} /><StrengthTag m={m} /></div>
+      <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl bg-accent-soft p-4">
+          <dt className="eyebrow">{m.direction === 'help-you' ? 'Your dream' : 'Your give'}</dt>
+          <dd className="mt-1.5 text-[15px] leading-[1.5] text-ink">{m.mine}</dd>
         </div>
-        <div>
-          <dt className="eyebrow">Shared event</dt>
-          <dd className="mt-2 flex items-center gap-3">
-            {ev && <EventMark event={ev} size={28} />}
-            <span className="text-[15px] text-ink">{ev?.name}</span>
-          </dd>
+        <div className="rounded-2xl bg-paper-2 p-4">
+          <dt className="eyebrow">{m.direction === 'help-you' ? `${first}'s give` : `${first}'s dream`}</dt>
+          <dd className="mt-1.5 text-[15px] leading-[1.5] text-ink-2">{m.theirs}</dd>
         </div>
       </dl>
-
-      <div className="mt-8 border-t border-line pt-6">
-        {thread && thread.messages.length > 0 ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-[15px] text-ink-2">You already have a conversation going with {firstName(them.name)}.</p>
-            <Link to={`/messages/${thread.id}`} className="btn btn-ink" data-testid="button-open-thread">Open conversation</Link>
-          </div>
-        ) : (
-          <>
-            <label htmlFor="intro" className="label">Your first message</label>
-            <textarea id="intro" rows={4} className="field" value={text} onChange={(e) => setText(e.target.value)} data-testid="input-intro" />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="caption">Written from why you matched. Change anything.</p>
-              <button className="btn btn-ink" onClick={send} disabled={!text.trim()} data-testid="button-send-intro">Send</button>
-            </div>
-          </>
-        )}
+      <section className="mt-6">
+        <h3 className="eyebrow">Why this is a match</h3>
+        <p className="mt-2 text-[15px] leading-[1.6] text-ink-2" data-testid="text-explanation">{m.explanation}</p>
+        <p className="mt-2 text-[12px] text-ink-muted">Preview explanation, written from overlapping words in both profiles on this device.</p>
+      </section>
+      <section className="mt-6 border-t border-line pt-5">
+        <h3 className="eyebrow">About {first}</h3>
+        <p className="mt-2 text-[15px] text-ink-2">{m.person.bio}</p>
+        <p className="mt-2 text-[13px] text-ink-muted">No links shared.</p>
+      </section>
+      <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] mt-6 flex flex-col gap-2 bg-surface pt-2 sm:flex-row lg:static">
+        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{threadId ? 'Open conversation' : 'Accept'}</button>
+        {!threadId && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
       </div>
-    </div>
+    </article>
   );
 }
 
 export default function Matches() {
   const { id } = useParams();
-  const { state } = useStore();
-  const count = myMatches(state).length;
+  const { account, membership, event } = usePortal();
+  const list = useMemo(() => (account && membership ? computeMatches(account.id, membership) : []), [account, membership]);
+  if (!account || !membership || !event) return <NoProfile />;
+  const active = id ? list.find((m) => m.person.id === id) : undefined;
 
   return (
-    <AppShell>
+    <PortalShell event={event}>
       <Page>
-        {id ? (
-          <Link to="/matches" className="btn btn-ghost -ml-4 mb-4 lg:hidden" data-testid="button-back-matches">
-            <ArrowLeft size={16} /> All matches
-          </Link>
-        ) : null}
-        <div className={cn(id && 'hidden lg:block')}>
-          <p className="eyebrow">Matches</p>
-          <h1 className="h2 mt-3">
-            People in this room who can <em>help with that.</em>
-          </h1>
-          <p className="mt-3 text-[15px] text-ink-muted">{count} people across your events, newest first.</p>
-        </div>
-        <div className={cn('mt-8', id && 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-6')}>
-          <div className={cn(id && 'hidden lg:block')}>
-            <Feed activeId={id} />
+        <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between', id && 'hidden lg:flex')}>
+          <div>
+            <p className="eyebrow">Matches</p>
+            <h1 className="h2 mt-2" data-testid="text-event-title">{event.name}</h1>
           </div>
-          {id && (
-            <div className="lg:sticky lg:top-8 lg:self-start">
-              <Detail key={id} id={id} />
-            </div>
-          )}
+          <EventSwitcher account={account} className="sm:w-[260px] lg:hidden" />
+        </div>
+        <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <section className={cn(id && 'hidden lg:block')} aria-label="Your matches">
+            {list.length === 0 ? (
+              <div className="card-flat px-6 py-12 text-center" data-testid="empty-matches">
+                <p className="display text-[24px] leading-[1.25]">No matches yet. We&rsquo;ll notify you as soon as something lines up.</p>
+                <p className="mx-auto mt-3 max-w-[40ch] text-[14px] text-ink-muted">Matches can take a little time as more people finish onboarding. Adding specific words to your dreams and gives helps too.</p>
+                <Link to="/profile" className="btn btn-outline mt-6">Review my profile</Link>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {list.map((m) => <MatchRow key={m.id} m={m} active={m.person.id === id} accepted={!!membership.accepted[m.person.id]} />)}
+              </ul>
+            )}
+            {list.length > 0 && <p className="mt-4 text-[12px] text-ink-muted">Preview matching: ranked in your browser against sample attendees, only where your words and theirs overlap. Nobody is notified.</p>}
+          </section>
+          <section className={cn(!id && 'hidden lg:block')}>
+            {active ? (
+              <Detail key={active.id} m={active} account={account} membership={membership} />
+            ) : id ? (
+              <div className="card-flat p-8 text-center">
+                <p className="display text-[22px]">This match is no longer on your list.</p>
+                <Link to="/matches" className="btn btn-outline mt-5">Back to matches</Link>
+              </div>
+            ) : (
+              <div className="flex h-full min-h-[280px] items-center justify-center rounded-[20px] bg-paper-2 p-10">
+                <p className="display max-w-[22ch] text-center text-[22px] leading-[1.3] text-ink-muted">Pick a match to see why you two should talk.</p>
+              </div>
+            )}
+          </section>
         </div>
       </Page>
-    </AppShell>
-  );
-}
-
-export function MiniPerson({ name, sub }: { name: string; sub: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <Avatar name={name} size={36} />
-      <div className="min-w-0">
-        <p className="person-name truncate text-[18px]">{name}</p>
-        <p className="truncate text-[13px] text-ink-muted">{sub}</p>
-      </div>
-    </div>
+    </PortalShell>
   );
 }

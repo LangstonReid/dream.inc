@@ -1,0 +1,1 @@
+- [Attendee experience](attendee-experience.md) — Organizer-only attendee branding, account collection last, and the latest frontend-only scope override.

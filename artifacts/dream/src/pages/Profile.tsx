@@ -1,140 +1,251 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AppShell } from '@/components/app-shell';
-import { Avatar, Chip, Page } from '@/components/dream';
-import { Switch } from '@/components/ui/switch';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff, FileText, Globe, Instagram, Linkedin, Lock, Star, Upload, X, Youtube } from 'lucide-react';
+import { Page } from '@/components/dream';
+import { ItemCard } from '@/components/attendee/item-card';
+import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/lib/store';
-import { getMatches, getPerson, otherId } from '@/lib/selectors';
-import { GIVE_CATEGORIES } from '@/data/types';
+import { patchMembership } from '@/lib/attendee/account';
+import { deleteFile, getFile, putFile } from '@/lib/attendee/files';
+import { topicOf, uid } from '@/lib/attendee/text';
+import { fileError, fmtBytes, isLinkedIn, linkError, normalizeUrl } from '@/lib/attendee/validate';
+import type { AttendeeProfile, Item, LinkKey } from '@/lib/attendee/types';
+import { cn } from '@/lib/utils';
+
+function useProfileEditor() {
+  const { update } = useStore();
+  const { account, membership } = usePortal();
+  const { toast } = useToast();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const edit = (fn: (p: AttendeeProfile) => AttendeeProfile, rematch = true) => {
+    if (!account || !membership) return;
+    update((s) => patchMembership(s, account.id, membership.eventId, (m) => ({ ...m, profile: { ...fn(m.profile), updatedAt: rematch ? new Date().toISOString() : m.profile.updatedAt } })));
+    if (rematch) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => toast({ title: 'Matches refreshed', description: 'Preview: recalculated on this device. Nothing was sent.' }), 900);
+    }
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  return edit;
+}
+
+function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className={cn('flex min-h-[44px] items-center gap-2 rounded-full px-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50', on ? 'bg-accent-soft text-ink' : 'text-ink-muted hover:bg-paper-3')}
+      data-testid={`toggle-${label.toLowerCase().replace(/\s+/g, '-')}`}
+    >
+      {on ? <Eye size={15} /> : <EyeOff size={15} />}
+      {on ? 'Visible to matches' : 'Hidden'}
+    </button>
+  );
+}
+
+function NorthStar({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return (
+    <section className="rounded-[20px] bg-accent p-5 text-accent-foreground sm:p-6">
+      <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
+      <label htmlFor="p-ns" className="sr-only">North Star</label>
+      <textarea id="p-ns" rows={2} className="mt-2 w-full resize-none rounded-xl border border-white/25 bg-white/10 px-3 py-2 font-display text-[22px] leading-[1.3] focus:outline-none focus:ring-2 focus:ring-white/70" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && v.trim() !== value && onSave(v.trim())} data-testid="input-profile-north-star" />
+      {!v.trim() && <p className="text-[12px]">Your North Star cannot be empty.</p>}
+    </section>
+  );
+}
+
+function ItemsSection({ title, items, onChange, placeholder, kind }: { title: string; items: Item[]; onChange: (items: Item[]) => void; placeholder: string; kind: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {items.map((it, i) => (
+        <ItemCard
+          key={it.id}
+          label={kind}
+          index={i}
+          text={it.text}
+          placeholder={placeholder}
+          onSave={(t) => onChange(items.map((x) => (x.id === it.id ? { ...x, text: t.trim() ? t : x.text, category: topicOf(t), source: x.source === 'user_added' ? 'user_added' : 'user_edited' } : x)))}
+          testId={`card-${kind}-${i}`}
+        />
+      ))}
+      <span className="sr-only">{title}</span>
+    </div>
+  );
+}
+
+const LINK_META: { key: Exclude<LinkKey, 'linkedin'>; label: string; Icon: typeof Globe; placeholder: string }[] = [
+  { key: 'instagram', label: 'Instagram', Icon: Instagram, placeholder: 'instagram.com/yourhandle' },
+  { key: 'website', label: 'Website', Icon: Globe, placeholder: 'yoursite.com' },
+  { key: 'youtube', label: 'YouTube', Icon: Youtube, placeholder: 'youtube.com/@yourchannel' },
+];
+
+function LinkRow({ label, Icon, value, placeholder, validate, visible, onSave, onVisible }: { label: string; Icon: typeof Globe; value: string; placeholder: string; validate: (v: string) => string | null; visible: boolean; onSave: (v: string) => void; onVisible: (v: boolean) => void }) {
+  const [v, setV] = useState(value);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => setV(value), [value]);
+  const id = `link-${label.toLowerCase()}`;
+  return (
+    <li className="py-4">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="flex items-center gap-2 text-[14px] font-medium text-ink"><Icon size={16} className="text-ink-muted" /> {label}</label>
+        <Toggle on={visible && !!value} disabled={!value} onChange={onVisible} label={`${label} visibility`} />
+      </div>
+      <div className="mt-2 flex gap-2">
+        <input
+          id={id}
+          className="field"
+          inputMode="url"
+          value={v}
+          placeholder={placeholder}
+          onChange={(e) => setV(e.target.value)}
+          onBlur={() => {
+            const e = validate(v);
+            setErr(e);
+            if (!e && v.trim() !== value) onSave(v.trim() ? normalizeUrl(v) : '');
+          }}
+          aria-invalid={!!err}
+          data-testid={`input-profile-${label.toLowerCase()}`}
+        />
+        {value && <button type="button" className="icon-btn" aria-label={`Remove ${label}`} onClick={() => { setV(''); setErr(null); onSave(''); }}><X size={16} /></button>}
+      </div>
+      {err && <p className="mt-1.5 text-[13px] text-[#9a2a20]" role="alert">{err}</p>}
+    </li>
+  );
+}
+
+function Resume({ profile, onChange }: { profile: AttendeeProfile; onChange: (r: AttendeeProfile['resume']) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const r = profile.resume;
+  useEffect(() => {
+    let alive = true;
+    if (r) getFile(r.fileId).then((b) => alive && setMissing(!b));
+    return () => { alive = false; };
+  }, [r]);
+  const open = async () => {
+    if (!r) return;
+    const b = await getFile(r.fileId);
+    if (!b) return setMissing(true);
+    const url = URL.createObjectURL(b);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60e3);
+  };
+  const pick = async (f?: File) => {
+    if (!f) return;
+    const e = fileError(f);
+    setErr(e);
+    if (e) return;
+    const fileId = uid('file');
+    if (!(await putFile(fileId, f))) return setErr('This browser could not keep the file.');
+    if (r) await deleteFile(r.fileId);
+    setMissing(false);
+    onChange({ fileId, name: f.name, size: f.size, type: f.type });
+  };
+  return (
+    <li className="py-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-[14px] font-medium text-ink"><FileText size={16} className="text-ink-muted" /> Resume</span>
+        <span className="flex items-center gap-1.5 px-3 text-[13px] text-ink-muted"><Lock size={14} /> Never visible to matches</span>
+      </div>
+      {r ? (
+        <div className="mt-2 flex items-center gap-2 rounded-xl bg-paper-2 px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] text-ink">{r.name}</p>
+            <p className="text-[12px] text-ink-muted">{missing ? 'No longer stored in this browser' : `${fmtBytes(r.size)} · on this device only`}</p>
+          </div>
+          {!missing && <button className="btn btn-ghost btn-sm" onClick={open}>Open</button>}
+          <button className="icon-btn" aria-label="Remove resume" onClick={async () => { await deleteFile(r.fileId); onChange(null); }} data-testid="button-profile-remove-resume"><X size={16} /></button>
+        </div>
+      ) : (
+        <button className="btn btn-outline mt-2" onClick={() => input.current?.click()} data-testid="button-profile-upload"><Upload size={15} /> Choose a file</button>
+      )}
+      <input ref={input} type="file" className="sr-only" tabIndex={-1} accept=".pdf,.doc,.docx" onChange={(e) => void pick(e.target.files?.[0])} />
+      {err && <p className="mt-1.5 text-[13px] text-[#9a2a20]" role="alert">{err}</p>}
+    </li>
+  );
+}
 
 export default function Profile() {
-  const { state, update, reset } = useStore();
-  const { toast } = useToast();
-  const nav = useNavigate();
-  const [f, setF] = useState(state.me);
-  const [confirm, setConfirm] = useState(false);
-  const dirty = JSON.stringify(f) !== JSON.stringify(state.me);
-  const passed = getMatches(state).filter((m) => state.passed.includes(m.id));
-
-  const save = () => {
-    update((s) => ({ ...s, me: { ...f, name: f.name.trim(), bio: f.bio.trim() } }));
-    toast({ title: 'Profile saved', description: 'Your next matches will use the new version.' });
-  };
-
-  const notifyRows: { k: keyof typeof f.notify; label: string; sub: string }[] = [
-    { k: 'text', label: 'Introductions by text', sub: 'A text when someone new is matched with you.' },
-    { k: 'email', label: 'Messages by email', sub: 'A copy of every message you receive.' },
-    { k: 'digest', label: 'Weekly digest', sub: 'One email on Mondays with what changed in your rooms.' },
-  ];
+  const { account, membership, event } = usePortal();
+  const edit = useProfileEditor();
+  if (!account || !membership || !event) return <NoProfile />;
+  const p = membership.profile;
+  const filled = p.gives.filter((g) => g.text.trim()).length;
 
   return (
-    <AppShell>
+    <PortalShell event={event}>
       <Page className="mx-auto max-w-[720px]">
-        <div className="flex items-center gap-4">
-          <Avatar name={f.name || 'You'} size={64} />
-          <div>
-            <p className="eyebrow">Profile</p>
-            <h1 className="mt-1 font-display text-[32px] leading-[1.1] tracking-[-0.025em] text-ink">{f.name || 'Your name'}</h1>
+        <p className="eyebrow">My profile</p>
+        <h1 className="h2 mt-2">{account.firstName} {account.lastName}</h1>
+        <p className="mt-2 flex items-center gap-2 text-[14px] text-ink-muted"><Lock size={14} /> Private. Matches only see the links you mark visible.</p>
+
+        <div className="mt-8"><NorthStar value={p.northStar} onSave={(v) => edit((x) => ({ ...x, northStar: v }))} /></div>
+
+        <section className="mt-10" aria-labelledby="h-dreams">
+          <h2 id="h-dreams" className="h3">My dreams</h2>
+          <p className="mt-1 text-[14px] text-ink-muted">Edits re-rank your matches right away.</p>
+          <div className="mt-4"><ItemsSection title="Dreams" kind="dream" items={p.dreams} placeholder="One specific thing someone could help with" onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
+        </section>
+
+        <section className="mt-10" aria-labelledby="h-gives">
+          <h2 id="h-gives" className="h3">My gives</h2>
+          {p.givesStatus === 'pending' ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4">
+              <p className="text-[15px] font-medium text-ink">Tell us 3 things you can offer others.</p>
+              <p className="mt-1 text-[13px] text-ink-muted">This preview does not read your LinkedIn or resume, so nothing was drafted for you. Write them in your own words: specific expertise, access, or experience. {filled}/3 done.</p>
+            </div>
+          ) : (
+            <p className="mt-1 text-[14px] text-ink-muted">What you bring to people here.</p>
+          )}
+          <div className="mt-4">
+            <ItemsSection
+              title="Gives"
+              kind="give"
+              items={p.gives}
+              placeholder="e.g. Can walk early founders through their first enterprise sale"
+              onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.every((g) => g.text.trim()) ? 'ready' : x.givesStatus }))}
+            />
           </div>
-        </div>
-
-        <section className="card mt-10 p-6 sm:p-8">
-          <h2 className="h3">About you</h2>
-          <label htmlFor="pf-name" className="label mt-6">Name</label>
-          <input id="pf-name" className="field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="input-profile-name" />
-          <label htmlFor="pf-bio" className="label mt-5">One line about you</label>
-          <input id="pf-bio" className="field" maxLength={90} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} data-testid="input-profile-bio" />
-          <label htmlFor="pf-phone" className="label mt-5">Mobile number</label>
-          <input id="pf-phone" type="tel" className="field" placeholder="(617) 555 0143" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} data-testid="input-profile-phone" />
         </section>
 
-        <section className="card mt-4 p-6 sm:p-8">
-          <h2 className="h3">Your Dream</h2>
-          <label htmlFor="pf-trying" className="label mt-6">Right now I'm trying to</label>
-          <textarea id="pf-trying" rows={2} className="field" value={f.trying} onChange={(e) => setF({ ...f, trying: e.target.value })} data-testid="input-profile-trying" />
-          <label htmlFor="pf-help" className="label mt-5">and the thing that would help most is</label>
-          <textarea id="pf-help" rows={2} className="field" value={f.help} onChange={(e) => setF({ ...f, help: e.target.value })} data-testid="input-profile-help" />
-        </section>
-
-        <section className="card mt-4 p-6 sm:p-8">
-          <h2 className="h3">Your Give</h2>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {GIVE_CATEGORIES.map((c) => (
-              <Chip key={c} active={f.giveCategory === c} onClick={() => setF({ ...f, giveCategory: c })} testId={`chip-profile-give-${c.toLowerCase()}`}>
-                {c}
-              </Chip>
-            ))}
-          </div>
-          <label htmlFor="pf-give" className="label mt-5">What you can offer</label>
-          <textarea id="pf-give" rows={3} className="field" value={f.giveText} onChange={(e) => setF({ ...f, giveText: e.target.value })} data-testid="input-profile-give" />
-        </section>
-
-        <section className="card mt-4 p-6 sm:p-8">
-          <h2 className="h3">Notifications</h2>
-          <ul className="mt-4 divide-y divide-line">
-            {notifyRows.map((r) => (
-              <li key={r.k} className="flex min-h-[64px] items-center justify-between gap-6 py-4">
-                <label htmlFor={`nt-${r.k}`} className="cursor-pointer">
-                  <span className="block text-[15px] font-medium text-ink">{r.label}</span>
-                  <span className="block text-[13px] text-ink-muted">{r.sub}</span>
-                </label>
-                <Switch id={`nt-${r.k}`} checked={f.notify[r.k]} onCheckedChange={(v) => setF({ ...f, notify: { ...f.notify, [r.k]: v } })} data-testid={`switch-${r.k}`} />
-              </li>
+        <section className="mt-10" aria-labelledby="h-bg">
+          <h2 id="h-bg" className="h3">Background</h2>
+          <p className="mt-1 text-[14px] text-ink-muted">Stored on this device. Nothing here is uploaded or fetched.</p>
+          <ul className="card-flat mt-4 divide-y divide-line px-4 sm:px-5">
+            <LinkRow
+              label="LinkedIn"
+              Icon={Linkedin}
+              value={p.linkedin}
+              placeholder="linkedin.com/in/yourname"
+              validate={(v) => (!v.trim() || isLinkedIn(v) ? null : 'Use a profile link like linkedin.com/in/yourname')}
+              visible={p.visibility.linkedin}
+              onSave={(v) => edit((x) => ({ ...x, linkedin: v, visibility: { ...x.visibility, linkedin: v ? x.visibility.linkedin : false } }), false)}
+              onVisible={(v) => edit((x) => ({ ...x, visibility: { ...x.visibility, linkedin: v } }), false)}
+            />
+            <Resume profile={p} onChange={(resume) => edit((x) => ({ ...x, resume }), false)} />
+            {LINK_META.map((l) => (
+              <LinkRow
+                key={l.key}
+                label={l.label}
+                Icon={l.Icon}
+                value={p.links[l.key]}
+                placeholder={l.placeholder}
+                validate={(v) => linkError(l.key, v)}
+                visible={p.visibility[l.key]}
+                onSave={(v) => edit((x) => ({ ...x, links: { ...x.links, [l.key]: v }, visibility: { ...x.visibility, [l.key]: v ? x.visibility[l.key] : false } }), false)}
+                onVisible={(v) => edit((x) => ({ ...x, visibility: { ...x.visibility, [l.key]: v } }), false)}
+              />
             ))}
           </ul>
         </section>
-
-        {passed.length > 0 && (
-          <section className="card mt-4 p-6 sm:p-8">
-            <h2 className="h3">People you passed on</h2>
-            <ul className="mt-4 divide-y divide-line">
-              {passed.map((m) => {
-                const p = getPerson(state, otherId(m));
-                return (
-                  <li key={m.id} className="flex min-h-[60px] items-center justify-between gap-4 py-3">
-                    <span className="person-name text-[18px]">{p?.name}</span>
-                    <button className="btn btn-outline btn-sm" onClick={() => update((s) => ({ ...s, passed: s.passed.filter((x) => x !== m.id) }))} data-testid={`button-undo-pass-${m.id}`}>
-                      Undo
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
-        <div className="sticky bottom-20 z-10 mt-6 flex items-center justify-end gap-3 rounded-full lg:bottom-6">
-          {dirty && <span className="caption hidden sm:inline">Unsaved changes</span>}
-          <button className="btn btn-outline bg-paper" disabled={!dirty} onClick={() => setF(state.me)} data-testid="button-discard">Discard</button>
-          <button className="btn btn-ink" disabled={!dirty || f.name.trim().length < 2} onClick={save} data-testid="button-save-profile">Save changes</button>
-        </div>
-
-        <div className="mt-16 border-t border-line pt-6">
-          <button className="tlink text-[14px] text-ink-muted" onClick={() => setConfirm(true)} data-testid="button-delete-account">Delete my account</button>
-        </div>
-
-        <AlertDialog open={confirm} onOpenChange={setConfirm}>
-          <AlertDialogContent className="max-w-[440px] rounded-[20px] border-line bg-paper">
-            <AlertDialogTitle className="h3">Delete your account?</AlertDialogTitle>
-            <AlertDialogDescription className="text-[15px] text-ink-muted">Your Dream, Give, matches, and messages are removed from every event. Hosts see that you left. This demo resets to its starting data.</AlertDialogDescription>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="btn btn-outline">Keep my account</AlertDialogCancel>
-              <AlertDialogAction
-                className="btn btn-ink"
-                onClick={() => {
-                  reset();
-                  nav('/');
-                }}
-                data-testid="button-confirm-delete"
-              >
-                Delete account
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </Page>
-    </AppShell>
+    </PortalShell>
   );
 }

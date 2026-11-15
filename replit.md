@@ -38,6 +38,8 @@ The detailed frontend requirements, page list, design tokens, and copy constrain
 
 The initial build must remain frontend-only: no backend or authentication calls. Include attendee, organizer, and super admin views with a persistent development role switcher.
 
+The revised attendee specification is `attached_assets/Pasted-Rebuild-the-attendee-onboarding-flow-for-Dream-from-scr_1794702838043.txt`. The user's explicit latest instruction overrides its backend sections: "Don't build or connect any backend, just build front end." Attendee screens must use organizer branding only and hide the developer role switcher; it remains available outside attendee routes. Do not activate provisioned services for this work.
+
 ## Gotchas
 
 _Populate as you build — sharp edges, "always run X before Y" rules._

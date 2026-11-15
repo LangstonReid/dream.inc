@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { people } from '@/data/people';
+import { emptyAttendee, type AttendeeState } from './attendee/types';
 import type { DreamEvent, GiveCategory, ManualMatch, Match, MatchStatus, Message, PlanId, Thread } from '@/data/types';
 
 export type Role = 'attendee' | 'organizer' | 'admin';
@@ -35,6 +36,7 @@ export interface StoreState {
   manual: ManualMatch[];
   inviteEventId: string | null;
   joinedEvents: string[];
+  attendee: AttendeeState;
 }
 
 const KEY = 'dream-demo-state-v1';
@@ -70,6 +72,7 @@ function initialState(): StoreState {
     manual: [],
     inviteEventId: null,
     joinedEvents: [],
+    attendee: emptyAttendee(),
   };
 }
 
@@ -80,6 +83,16 @@ function load(): StoreState {
     return { ...initialState(), ...JSON.parse(raw) };
   } catch {
     return initialState();
+  }
+}
+
+/** Write synchronously so callers can confirm persistence before acting on it. */
+export function saveState(s: StoreState): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+    return JSON.parse(localStorage.getItem(KEY) ?? 'null') !== null;
+  } catch {
+    return false;
   }
 }
 
