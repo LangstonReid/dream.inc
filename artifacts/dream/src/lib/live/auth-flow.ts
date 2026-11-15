@@ -36,6 +36,8 @@ export function accountServiceUnavailable(pathname:string, configured:boolean, d
 export function authMessage(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
   switch (code) {
+    case 'email_address_invalid': return 'Check your email address and try again.';
+    case 'invalid_email_code': return 'Enter the numeric code from your latest Dream email.';
     case 'email_not_confirmed': return 'Confirm your email before signing in. You can request another confirmation below.';
     case 'invalid_credentials': return 'That email and password did not match. Try again or reset your password.';
     case 'over_email_send_rate_limit':
@@ -49,7 +51,7 @@ export function authMessage(error: unknown): string {
     case 'same_password': return 'Choose a password different from your current one.';
     case 'otp_expired':
     case 'access_denied':
-    case 'invalid_link': return 'This email link is invalid, expired or already used. Sign in if you confirmed earlier, or request a new link.';
+    case 'invalid_link': return 'This email link or code is invalid, expired or already used. Sign in if you confirmed earlier, or request a new link.';
     case 'flow_state_not_found':
     case 'flow_state_expired':
     case 'bad_code_verifier':

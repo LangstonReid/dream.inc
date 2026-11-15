@@ -6,6 +6,8 @@ import { requireSupabase } from '@/lib/live/client';
 import { useStore } from '@/lib/store';
 import { accountDestination, authCallbackUrl, AuthFlowError, authMessage, clearAuthIntent, clearPasswordRecovery, hasPasswordRecovery, normalizedEmail, pendingAuthIntent, pendingAuthNext, rememberAuthIntent, safeAuthNext } from '@/lib/live/auth-flow';
 import { useAuthEmailCooldown } from '@/lib/live/use-auth-email-cooldown';
+import { requestAccountEmail, signupWithEmail } from '@/lib/live/auth-email';
+import type { EmailVerificationType } from '@/lib/live/auth-email';
 
 type Mode='signin'|'signup'|'recover'|'reset'|'confirm';
 export default function LiveSignIn() {
@@ -21,6 +23,7 @@ export default function LiveSignIn() {
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const [confirmation,setConfirmation]=useState('');
+  const [confirmationType,setConfirmationType]=useState<EmailVerificationType>('signup');
   const [needsConfirmation,setNeedsConfirmation]=useState(false);
   const {state,refresh}=useStore();
   const nav=useNavigate();
@@ -32,7 +35,7 @@ export default function LiveSignIn() {
   const attendee=next?.startsWith('/onboard');
   useEffect(()=>{
     setMode(['signup','recover','reset','confirm'].includes(initial??'')?initial as Mode:'signin');
-    setConfirmation('');setError('');setMessage('');setPassword('');setConfirmPassword('');setNeedsConfirmation(false);
+    setConfirmation('');setConfirmationType('signup');setError('');setMessage('');setPassword('');setConfirmPassword('');setNeedsConfirmation(false);
   },[initial]);
   const resumeDestination=account?accountDestination(state,account.id,next??pendingAuthNext(account.email)):null;
   useEffect(()=>{
@@ -85,21 +88,19 @@ export default function LiveSignIn() {
       }else if(mode==='confirm'){
         if(cooldown.blocked())return;
         rememberAuthIntent(address,next);
-        const result=await client.auth.resend({type:'signup',email:address,options:{emailRedirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next)}});
-        if(result.error)throw result.error;
-        cooldown.requested();setConfirmation(address);
+        await requestAccountEmail(client.auth,{email:address,redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next)});
+        cooldown.requested();setConfirmationType('email');setConfirmation(address);
       }else if(mode==='signup'){
         if(!firstName.trim()||!lastName.trim()){setError('Add your first and last name.');return;}
         if(cooldown.blocked())return;
         rememberAuthIntent(address,next);
-        const result=await client.auth.signUp({email:address,password,options:{
-          data:{firstName:firstName.trim(),lastName:lastName.trim()},
-          emailRedirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next),
-        }});
-        if(result.error)throw result.error;
+        const outcome=await signupWithEmail(client.auth,{
+          email:address,password,firstName,lastName,
+          redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next),
+        });
         setPassword('');
-        if(result.data.session)await finish(result.data.session.user);
-        else{cooldown.requested();setConfirmation(address);}
+        if(outcome.session)await finish(outcome.session.user);
+        else{cooldown.requested();setConfirmationType(outcome.verificationType);setConfirmation(address);}
       }else{
         const result=await client.auth.signInWithPassword({email:address,password});
         if(result.error)throw result.error;
@@ -120,7 +121,7 @@ export default function LiveSignIn() {
       <h1 className="h3 mt-3 text-[32px]">{confirmation?'Check your email':heading}</h1>
       {mode==='signin'&&params.get('password')==='updated'&&<p className="mt-3 text-sm" role="status">Your password was updated. Sign in to continue.</p>}
       {mode==='signup'&&!confirmation&&<p className="mt-3 text-sm text-ink-muted">Create your account, confirm your email, and you’re in.</p>}
-      {confirmation?<div className="mt-5"><ConfirmationPanel embedded email={confirmation} next={next} onChangeEmail={()=>{setConfirmation('');setEmail('');setError('');}} /></div>
+      {confirmation?<div className="mt-5"><ConfirmationPanel embedded email={confirmation} next={next} verificationType={confirmationType} onVerificationTypeChange={setConfirmationType} onChangeEmail={()=>{setConfirmation('');setEmail('');setError('');}} /></div>
         :mode==='reset'&&!validRecovery?<div className="mt-6"><p role="alert">Open a fresh password reset email in this browser to choose a new password.</p><button className="btn btn-ink mt-5 w-full" onClick={()=>changeMode('recover')}>Request a reset link</button></div>
           :<form onSubmit={submit} className="mt-7 flex flex-col gap-4">
             {mode==='signup'&&<div className="grid grid-cols-2 gap-3">{(['First name','Last name'] as const).map((label,i)=><label key={label} className="label">{label}<input required maxLength={100} className="field mt-1" autoComplete={i?'family-name':'given-name'} value={i?lastName:firstName} onChange={event=>(i?setLastName:setFirstName)(event.target.value)} /></label>)}</div>}
