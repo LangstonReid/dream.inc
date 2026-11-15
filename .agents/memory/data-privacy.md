@@ -14,3 +14,13 @@ Use a general privacy notice without blocking it on incorporation details. Secur
 **Why:** The user requested general privacy language while planning to obtain certifications later.
 
 **How to apply:** Describe verified controls specifically. Never invent a certification, completed audit, compliance status or certification deadline; verify new claims before publishing them.
+
+Do not treat the prototype's preselected notification switches as consent to
+contact real members. Email delivery requires a separate, explicit opt-in,
+independent of accepting an in-app introduction.
+
+**Why:** The original demonstration seeded notification settings as enabled;
+those values were not choices made by authenticated recipients.
+
+**How to apply:** Preserve opt-out defaults when moving demo features into live
+delivery. Never backfill notification consent from seeded profile preferences.

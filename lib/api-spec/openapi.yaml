@@ -67,7 +67,7 @@ components:
       properties:
         action:
           type: string
-          enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin, entry, respond]
+          enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin, entry, respond, communications]
         payload: {}
     HealthStatus:
       type: object

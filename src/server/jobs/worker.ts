@@ -2,8 +2,10 @@ import {setTimeout} from 'node:timers/promises';
 import {providerMode,databaseConfig} from '../config.js';
 import {claimJob,finishJob} from '../data/jobs.js';
 import {processJob} from '../matching/pipeline.js';
+import {dispatchNotifications} from '../notifications.js';
 
 export async function tick(){
+  await dispatchNotifications();
   const job=await claimJob();
   if(!job)return false;
   try{await processJob(job);await finishJob(job);}

@@ -11,6 +11,8 @@ import { firstName, getEvent, getEvents, getMatches, getMe, getPerson, getThread
 import { openingLine } from '@/data/threads';
 import { cn } from '@/lib/utils';
 import type { Thread } from '@/data/types';
+import {liveEnabled} from '@/lib/live/client';
+import {LiveMessages} from '@/components/live-messages';
 
 function ThreadList({ threads, activeId }: { threads: Thread[]; activeId?: string }) {
   const { state } = useStore();
@@ -140,7 +142,7 @@ function ThreadView({ thread, account }: { thread: Thread; account?: LocalAccoun
   );
 }
 
-export default function Messages() {
+function DemoMessages() {
   const { id } = useParams();
   const { state } = useStore();
   const { account, event } = usePortal();
@@ -179,4 +181,8 @@ export default function Messages() {
       </Page>
     </PortalShell>
   );
+}
+
+export default function Messages() {
+  return liveEnabled?<LiveMessages/>:<DemoMessages/>;
 }

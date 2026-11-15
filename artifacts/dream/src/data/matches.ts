@@ -1,8 +1,19 @@
-import { mulberry32, NOW } from './rng';
+import { NOW } from './rng';
 import { ME_ID, people, peopleById } from './people';
 import type { Match, MatchStatus, Person } from './types';
+import {tokens,topicsOf} from '@/lib/attendee/text';
 
-const rand = mulberry32(42);
+export function relevance(a:Pick<Person,'dream'|'give'>,b:Pick<Person,'dream'|'give'>) {
+  const direction=(dream:string,give:string)=>{
+    const offer=new Set(tokens(give));
+    const words=[...new Set(tokens(dream))].filter(w=>offer.has(w)).sort();
+    const giveTopics=topicsOf(give);
+    const topics=topicsOf(dream).filter(t=>giveTopics.includes(t));
+    return {score:Math.min(98,words.length*12+topics.length*20),words,topics};
+  };
+  const ab=direction(a.dream,b.give),ba=direction(b.dream,a.give);
+  return ab.score>=ba.score?{...ab,direction:'ab' as const}:{...ba,direction:'ba' as const};
+}
 
 export function buildReason(viewer: Pick<Person, 'dreamShort'>, other: Pick<Person, 'giveShort'>): string {
   return `${viewer.dreamShort}, with someone who ${other.giveShort}`;
@@ -20,17 +31,19 @@ function add(a: Person, b: Person, status: MatchStatus, hoursAgo: number) {
   const ev = shared(a, b);
   if (seen.has(key) || !ev || a.id === b.id) return false;
   seen.add(key);
-  const score = 50 + Math.floor(rand() * 49);
+  const evidence=relevance(a,b);
+  const score=evidence.score;
+  if(!score)return false;
   out.push({
     id: `m${String(out.length + 1).padStart(3, '0')}`,
     eventId: ev,
     aId: a.id,
     bId: b.id,
     score,
-    reason: buildReason(a, b),
+    reason: `${evidence.direction==='ab'?buildReason(a,b):buildReason(b,a)}. Shared relevance: ${[...evidence.words.slice(0,3),...evidence.topics.slice(0,2)].join(', ')}`,
     status,
     createdAt: new Date(NOW - hoursAgo * 3600e3).toISOString(),
-    filled: score < 62 && rand() < 0.5,
+    filled: false,
   });
   return true;
 }
@@ -38,24 +51,15 @@ function add(a: Person, b: Person, status: MatchStatus, hoursAgo: number) {
 const me = peopleById[ME_ID];
 const candidates = people
   .filter((p) => p.id !== ME_ID && p.status === 'network' && shared(me, p))
-  .sort(() => rand() - 0.5);
-
-// Lead the sample feed with offers that directly answer the sample member's Dream.
-candidates.sort((a, b) => Number(b.give.toLowerCase().includes('dental')) - Number(a.give.toLowerCase().includes('dental')));
+  .sort((a,b)=>relevance(me,b).score-relevance(me,a).score||a.id.localeCompare(b.id));
 
 candidates.slice(0, 24).forEach((p, i) => {
   add(me, p, 'accepted', i < 5 ? 3 + i * 9 : 60 + i * 14);
 });
 
 const others = people.filter((p) => p.id !== ME_ID && p.status !== 'invited');
-let guard = 0;
-while (out.length < 200 && guard < 20000) {
-  guard++;
-  const a = others[Math.floor(rand() * others.length)];
-  const b = others[Math.floor(rand() * others.length)];
-  const r = rand();
-  const status: MatchStatus = r < 0.38 ? 'pending' : r < 0.74 ? 'accepted' : r < 0.9 ? 'skipped' : 'archived';
-  add(a, b, status, Math.floor(rand() * 13 * 24) + 1);
-}
+const pairs=others.flatMap((a,i)=>others.slice(i+1).filter(b=>shared(a,b)).map(b=>({a,b,score:relevance(a,b).score})))
+  .filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.a.id.localeCompare(b.a.id)||a.b.id.localeCompare(b.b.id));
+for(const {a,b} of pairs){if(out.length>=200)break;add(a,b,'pending',out.length+1);}
 
 export const matches: Match[] = out;

@@ -25,6 +25,7 @@ import SharedImpact from '@/pages/org/SharedImpact';
 import Billing from '@/pages/Billing';
 import Admin from '@/pages/Admin';
 import AdminMatching from '@/pages/AdminMatching';
+import {CommunicationModeration} from '@/components/communication-moderation';
 import NotFound from '@/pages/NotFound';
 import { liveEnabled } from '@/lib/live/client';
 import LiveSignIn from '@/pages/LiveSignIn';
@@ -131,6 +132,7 @@ function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/org" element={<OrganizerHome />} />
               <Route path="/org/analytics" element={<OrganizationAnalytics />} />
+              <Route path="/org/moderation" element={<CommunicationModeration />} />
               <Route path="/impact/:token" element={<SharedImpact />} />
               <Route path="/org/events" element={<Navigate to="/org" replace />} />
               <Route path="/org/events/new" element={<EventNew />} />

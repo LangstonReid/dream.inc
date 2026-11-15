@@ -44,7 +44,10 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
   const allItems = role === 'organizer'
     ? NAV.organizer.map((item) => item.label === 'Dashboard' ? { ...item, to: currentEventId ? `/org/events/${currentEventId}?tab=people` : '/org' } : item)
     : NAV[role];
-  const items = liveEnabled ? allItems.filter(i => i.to !== '/org/billing') : allItems;
+  const items = liveEnabled ? [
+    ...allItems.filter(i => i.to !== '/org/billing'),
+    ...(role === 'organizer' ? [{to:'/org/moderation',label:'Member reports',icon:MessageCircle}] : []),
+  ] : allItems;
   const visibleEvents = getEvents(state).filter(e => !state.capture || state.capture.ownedEventIds.includes(e.id));
   const unread = getThreads(state).filter((t) => t.unread).length;
   const isActive = (it: NavItem) => {

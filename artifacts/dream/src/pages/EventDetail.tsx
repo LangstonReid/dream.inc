@@ -10,8 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/lib/store';
 import { eventPeople, getEvent, getMatches, getPerson } from '@/lib/selectors';
-import { buildReason } from '@/data/matches';
-import { mulberry32 } from '@/data/rng';
+import { buildReason, relevance } from '@/data/matches';
 import type { DreamEvent, Match, Person, PersonStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
 import { joinUrl } from './EventNew';
@@ -232,25 +231,16 @@ function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; m
 
   const suggestions: Suggestion[] = useMemo(() => {
     if (!open) return [];
-    const rand = mulberry32((state.runsUsed[ev.id] ?? 0) * 101 + ev.id.length * 7 + 3);
     const have = new Set(ms.map((m) => [m.aId, m.bId].sort().join(':')));
-    const out: Suggestion[] = [];
-    let guard = 0;
-    while (out.length < 8 && guard < 600 && inNet.length > 1) {
-      guard++;
-      const a = inNet[Math.floor(rand() * inNet.length)];
-      const b = inNet[Math.floor(rand() * inNet.length)];
-      const k = [a.id, b.id].sort().join(':');
-      if (a.id === b.id || have.has(k)) continue;
-      have.add(k);
-      out.push({ aId: a.id, bId: b.id, score: ev.strictness - 8 + Math.floor(rand() * (100 - ev.strictness + 6)) });
-    }
-    return out.sort((x, y) => y.score - x.score);
+    return inNet.flatMap((a,i)=>inNet.slice(i+1).filter(b=>!have.has([a.id,b.id].sort().join(':')))
+      .map(b=>({aId:a.id,bId:b.id,score:relevance(a,b).score})))
+      .filter(p=>p.score>0&&p.score>=ev.strictness)
+      .sort((a,b)=>b.score-a.score||a.aId.localeCompare(b.aId)||a.bId.localeCompare(b.bId)).slice(0,8);
   }, [open, ev.id, ev.strictness, ms, inNet, state.runsUsed]);
 
   const decide = (ids: string[], status: Match['status']) => {
     if(liveEnabled){
-      void live.act(ids,status==='accepted'?'accept':'skip').then(()=>setSel(x=>x.filter(id=>!ids.includes(id))))
+      void live.act(ids,status==='accepted'?'accept':'skip').then(()=>{setSel(x=>x.filter(id=>!ids.includes(id)));if(status==='accepted')toast({title:'Introduction ready for both members',description:'Each member must consent before messaging. Email alerts use their opt-in preferences.'});})
         .catch(e=>toast({title:'Could not save your decision',description:e.message,variant:'destructive'}));
       return;
     }

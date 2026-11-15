@@ -23,6 +23,7 @@ export const CaptureInputAction = {
   admin: 'admin',
   entry: 'entry',
   respond: 'respond',
+  communications: 'communications',
 } as const;
 
 export interface CaptureInput {

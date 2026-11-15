@@ -134,7 +134,7 @@ function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: Mat
         </div>
       </dl>
       <div className="mt-5 flex flex-col gap-2 border-b border-line pb-5 sm:flex-row">
-        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" disabled={!!live?.accepted} onClick={accept} data-testid="button-accept-match">{live?.accepted?'Accepted':ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
+        {live?.accepted?<Link className="btn btn-accent h-[52px] flex-1 text-[15px]" to={`/messages/${m.id}`}>Review conversation</Link>:<button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} data-testid="button-accept-match">{ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>}
         {!ownThread && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
       </div>
       <section className="mt-6">

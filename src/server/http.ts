@@ -10,9 +10,11 @@ import {legacyRequest} from './data/legacy.js';
 import {attendeeMatches,organizerMatches,publicRoomPreview,resolveScope,respondToMatch} from './data/live.js';
 import {saveEntry} from './data/entries.js';
 import {slotSchema} from './labeling/types.js';
+import {communicate} from './data/communications.js';
+import {dispatchNotifications} from './notifications.js';
 export interface APIRequest {method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown}
 export interface APIResponse {status:(n:number)=>APIResponse;json:(v:unknown)=>unknown;setHeader:(n:string,v:string)=>unknown}
-const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond']),payload:z.unknown().optional()}).strict();
+const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond','communications']),payload:z.unknown().optional()}).strict();
 export async function handleCapture(req:APIRequest,res:APIResponse){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
@@ -38,6 +40,7 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     const actor=await ensurePerson(user);
     let data:unknown=null;
     switch(body.action){
+      case 'communications':data=await communicate(actor,body.payload);break;
       case 'load':data=await loadCaptureSnapshot(actor);break;
       case 'profile':data=await saveProfile(actor,body.payload);break;
       case 'preferences':data=await savePreferences(actor,body.payload);break;
@@ -73,12 +76,21 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
         break;
       }
     }
+    // Delivery failure must not turn a committed message into a failed send.
+    // Durable outbox status is displayed separately from saved conversation data.
+    if(['communications','accept','respond'].includes(body.action))await dispatchNotifications().catch(()=>undefined);
     return res.status(200).json({data});
   }catch(error){
     const message=error instanceof Error?error.message:'Request failed';
     const auth=message==='Sign in required',denied=message==='Access denied';
+    const safeCommunicationErrors=new Set(['Both members must consent before messaging','Message retry does not match original',
+      'Notification cannot be retried','Message limit reached. Please wait one minute.']);
+    if(bodyIsCommunication(req.body)&&safeCommunicationErrors.has(message))return res.status(409).json({error:message});
     // Internal errors never echo SQL, credentials, personal data or provider output.
     return res.status(auth?401:denied?403:error instanceof z.ZodError?400:503)
       .json({error:auth||denied?message:error instanceof z.ZodError?'Please check the submitted information':'Could not save or load your information. Please try again.'});
   }
+}
+function bodyIsCommunication(body:unknown):boolean {
+  return typeof body==='object'&&body!==null&&'action' in body&&body.action==='communications';
 }

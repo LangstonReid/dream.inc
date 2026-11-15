@@ -12,7 +12,7 @@ import * as zod from 'zod';
  * @summary Authorized capture and matching data adapter
  */
 export const CaptureRequestBody = zod.object({
-  "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin', 'entry', 'respond']),
+  "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin', 'entry', 'respond', 'communications']),
   "payload": zod.unknown().optional()
 })
 

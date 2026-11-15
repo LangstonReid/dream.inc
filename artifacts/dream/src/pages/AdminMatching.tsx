@@ -7,6 +7,8 @@ import { useStore } from '@/lib/store';
 import { eventPeople, firstName, getEvent, getEvents, getManual, getPerson, timeAgo } from '@/lib/selectors';
 import type { Person } from '@/data/types';
 import { cn } from '@/lib/utils';
+import {liveEnabled} from '@/lib/live/client';
+import {CommunicationModeration} from '@/components/communication-moderation';
 
 function Picker({ label, eventId, setEventId, personId, setPersonId, excludeEvent }: { label: string; eventId: string; setEventId: (v: string) => void; personId: string; setPersonId: (v: string) => void; excludeEvent?: string }) {
   const { state } = useStore();
@@ -68,7 +70,7 @@ function Picker({ label, eventId, setEventId, personId, setPersonId, excludeEven
   );
 }
 
-export default function AdminMatching() {
+function DemoAdminMatching() {
   const { state, update } = useStore();
   const { toast } = useToast();
   const evs = getEvents(state);
@@ -155,4 +157,8 @@ export default function AdminMatching() {
       </Page>
     </AppShell>
   );
+}
+
+export default function AdminMatching() {
+  return liveEnabled?<CommunicationModeration/>:<DemoAdminMatching/>;
 }

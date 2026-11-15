@@ -40,7 +40,7 @@ export async function attendeeMatches(actor:string){
   if(!memberships.length)return [];
   const matches=checked(await db().from('matches').select('*').in('scope_id',memberships.map(m=>m.scope_id))
     .or(`person_a.eq.${actor},person_b.eq.${actor}`).order('created_at',{ascending:false}).limit(500))??[];
-  const visible=matches.filter(m=>m.person_a===actor?!m.declined_by_a_at:!m.declined_by_b_at);
+  const visible=matches.filter(m=>!m.blocked_by&&(m.person_a===actor?!m.declined_by_a_at:!m.declined_by_b_at));
   if(!visible.length)return [];
   const versions=checked(await db().from('entry_versions').select('id,entry_id,accepted_text')
     .in('id',visible.flatMap(m=>[m.matched_dream_version_id,m.matched_give_version_id])))??[];
