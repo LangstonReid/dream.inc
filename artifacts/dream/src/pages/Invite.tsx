@@ -10,6 +10,7 @@ import { loadDraft, newDraft, saveDraft } from '@/lib/attendee/draft';
 import { logFunnel } from '@/lib/attendee/funnel';
 import { currentAccount } from '@/lib/attendee/account';
 import type { Draft } from '@/lib/attendee/types';
+import { liveEnabled } from '@/lib/live/client';
 
 export default function Invite() {
   const { token } = useParams();
@@ -35,7 +36,7 @@ export default function Invite() {
     `Share your ${(event.labelDreams || 'Dreams').toLowerCase()} (about 2 minutes)`,
     `Share what you can ${(event.labelGives || 'Gives').toLowerCase().replace(/s$/, '')} (about 1 minute)`,
     'Create your account',
-    'Get matched and start talking',
+    liveEnabled ? 'Save your profile for future opportunities' : 'Get matched and start talking',
   ];
   const acct = currentAccount(state);
   const already = acct?.memberships.some((m) => m.eventId === event.id);

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronUp } from 'lucide-react';
 import { useStore, type Role } from '@/lib/store';
 import { cn } from '@/lib/utils';
+import { liveEnabled } from '@/lib/live/client';
 
 const ATTENDEE_ROUTES = ['/i', '/onboard', '/home', '/matches', '/messages', '/profile', '/settings', '/impact'];
 
@@ -18,7 +19,7 @@ export function RoleSwitcher() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const current = ROLES.find((r) => r.id === state.role) ?? ROLES[0];
-  if (ATTENDEE_ROUTES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  if (liveEnabled || ATTENDEE_ROUTES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   return (
     <div className="fixed bottom-[76px] left-3 z-50 lg:bottom-4 lg:left-4" data-testid="role-switcher">

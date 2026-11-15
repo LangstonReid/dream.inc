@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, ChevronRight, Undo2 } from 'lucide-react';
 import { Avatar, Page } from '@/components/dream';
 import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
+import { liveEnabled } from '@/lib/live/client';
 import { useToast } from '@/hooks/use-toast';
 import { useStore, type StoreState } from '@/lib/store';
 import { patchAccount, patchMembership } from '@/lib/attendee/account';
@@ -169,7 +170,7 @@ export default function Matches() {
   const event = account ? getEvent(state, account.activeEventId) ?? getEvent(state, account.memberships[0]?.eventId ?? '') : undefined;
   // Only memberships matter here, not activeEventId, so switching profile context never reorders this list.
   const memberships = account?.memberships;
-  const list = useMemo(() => (account && memberships ? computeAccountMatches({ id: account.id, memberships }) : []), [account?.id, memberships]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => (!liveEnabled && account && memberships ? computeAccountMatches({ id: account.id, memberships }) : []), [account?.id, memberships]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!account || !event || account.memberships.length === 0) return <NoProfile />;
   const personId = id ? personFromRouteId(account.id, id) : undefined;
   const am = personId ? list.find((x) => x.personId === personId) : undefined;
@@ -190,8 +191,8 @@ export default function Matches() {
           <section className={cn(id && 'hidden lg:block')} aria-label="Your matches">
             {list.length === 0 ? (
               <div className="card-flat px-6 py-12 text-center" data-testid="empty-matches">
-                <p className="display text-[24px] leading-[1.25]">No matches yet. We&rsquo;ll notify you as soon as something lines up.</p>
-                <p className="mx-auto mt-3 max-w-[40ch] text-[14px] text-ink-muted">Matches can take a little time as more people finish onboarding. Adding specific words to your dreams and gives helps too.</p>
+                <p className="display text-[24px] leading-[1.25]">{liveEnabled ? 'Your profile is saved. Matching comes next.' : 'No matches yet. We’ll notify you as soon as something lines up.'}</p>
+                <p className="mx-auto mt-3 max-w-[40ch] text-[14px] text-ink-muted">{liveEnabled ? 'This release collects your approved dreams and gives securely. No matching or introduction messages are being generated yet.' : 'Matches can take a little time as more people finish onboarding. Adding specific words to your dreams and gives helps too.'}</p>
                 <Link to="/profile" className="btn btn-outline mt-6">Review my profile</Link>
               </div>
             ) : (

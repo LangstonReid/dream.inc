@@ -24,6 +24,9 @@ import Billing from '@/pages/Billing';
 import Admin from '@/pages/Admin';
 import AdminMatching from '@/pages/AdminMatching';
 import NotFound from '@/pages/NotFound';
+import { liveEnabled } from '@/lib/live/client';
+import LiveSignIn from '@/pages/LiveSignIn';
+import { LiveBoundary } from '@/components/live-boundary';
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -85,7 +88,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function OrganizerHome() {
   const { state } = useStore();
-  const event = getEvents(state)[0];
+  const event = getEvents(state).find(e => !state.capture || state.capture.ownedEventIds.includes(e.id));
   return <Navigate to={event ? `/org/events/${event.id}?tab=people` : '/org/events/new'} replace />;
 }
 
@@ -97,10 +100,11 @@ function App() {
           <ScrollTop />
           <AttendeeMetadata />
           <RoutedErrorBoundary>
+            <LiveBoundary>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/pricing" element={<Pricing />} />
-              <Route path="/signin" element={<SignIn />} />
+              <Route path="/signin" element={liveEnabled ? <LiveSignIn /> : <SignIn />} />
               <Route path="/i/:token" element={<Invite />} />
               <Route path="/onboard" element={<Onboard />} />
               <Route path="/home" element={<Navigate to="/matches" replace />} />
@@ -122,6 +126,7 @@ function App() {
               <Route path="/404" element={<NotFound />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </LiveBoundary>
           </RoutedErrorBoundary>
           <RoleSwitcher />
         </BrowserRouter>

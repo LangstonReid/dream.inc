@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ArrowDown, HandHeart, Sparkles } from 'lucide-react';
 import { computeProgress } from '@/lib/attendee/portfolio';
+import { liveEnabled } from '@/lib/live/client';
 import type { LocalAccount } from '@/lib/attendee/types';
 
 export function ProfileProgress({ account }: { account: LocalAccount }) {
@@ -39,7 +40,7 @@ export function ProfileProgress({ account }: { account: LocalAccount }) {
           </a>
         </div>
       </div>
-      <p className="mt-2 text-[12px] text-ink-muted">Helped counts are self-reported after an introduction and saved on this device.</p>
+      <p className="mt-2 text-[12px] text-ink-muted">{liveEnabled ? 'Your saved offers are counted here. Helped totals stay at zero until introductions and outcome tracking are enabled.' : 'Helped counts are self-reported after an introduction and saved on this device.'}</p>
     </section>
   );
 }

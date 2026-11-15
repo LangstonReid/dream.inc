@@ -30,6 +30,7 @@ import {
 } from '@/lib/branding';
 import { getBaseEvent, getEvents, getMatches, getPerson } from '@/lib/selectors';
 import { useStore } from '@/lib/store';
+import { liveEnabled } from '@/lib/live/client';
 
 type FieldKey = keyof BrandingProfile;
 type PlainTextFieldKey =
@@ -142,7 +143,7 @@ function formatDate(value: string) {
 }
 
 export function BrandingSettings({ event }: { event: DreamEvent }) {
-  const { state, update } = useStore();
+  const { state, update, commit } = useStore();
   const { toast } = useToast();
   const baseEvent = getBaseEvent(state, event.id) ?? event;
   const [scope, setScope] = useState<BrandingScope>('event');
@@ -300,7 +301,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
     else reader.readAsDataURL(file);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!draft.eventDisplayName.trim() || !draft.organizerDisplayName.trim() || !draft.labelDreams.trim() || !draft.labelGives.trim()) {
       toast({ title: 'A few fields need attention', description: 'Event, organizer and vocabulary labels cannot be empty.', variant: 'destructive' });
       return;
@@ -322,7 +323,9 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
       ? Object.fromEntries(ORG_KEYS.map((key) => [key, draft[key as FieldKey]])) as OrganizationBrandDefaults
       : Object.fromEntries([...overrideKeys].map((key) => [key, draft[key]])) as EventBrandOverrides;
     const version: BrandingVersion = { scope, savedAt: timestamp, snapshot };
-    update((current) => {
+    const saveChanges = liveEnabled ? commit : async (fn: Parameters<typeof update>[0]) => update(fn);
+    try {
+    await saveChanges((current) => {
       const nextHistory = [...(current.brandHistory[historyKey] ?? []), version].slice(-10);
       if (scope === 'organization') {
         return { ...current, organizationBrandDefaults: snapshot as OrganizationBrandDefaults, brandHistory: { ...current.brandHistory, [historyKey]: nextHistory } };
@@ -334,6 +337,10 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
         brandHistory: { ...current.brandHistory, [historyKey]: nextHistory },
       };
     });
+    } catch (error) {
+      toast({ title: 'Branding not saved', description: error instanceof Error ? error.message : 'Please retry.', variant: 'destructive' });
+      return;
+    }
     setSavedDraft(draft);
     setSavedCustomize(customize);
     setOverrideKeys(new Set(Object.keys(snapshot) as FieldKey[]));
@@ -502,7 +509,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                       </div>
                       <div className="flex gap-2">
                         <input ref={key === 'primaryLogo' ? logoInput : markInput} type="file" accept="image/png,image/jpeg,image/svg+xml" className="sr-only" onChange={(e) => { handleImage(key, e.target.files?.[0]); e.currentTarget.value = ''; }} data-testid={`input-upload-${key}`} />
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => (key === 'primaryLogo' ? logoInput : markInput).current?.click()} disabled={!orgScope && !customize} data-testid={`button-upload-${key}`}><Upload size={15} /> Upload</button>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => (key === 'primaryLogo' ? logoInput : markInput).current?.click()} disabled={liveEnabled || (!orgScope && !customize)} data-testid={`button-upload-${key}`}><Upload size={15} /> {liveEnabled ? 'Uploads not enabled' : 'Upload'}</button>
                         {draft[key] && <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateField(key, null)} disabled={!orgScope && !customize} data-testid={`button-remove-${key}`}>Remove</button>}
                       </div>
                     </div>

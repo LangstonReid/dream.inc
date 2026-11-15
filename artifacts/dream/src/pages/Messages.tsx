@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Send } from 'lucide-react';
-import { PortalShell, usePortal } from '@/components/attendee/portal-shell';
+import { NoProfile, PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { accountThreads } from '@/lib/attendee/account';
 import { introductionForThread } from '@/lib/attendee/portfolio';
 import type { LocalAccount } from '@/lib/attendee/types';
@@ -148,6 +148,7 @@ export default function Messages() {
   const threads = account ? accountThreads(state, account) : getThreads(state);
   const active = threads.find((t) => t.id === id);
   const shellEvent = event ?? getEvent(state, 'e1') ?? getEvents(state)[0];
+  if (!shellEvent) return <NoProfile />;
 
   return (
     <PortalShell event={shellEvent} bare hideMobileTabs={!!id}>

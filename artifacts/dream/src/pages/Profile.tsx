@@ -12,6 +12,7 @@ import { topicOf, uid } from '@/lib/attendee/text';
 import { fileError, fmtBytes, isLinkedIn, linkError, normalizeUrl } from '@/lib/attendee/validate';
 import type { AttendeeProfile, Item, LinkKey } from '@/lib/attendee/types';
 import { cn } from '@/lib/utils';
+import { liveEnabled } from '@/lib/live/client';
 
 function useProfileEditor() {
   const { update } = useStore();
@@ -21,7 +22,7 @@ function useProfileEditor() {
   const edit = (fn: (p: AttendeeProfile) => AttendeeProfile, rematch = true) => {
     if (!account || !membership) return;
     update((s) => patchMembership(s, account.id, membership.eventId, (m) => ({ ...m, profile: { ...fn(m.profile), updatedAt: rematch ? new Date().toISOString() : m.profile.updatedAt } })));
-    if (rematch) {
+    if (rematch && !liveEnabled) {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => toast({ title: 'Matches refreshed', description: 'Preview: recalculated on this device. Nothing was sent.' }), 900);
     }
@@ -219,7 +220,7 @@ export default function Profile() {
 
         <section className="mt-10" aria-labelledby="h-dreams">
           <h2 id="h-dreams" className="h3">My {dreamsLabel.toLowerCase()}</h2>
-          <p className="mt-1 text-[14px] text-ink-muted">Edits re-rank your matches right away.</p>
+          <p className="mt-1 text-[14px] text-ink-muted">{liveEnabled ? 'Your approved edits are saved to your account. Keep 3–5 dreams and at least 3 gives.' : 'Edits re-rank your matches right away.'}</p>
           <div className="mt-4"><ItemsSection title={dreamsLabel} kind="dream" items={p.dreams} placeholder={`One specific thing someone could help with for your ${dreamsLabel.toLowerCase()}`} onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
         </section>
 
@@ -239,7 +240,7 @@ export default function Profile() {
               kind="give"
               items={p.gives}
               placeholder="e.g. Can walk early founders through their first enterprise sale"
-              removable
+              removable={!liveEnabled || p.gives.length > 3}
               onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.some((g) => g.text.trim()) ? 'ready' : 'pending' }))}
             />
             <button type="button" className="btn btn-outline mt-3" onClick={addGive} data-testid="button-add-give"><Plus size={15} /> Add an offer</button>
@@ -248,7 +249,7 @@ export default function Profile() {
 
         <section className="mt-10" aria-labelledby="h-bg">
           <h2 id="h-bg" className="h3">Background</h2>
-          <p className="mt-1 text-[14px] text-ink-muted">Stored on this device. Nothing here is uploaded or fetched, and your resume text is never shown to matches.</p>
+          <p className="mt-1 text-[14px] text-ink-muted">{liveEnabled ? 'Your profile links are saved with your account. Original résumé files and pasted background text stay in this browser and are not uploaded.' : 'Stored on this device. Nothing here is uploaded or fetched, and your resume text is never shown to matches.'}</p>
           <ul className="card-flat mt-4 divide-y divide-line px-4 sm:px-5">
             <LinkRow
               label="LinkedIn"
@@ -260,7 +261,7 @@ export default function Profile() {
               onSave={(v) => edit((x) => ({ ...x, linkedin: v, visibility: { ...x.visibility, linkedin: v ? x.visibility.linkedin : false } }), false)}
               onVisible={(v) => edit((x) => ({ ...x, visibility: { ...x.visibility, linkedin: v } }), false)}
             />
-            <Resume profile={p} onChange={(resume) => edit((x) => ({ ...x, resume }), false)} />
+            {!liveEnabled && <Resume profile={p} onChange={(resume) => edit((x) => ({ ...x, resume }), false)} />}
             {LINK_META.map((l) => (
               <LinkRow
                 key={l.key}

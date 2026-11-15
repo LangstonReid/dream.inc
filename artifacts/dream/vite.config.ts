@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
+const rawPort = process.env.PORT || (process.env.VERCEL ? '5173' : undefined);
 
 if (!rawPort) {
   throw new Error(
@@ -19,7 +19,16 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
+const basePath = process.env.BASE_PATH || (process.env.VERCEL ? '/' : undefined);
+const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+if (publicKey && !publicKey.startsWith('sb_publishable_')) {
+  let legacyRole: string | undefined;
+  try { legacyRole = JSON.parse(Buffer.from(publicKey.split('.')[1] || '', 'base64url').toString()).role; } catch { /* Reject unknown and privileged keys below. */ }
+  if (legacyRole !== 'anon') throw new Error('The browser requires a Supabase publishable or legacy anon key. Never use an administrator key.');
+}
+if (process.env.VERCEL && (!(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) || !(process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY))) {
+  throw new Error('Supabase public configuration is required for Vercel. Refusing to publish the local demo as a live site.');
+}
 
 if (!basePath) {
   throw new Error(
@@ -29,6 +38,10 @@ if (!basePath) {
 
 export default defineConfig({
   base: basePath,
+  define: {
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''),
+    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(publicKey),
+  },
   plugins: [
     react(),
     tailwindcss(),

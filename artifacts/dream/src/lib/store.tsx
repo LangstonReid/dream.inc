@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { liveEnabled, supabase } from './live/client';
+import { loadCapture, saveCapture, fetchInvite, type CaptureData } from './live/data';
 import { people } from '@/data/people';
 import { emptyAttendee, type AttendeeState } from './attendee/types';
 import { emptyAnalytics, type AnalyticsPreferences, type DreamCheckin } from './community-analytics';
@@ -20,6 +22,7 @@ export interface MeProfile {
 }
 
 export interface StoreState {
+  capture?: CaptureData;
   analytics: AnalyticsPreferences;
   dreamCheckins: Record<string, DreamCheckin>;
   role: Role;
@@ -57,15 +60,15 @@ function initialState(): StoreState {
     dreamCheckins: {},
     role: 'attendee',
     me: {
-      name: p.name,
-      bio: p.bio,
-      trying: p.trying,
-      help: p.help,
+      name: liveEnabled ? '' : p.name,
+      bio: liveEnabled ? '' : p.bio,
+      trying: liveEnabled ? '' : p.trying,
+      help: liveEnabled ? '' : p.help,
       giveCategory: p.giveCategory,
-      giveText: p.give,
+      giveText: liveEnabled ? '' : p.give,
       phone: '',
       notify: { text: true, email: true, digest: false },
-      onboarded: true,
+      onboarded: !liveEnabled,
     },
     saved: [],
     passed: [],
@@ -89,10 +92,12 @@ function initialState(): StoreState {
     inviteEventId: null,
     joinedEvents: [],
     attendee: emptyAttendee(),
+    ...(liveEnabled ? { capture: { userId: null, ownedEventIds: [], people: [] } } : {}),
   };
 }
 
 function load(): StoreState {
+  if (liveEnabled) return initialState();
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
@@ -104,6 +109,7 @@ function load(): StoreState {
 
 /** Write synchronously so callers can confirm persistence before acting on it. */
 export function saveState(s: StoreState): boolean {
+  if (liveEnabled) return false; // Live callers must await commit(), not claim a local save.
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
     return JSON.parse(localStorage.getItem(KEY) ?? 'null') !== null;
@@ -116,22 +122,122 @@ interface Ctx {
   state: StoreState;
   update: (fn: (s: StoreState) => StoreState) => void;
   reset: () => void;
+  commit: (fn: (s: StoreState) => StoreState) => Promise<void>;
+  ready: boolean;
+  sync: 'saved' | 'saving' | 'error';
+  error: string | null;
+  retry: () => Promise<void>;
+  refresh: () => Promise<void>;
+  loadInvite: (key: string) => Promise<void>;
 }
 
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<StoreState>(load);
+  const ref = useRef(state);
+  const persisted = useRef(state);
+  const generation = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const [ready, setReady] = useState(!liveEnabled);
+  const [sync, setSync] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [error, setError] = useState<string | null>(null);
+  const dirty = useRef(false);
+  const replace = useCallback((next: StoreState) => { ref.current = next; setState(next); }, []);
+  const refresh = useCallback(async () => {
+    if (!supabase || dirty.current) return;
+    const version = generation.current;
+    const auth = await supabase.auth.getUser();
+    if (auth.error && auth.error.name !== 'AuthSessionMissingError') throw new Error('Could not verify your session. Check your connection and retry.');
+    const user = auth.data.user;
+    const next = await loadCapture(user, initialState());
+    if (dirty.current || version !== generation.current) return;
+    // Public invite details may be needed before membership has been saved.
+    next.createdEvents = [...next.createdEvents, ...ref.current.createdEvents.filter(e => !next.createdEvents.some(n => n.id === e.id))];
+    persisted.current = next;
+    replace(next);
+  }, [replace]);
   useEffect(() => {
+    if (!supabase) return;
+    const client = supabase;
+    let alive = true;
+    const hydrate = async () => {
+      if (dirty.current) return;
+      try { await refresh(); if (alive) setError(null); }
+      catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Could not load your data.'); }
+      finally { if (alive) setReady(true); }
+    };
+    void hydrate();
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'USER_UPDATED') return;
+      if (event === 'SIGNED_IN' && ref.current.capture?.userId === session?.user.id) return;
+      if (event === 'USER_UPDATED' && ref.current.capture?.userId === session?.user.id) return;
+      generation.current++;
+      dirty.current = false;
+      persisted.current = initialState();
+      replace(initialState());
+      setReady(false);
+      queueMicrotask(() => { void hydrate(); });
+    });
+    const focus = () => { void hydrate(); };
+    const poll = window.setInterval(focus, 30000);
+    window.addEventListener('focus', focus);
+    return () => { alive = false; subscription.unsubscribe(); clearInterval(poll); window.removeEventListener('focus', focus); };
+  }, [refresh, replace]);
+  useEffect(() => {
+    if (liveEnabled) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch {
       /* storage full, keep in memory */
     }
   }, [state]);
-  const update = useCallback((fn: (s: StoreState) => StoreState) => setState(fn), []);
-  const reset = useCallback(() => setState(initialState()), []);
-  const value = useMemo(() => ({ state, update, reset }), [state, update, reset]);
+  const enqueue = useCallback((): Promise<void> => {
+    if (!liveEnabled || !ref.current.capture?.userId) return Promise.resolve();
+    dirty.current = true;
+    setSync('saving'); setError(null);
+    const version = generation.current;
+    const work = queue.current.catch(() => undefined).then(async () => {
+      if (version !== generation.current) return;
+      const snapshot = ref.current;
+      await saveCapture(persisted.current, snapshot, snapshot.capture!.userId!);
+      if (version !== generation.current) return;
+      persisted.current = snapshot;
+      if (ref.current === snapshot) { dirty.current = false; setSync('saved'); }
+    }).catch((e) => {
+      if (version === generation.current) { setSync('error'); setError(e instanceof Error ? e.message : 'Your changes could not be saved.'); }
+      throw e;
+    });
+    queue.current = work;
+    return work;
+  }, []);
+  const commit = useCallback(async (fn: (s: StoreState) => StoreState) => {
+    replace(fn(ref.current));
+    await enqueue();
+  }, [replace, enqueue]);
+  const update = useCallback((fn: (s: StoreState) => StoreState) => { void commit(fn).catch(() => undefined); }, [commit]);
+  const reset = useCallback(() => { if (!liveEnabled) replace(initialState()); }, [replace]);
+  const loadInvite = useCallback(async (key: string) => {
+    if (!liveEnabled) return;
+    const ev = await fetchInvite(key);
+    if (ev) {
+      const add = (s: StoreState) => ({ ...s, createdEvents: [...s.createdEvents.filter(e => e.id !== ev.id), ev] });
+      persisted.current = add(persisted.current); replace(add(ref.current));
+    }
+  }, [replace]);
+  useEffect(() => {
+    if (!liveEnabled) return;
+    const warn = (e: BeforeUnloadEvent) => { if (dirty.current) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+  const retry = useCallback(async () => {
+    if (!ready || !ref.current.capture?.userId) {
+      try { await refresh(); setError(null); setReady(true); setSync('saved'); }
+      catch (e) { setError(e instanceof Error ? e.message : 'Could not load your data.'); throw e; }
+    } else await enqueue();
+  }, [ready, refresh, enqueue]);
+  const value = useMemo(() => ({ state, update, reset, commit, ready, sync, error, retry, refresh, loadInvite }), [state, update, reset, commit, ready, sync, error, retry, refresh, loadInvite]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 

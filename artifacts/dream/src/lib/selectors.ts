@@ -8,7 +8,7 @@ import type { StoreState } from './store';
 import { resolveBranding } from './branding';
 
 export function getBaseEvents(s: StoreState): DreamEvent[] {
-  return [...events, ...s.createdEvents].map((event) => ({ ...event, ...s.eventPatches[event.id] }));
+  return [...(s.capture ? [] : events), ...s.createdEvents].map((event) => ({ ...event, ...s.eventPatches[event.id] }));
 }
 
 export function getBaseEvent(s: StoreState, id: string | undefined): DreamEvent | undefined {
@@ -19,7 +19,8 @@ export function getEvents(s: StoreState): DreamEvent[] {
   return getBaseEvents(s).map((patched) => {
     const event = patched;
     const custom = s.eventBrandingEnabled?.[event.id] ? s.eventBrandOverrides?.[event.id] : undefined;
-    const brand = resolveBranding(patched, s.organizationBrandDefaults, custom);
+    const defaults = s.capture && !s.capture.ownedEventIds.includes(event.id) ? {} : s.organizationBrandDefaults;
+    const brand = resolveBranding(patched, defaults, custom);
     return {
       ...patched,
       name: brand.eventDisplayName,
@@ -60,11 +61,13 @@ export function getMe(s: StoreState): Person {
 }
 
 export function getPerson(s: StoreState, id: string): Person | undefined {
+  if (s.capture) return s.capture.people.find(p => p.id === id);
   if (id === ME_ID) return getMe(s);
   return peopleById[id];
 }
 
 export function getMatches(s: StoreState): Match[] {
+  if (s.capture) return [];
   return [...matches, ...s.extraMatches].map((m) => (s.matchStatus[m.id] ? { ...m, status: s.matchStatus[m.id] } : m));
 }
 
@@ -84,6 +87,7 @@ export function isNew(m: Match): boolean {
 }
 
 export function getThreads(s: StoreState): Thread[] {
+  if (s.capture) return [];
   return [...threads, ...s.extraThreads]
     .map((t) => ({
       ...t,
@@ -102,12 +106,14 @@ export function threadForMatch(s: StoreState, matchId: string): Thread | undefin
 }
 
 export function eventPeople(eventId: string, s?: StoreState): Person[] {
+  if (s?.capture) return s.capture.people.filter(p => p.eventIds.includes(eventId));
   const list = people.filter((p) => p.eventIds.includes(eventId));
   if (s && s.joinedEvents.includes(eventId) && !list.some((p) => p.id === ME_ID)) list.unshift(getMe(s));
   return list;
 }
 
 export function getManual(s: StoreState) {
+  if (s.capture) return [];
   return [...s.manual, ...MANUAL_SEED].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
 }
 

@@ -1,2 +1,2 @@
-- [Attendee experience](attendee-experience.md) — Organizer-only attendee branding, account collection last, and the latest frontend-only scope override.
+- [Attendee experience](attendee-experience.md) — Organizer-branded onboarding, account collection last, local background analysis, and Vercel/Supabase capture-only scope.
 - [Community analytics](community-analytics.md) — Sentence-first organizer reporting, authentic non-AI copy, private exports, and distinct outcome definitions.

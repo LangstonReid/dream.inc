@@ -11,6 +11,7 @@ import { patchAccount, removeAccount } from '@/lib/attendee/account';
 import { deleteFile } from '@/lib/attendee/files';
 import { isEmail } from '@/lib/attendee/validate';
 import { cn } from '@/lib/utils';
+import { liveEnabled, requireSupabase } from '@/lib/live/client';
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -37,7 +38,7 @@ function Switch({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
 }
 
 export default function Settings() {
-  const { state, update } = useStore();
+  const { state, update, commit, retry } = useStore();
   const { account, event } = usePortal();
   const nav = useNavigate();
   const { toast } = useToast();
@@ -58,21 +59,34 @@ export default function Settings() {
         <div className="mb-2">
           <p className="eyebrow">Settings</p>
           <h1 className="h2 mt-2">Your account</h1>
-          <p className="mt-2 text-[14px] text-ink-muted">This preview keeps your account in this browser only.</p>
+          <p className="mt-2 text-[14px] text-ink-muted">{liveEnabled ? 'Your approved profile and preferences are saved securely to your account.' : 'This preview keeps your account in this browser only.'}</p>
         </div>
 
         <Section title="Name and email">
           <form
             className="flex flex-col gap-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (!name.first.trim() || !name.last.trim()) return setNameErr('First and last name are required.');
               if (!isEmail(name.email)) return setNameErr('Enter a valid email address.');
               const clash = Object.values(state.attendee.accounts).some((a) => a.id !== account.id && a.email.toLowerCase() === name.email.trim().toLowerCase());
               if (clash) return setNameErr('Another profile on this device uses that email.');
               setNameErr(null);
-              patch((a) => ({ ...a, firstName: name.first.trim(), lastName: name.last.trim(), email: name.email.trim() }));
-              toast({ title: 'Saved on this device' });
+              try {
+                if (liveEnabled) {
+                  let emailChange = false;
+                  if (name.email.trim() !== account.email) {
+                    const result = await requireSupabase().auth.updateUser({ email: name.email.trim() });
+                    if (result.error) throw result.error;
+                    emailChange = true;
+                  }
+                  await commit(s => patchAccount(s, account.id, a => ({ ...a, firstName: name.first.trim(), lastName: name.last.trim() })));
+                  toast({ title: 'Profile saved', description: emailChange ? 'Confirm the email change using the links Supabase sends. Your current sign-in email stays active until confirmation.' : undefined });
+                } else {
+                  patch((a) => ({ ...a, firstName: name.first.trim(), lastName: name.last.trim(), email: name.email.trim() }));
+                  toast({ title: 'Saved on this device' });
+                }
+              } catch (error) { setNameErr(error instanceof Error ? error.message : 'Could not save your changes.'); }
             }}
           >
             <div className="grid grid-cols-2 gap-3">
@@ -85,7 +99,7 @@ export default function Settings() {
           </form>
         </Section>
 
-        <Section title="Password" sub="Preview only. No password is saved or changed.">
+        <Section title="Password" sub={liveEnabled ? 'Choose a new password for your account.' : 'Preview only. No password is saved or changed.'}>
           {!showPasswordReset ? (
             <button
               type="button"
@@ -101,14 +115,18 @@ export default function Settings() {
             <form
               id="password-reset-form"
             className="flex flex-col gap-3"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (pw.next.length < 8) return setPwErr('Use at least 8 characters.');
               if (pw.next !== pw.confirm) return setPwErr('The two passwords do not match.');
               setPwErr(null);
+              if (liveEnabled) {
+                const result = await requireSupabase().auth.updateUser({ password: pw.next });
+                if (result.error) return setPwErr(result.error.message);
+              }
               setPw({ next: '', confirm: '' });
               setShowPasswordReset(false);
-              toast({ title: 'Password form accepted', description: 'Preview: nothing was saved or sent.' });
+              toast({ title: liveEnabled ? 'Password updated' : 'Password form accepted', description: liveEnabled ? undefined : 'Preview: nothing was saved or sent.' });
             }}
           >
             <div><label className="label" htmlFor="pw-new">New password</label><input id="pw-new" type="password" autoComplete="new-password" className="field" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} data-testid="input-new-password" /></div>
@@ -122,16 +140,16 @@ export default function Settings() {
           )}
         </Section>
 
-        <Section title="Connected Google account" sub="Preview: Google is never contacted.">
+        {!liveEnabled && <Section title="Connected Google account" sub="Preview: Google is never contacted.">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[15px] text-ink-2">{account.googleConnected ? `Connected as ${account.email} (preview)` : 'Not connected'}</p>
             <button className="btn btn-outline btn-sm" onClick={() => patch((a) => ({ ...a, googleConnected: !a.googleConnected }))} data-testid="button-toggle-google">
               {account.googleConnected ? 'Disconnect' : 'Connect (preview)'}
             </button>
           </div>
-        </Section>
+        </Section>}
 
-        <Section title="Notifications" sub="Preferences are saved, but this preview does not send email.">
+        <Section title="Notifications" sub={liveEnabled ? 'Preferences are saved to your account. Match and message notifications are not enabled yet.' : 'Preferences are saved, but this preview does not send email.'}>
           <Switch label="Email me on a new match" on={account.notify.newMatch} onChange={(v) => patch((a) => ({ ...a, notify: { ...a.notify, newMatch: v } }))} />
           <Switch label="Email me on a new message" sub="Only if you have not opened the app in 15 minutes" on={account.notify.newMessage} onChange={(v) => patch((a) => ({ ...a, notify: { ...a.notify, newMessage: v } }))} />
         </Section>
@@ -165,7 +183,7 @@ export default function Settings() {
 
         <Section title="Session">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <button className="btn btn-outline" onClick={() => { update((s) => ({ ...s, attendee: { ...s.attendee, sessionId: null } })); nav(`/i/${event.token}?welcome=1`); }} data-testid="button-logout">Log out on this device</button>
+            <button className="btn btn-outline" onClick={async () => { if (liveEnabled) { try { await retry(); } catch { return; } const result = await requireSupabase().auth.signOut(); if (result.error) { toast({ title: 'Could not sign out', description: result.error.message }); return; } } else update((s) => ({ ...s, attendee: { ...s.attendee, sessionId: null } })); nav(`/i/${event.token}?welcome=1`); }} data-testid="button-logout">Log out on this device</button>
             <button className="btn btn-ghost text-[#9a2a20]" onClick={() => setConfirmDelete(true)} data-testid="button-delete-account">Delete my profile</button>
           </div>
         </Section>
@@ -173,12 +191,18 @@ export default function Settings() {
         <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
           <AlertDialogContent className="max-w-[440px] rounded-[20px] border-line bg-paper">
             <AlertDialogTitle className="h3">Delete your profile?</AlertDialogTitle>
-            <AlertDialogDescription className="text-[15px] text-ink-muted">This removes your dreams, gives, background, resume file, and conversations from this browser for every event. It cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription className="text-[15px] text-ink-muted">{liveEnabled ? 'This permanently deletes your account and all saved event profiles from the database. Local onboarding drafts and original background files on this device are not uploaded and are not removed by this action.' : 'This removes your dreams, gives, background, resume file, and conversations from this browser for every event. It cannot be undone.'}</AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel className="btn btn-outline">Keep it</AlertDialogCancel>
               <AlertDialogAction
                 className="btn btn-ink"
-                onClick={() => {
+                onClick={async () => {
+                  if (liveEnabled) {
+                    const result = await requireSupabase().rpc('dream_delete_account');
+                    if (result.error) { toast({ title: 'Account not deleted', description: result.error.message }); return; }
+                    await requireSupabase().auth.signOut();
+                    nav('/'); return;
+                  }
                   account.memberships.forEach((m) => m.profile.resume && void deleteFile(m.profile.resume.fileId));
                   const token = event.token;
                   update((s) => removeAccount(s, account.id));

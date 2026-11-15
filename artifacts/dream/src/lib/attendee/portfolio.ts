@@ -2,6 +2,7 @@
 import type { LocalAccount, Membership, Outcome, OutcomeKind } from './types';
 import { computeMatches, type LocalMatch } from './matching';
 import type { Person } from '@/data/types';
+import { liveEnabled } from '@/lib/live/client';
 
 export interface MatchContext {
   eventId: string;
@@ -20,6 +21,7 @@ export const norm = (t: string) => t.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Matches across ALL memberships, independent of activeEventId. Deduped by person; best score wins. */
 export function computeAccountMatches(account: Pick<LocalAccount, 'id' | 'memberships'>): AccountMatch[] {
+  if (liveEnabled) return [];
   const byPerson = new Map<string, MatchContext[]>();
   for (const m of account.memberships) {
     for (const match of computeMatches(account.id, m)) {

@@ -11,6 +11,8 @@ import { logFunnel } from '@/lib/attendee/funnel';
 import { isEmail } from '@/lib/attendee/validate';
 import type { LocalAccount } from '@/lib/attendee/types';
 import type { StepProps } from './types';
+import { liveEnabled } from '@/lib/live/client';
+import { LiveAccountStep } from './live-account';
 
 type Errors = Partial<Record<'email' | 'password' | 'firstName' | 'lastName', string>>;
 
@@ -25,7 +27,11 @@ function GoogleMark() {
   );
 }
 
-export function AccountStep({ ev, draft, set, frame }: StepProps) {
+export function AccountStep(props: StepProps) {
+  return liveEnabled ? <LiveAccountStep {...props} /> : <DemoAccountStep {...props} />;
+}
+
+function DemoAccountStep({ ev, draft, set, frame }: StepProps) {
   const { state, update } = useStore();
   const nav = useNavigate();
   const a = draft.account;

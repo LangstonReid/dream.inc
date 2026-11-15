@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { DreamEvent } from '@/data/types';
 import type { LocalAccount } from '@/lib/attendee/types';
 import { DreamCheckinBanner } from './dream-checkin';
+import { liveEnabled } from '@/lib/live/client';
 
 const TABS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/matches', label: 'Matches', icon: Sparkle },
@@ -84,7 +85,7 @@ export function JoinedEvents({ account, onPicked }: { account: LocalAccount; onP
 }
 
 export function PortalShell({ event, children, bare, hideMobileTabs }: { event: DreamEvent; children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
-  const { state } = useStore();
+  const { state, sync } = useStore();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const account = currentAccount(state);
@@ -118,7 +119,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
             <div className="min-h-0 overflow-y-auto">
               <JoinedEvents account={account} />
             </div>
-            <p className="px-3 pt-2 text-[11px] text-ink-muted">Saved on this device</p>
+            <p className="px-3 pt-2 text-[11px] text-ink-muted">{liveEnabled ? sync === 'saving' ? 'Saving changes…' : sync === 'error' ? 'Changes not saved — see notice' : 'Saved to your account' : 'Saved on this device'}</p>
           </div>
         )}
       </aside>
@@ -143,7 +144,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
       </header>
 
       <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1040px] px-5 py-6 lg:px-12 lg:py-10', !hideMobileTabs && !bare && 'pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-12')}>
-        {account && !bare && <DreamCheckinBanner account={account} />}
+        {account && !bare && !liveEnabled && <DreamCheckinBanner account={account} />}
         {children}
       </main>
 
@@ -172,11 +173,12 @@ export function NoProfile() {
   return (
     <div style={ev ? eventStyle(ev.accent, ev.brandTheme, ev.brandAccentColor) : undefined} className="flex min-h-[100dvh] items-center justify-center bg-paper-2 px-6">
       <div className="card w-full max-w-[460px] p-8 text-center">
-        <h1 className="h3">No profile on this device</h1>
+        <h1 className="h3">{liveEnabled ? 'Join your first community' : 'No profile on this device'}</h1>
         <p className="mt-3 text-[15px] text-ink-muted">
-          Open your event link to get started. {events > 0 ? 'If you logged out, open the event link again and use the same email to sign back in.' : 'Profiles in this preview are saved in this browser only.'}
+          {liveEnabled ? 'Open the invitation link your organizer shared and complete your profile. Hosting a community instead? Create your first event.' : <>Open your event link to get started. {events > 0 ? 'If you logged out, open the event link again and use the same email to sign back in.' : 'Profiles in this preview are saved in this browser only.'}</>}
         </p>
         {ev && <Link to={`/i/${ev.token}`} className="btn btn-accent mt-6 w-full">Open {ev.name}</Link>}
+        {liveEnabled && <Link to="/org" className="btn btn-outline mt-6">Organizer dashboard</Link>}
       </div>
     </div>
   );

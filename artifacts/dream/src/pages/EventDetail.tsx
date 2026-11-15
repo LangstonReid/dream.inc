@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { CopyLink, joinUrl } from './EventNew';
 import { EventAnalytics } from './org/EventAnalytics';
 import BrandingSettings from '@/components/organizer/BrandingSettings';
+import { liveEnabled } from '@/lib/live/client';
 
 type Tab = 'dashboard' | 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
@@ -28,11 +29,14 @@ function StatusBadge({ s }: { s: PersonStatus }) {
 
 /* ---------------- Event dashboard ---------------- */
 function Dashboard({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
-  const series = signupSeries(ev.id);
+  const series = liveEnabled ? Array.from({ length: 14 }, (_, i) => {
+    const date = new Date(); date.setDate(date.getDate() - 13 + i);
+    return { label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), count: ppl.filter(p => new Date(p.joinedAt) <= date).length };
+  }) : signupSeries(ev.id);
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <Stat label="Invited" value={ppl.length} />
+        <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
         <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
         <Stat label="Matches made" value={ms.filter((m) => m.status !== 'skipped').length} />
         <Stat label="Intros accepted" value={ms.filter((m) => m.status === 'accepted').length} />
@@ -98,7 +102,7 @@ function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] })
   return (
     <div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats">
-        <Stat label="Invited" value={ppl.length} />
+        <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
         <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
         <Stat label="Matches made" value={ms.filter((m) => m.status !== 'skipped').length} />
         <Stat label="Intros accepted" value={ms.filter((m) => m.status === 'accepted').length} />
@@ -553,7 +557,7 @@ export default function EventDetail() {
         <div className="mt-8">
           {tab === 'dashboard' && <Dashboard ev={ev} ppl={ppl} ms={ms} />}
           {tab === 'people' && <People ev={ev} ppl={ppl} ms={ms} />}
-          {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
+          {tab === 'matches' && (liveEnabled ? <EmptyState sentence="Matching is not enabled yet. Attendee profiles are being collected securely." /> : <Matches ev={ev} ppl={ppl} ms={ms} />)}
           {tab === 'analytics' && <EventAnalytics key={ev.id} ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}
         </div>

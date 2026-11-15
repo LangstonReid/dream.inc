@@ -9,6 +9,7 @@ import { useStore } from '@/lib/store';
 import { slugify } from '@/lib/selectors';
 import { GIVE_CATEGORIES, type DreamEvent, type EventKind, type GiveCategory } from '@/data/types';
 import { cn } from '@/lib/utils';
+import { liveEnabled } from '@/lib/live/client';
 
 import { ACCENT_SWATCHES } from '@/data/content';
 
@@ -38,7 +39,8 @@ export function CopyLink({ url }: { url: string }) {
 }
 
 export default function EventNew() {
-  const { state, update } = useStore();
+  const { state, update, commit } = useStore();
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
   const [host, setHost] = useState('');
   const [line, setLine] = useState('');
@@ -69,13 +71,15 @@ export default function EventNew() {
 
   const valid = name.trim().length > 2 && host.trim().length > 2 && line.trim().length > 5 && cats.length > 0;
 
-  const save = () => {
+  const save = async () => {
+    setSaving(true); setErr('');
+    try {
     let token = slugify(name) || 'event';
     const taken = new Set([...state.createdEvents.map((e) => e.token), 'long-table', 'foundry-11', 'halyard']);
     let n = 2;
     while (taken.has(token)) token = `${slugify(name)}-${n++}`;
     const ev: DreamEvent = {
-      id: `ev-${Date.now()}`,
+      id: `ev-${crypto.randomUUID()}`,
       token,
       name: name.trim(),
       kind,
@@ -97,8 +101,12 @@ export default function EventNew() {
       ],
       createdAt: new Date().toISOString(),
     };
-    update((s) => ({ ...s, createdEvents: [...s.createdEvents, ev] }));
+    const add = (s: typeof state) => ({ ...s, createdEvents: [...s.createdEvents.filter(e => e.id !== ev.id), ev],
+      ...(s.capture ? { capture: { ...s.capture, ownedEventIds: [...s.capture.ownedEventIds, ev.id] } } : {}) });
+    if (liveEnabled) await commit(add); else update(add);
     setSaved(ev);
+    } catch (e) { setErr(e instanceof Error ? e.message : 'The event could not be saved. Please retry.'); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -115,7 +123,7 @@ export default function EventNew() {
             <div className="card card-lg p-6 sm:p-8">
               <p className="eyebrow">Saved</p>
               <h2 className="h3 mt-3">{saved.name} is ready for guests.</h2>
-              <p className="mt-3 text-[15px] text-ink-muted">Send this link however you already talk to your people: email, text, a group chat. Matching opens once 20 people finish.</p>
+              <p className="mt-3 text-[15px] text-ink-muted">Send this link however you already talk to your people: email, text, a group chat. {liveEnabled ? 'Their approved profiles will appear in your People tab. Matching is not enabled in this release.' : 'Matching opens once 20 people finish.'}</p>
               <div className="mt-6">
                 <CopyLink url={joinUrl(saved.token)} />
               </div>
@@ -174,12 +182,12 @@ export default function EventNew() {
                   <label className="btn btn-outline w-full cursor-pointer" data-testid="button-upload-logo">
                     <Upload size={16} />
                     {logo ? 'Replace logo' : 'Upload logo'}
-                    <input type="file" accept="image/*" className="sr-only" onChange={onLogo} />
+                    <input type="file" accept="image/*" className="sr-only" onChange={onLogo} disabled={liveEnabled} />
                   </label>
+                  {liveEnabled && <p className="caption mt-2">Image uploads are not enabled in this release. Your event uses its initials.</p>}
                   {logo && (
                     <button type="button" className="tlink mt-2 text-[13px]" onClick={() => setLogo(undefined)}>Remove</button>
                   )}
-                  {err && <p className="mt-2 text-[13px] text-ink" role="alert">{err}</p>}
                 </div>
                 <div>
                   <span className="label">Accent color</span>
@@ -207,8 +215,9 @@ export default function EventNew() {
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
                 <p className="caption">{valid ? 'Looks good.' : 'Add a name, a host, and your line to save.'}</p>
-                <button type="submit" className="btn btn-ink" disabled={!valid} data-testid="button-save-event">Save and get link</button>
+                <button type="submit" className="btn btn-ink" disabled={!valid || saving} data-testid="button-save-event">{saving ? 'Saving…' : 'Save and get link'}</button>
               </div>
+              {err && <p className="text-[13px] text-red-800" role="alert">{err}</p>}
             </form>
             <div className="lg:sticky lg:top-8">
               <p className="eyebrow mb-3">Live preview</p>

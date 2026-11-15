@@ -6,6 +6,8 @@ import { useStore, type Role } from '@/lib/store';
 import { getEvents, getThreads } from '@/lib/selectors';
 import { organization } from '@/data/content';
 import { Avatar, EventMark, Wordmark } from './dream';
+import { liveEnabled, requireSupabase } from '@/lib/live/client';
+import { currentAccount } from '@/lib/attendee/account';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
 
@@ -32,23 +34,29 @@ const NAV: Record<Role, NavItem[]> = {
 const ROLE_LABEL: Record<Role, string> = { attendee: 'Attendee', organizer: 'Organizer', admin: 'Super admin' };
 
 export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
-  const { state } = useStore();
+  const { state, retry } = useStore();
   const { pathname } = useLocation();
   const role = pathname.startsWith('/org') ? 'organizer' : state.role;
   const routeEventId = pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
   const currentEventId = routeEventId && getEvents(state).some((event) => event.id === routeEventId)
     ? routeEventId
-    : getEvents(state)[0]?.id ?? 'e1';
-  const items = role === 'organizer'
-    ? NAV.organizer.map((item) => item.label === 'Dashboard' ? { ...item, to: `/org/events/${currentEventId}?tab=people` } : item)
+    : getEvents(state).find(e => !state.capture || state.capture.ownedEventIds.includes(e.id))?.id;
+  const allItems = role === 'organizer'
+    ? NAV.organizer.map((item) => item.label === 'Dashboard' ? { ...item, to: currentEventId ? `/org/events/${currentEventId}?tab=people` : '/org' } : item)
     : NAV[role];
+  const items = liveEnabled ? allItems.filter(i => i.to !== '/org/billing') : allItems;
+  const visibleEvents = getEvents(state).filter(e => !state.capture || state.capture.ownedEventIds.includes(e.id));
   const unread = getThreads(state).filter((t) => t.unread).length;
   const isActive = (it: NavItem) => {
     const path = it.to.split('?')[0];
     return it.exact ? pathname === path : pathname === path || pathname.startsWith(path + '/');
   };
-  const who = role === 'attendee' ? state.me.name : role === 'organizer' ? organization.owner : 'Dream team';
-  const sub = role === 'attendee' ? 'Attendee' : role === 'organizer' ? organization.name : 'Super admin';
+  const account = currentAccount(state);
+  const who = liveEnabled ? `${account?.firstName ?? ''} ${account?.lastName ?? ''}`.trim() || account?.email || 'Your account' : role === 'attendee' ? state.me.name : role === 'organizer' ? organization.owner : 'Dream team';
+  const sub = liveEnabled ? account?.email ?? 'Organizer' : role === 'attendee' ? 'Attendee' : role === 'organizer' ? organization.name : 'Super admin';
+  const signOut = async () => {
+    try { await retry(); await requireSupabase().auth.signOut(); } catch { /* The live save banner keeps the unsaved change visible. */ }
+  };
 
   return (
     <div className="min-h-[100dvh] bg-paper lg:pl-[240px]">
@@ -70,7 +78,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
           <div className="mt-8">
             <p className="eyebrow px-3">Events</p>
             <div className="mt-2 flex flex-col gap-1">
-              {getEvents(state).map((e) => (
+              {visibleEvents.map((e) => (
                 <Link key={e.id} to={`/org/events/${e.id}`} className="navlink" data-active={pathname.startsWith(`/org/events/${e.id}`) ? 'true' : 'false'}>
                   <EventMark event={e} size={22} />
                   <span className="truncate">{e.name}</span>
@@ -79,6 +87,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
             </div>
           </div>
         )}
+        {liveEnabled && <button className="tlink mt-6 self-start px-3 text-sm" onClick={() => void signOut()}>Sign out</button>}
         <div className="mt-auto flex items-center gap-3 rounded-2xl px-3 py-2">
           <Avatar name={who} size={34} />
           <div className="min-w-0">
@@ -90,7 +99,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper px-6 lg:hidden">
         <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} className="text-[24px]" />
-        <span className="eyebrow">{ROLE_LABEL[role]}</span>
+        {liveEnabled ? <button className="tlink text-sm" onClick={() => void signOut()}>Sign out</button> : <span className="eyebrow">{ROLE_LABEL[role]}</span>}
       </header>
 
       <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-12 lg:py-12', !hideMobileTabs && !bare && 'pb-32 lg:pb-12')}>{children}</main>
