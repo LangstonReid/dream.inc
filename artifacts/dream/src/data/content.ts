@@ -3,13 +3,6 @@ import { people } from './people';
 import { events } from './events';
 import type { GiveCategory, ManualMatch, PlanId } from './types';
 
-export const pilotLogos = ['EF', 'KINN', 'EDC', 'Art of Mondays', '222', 'Founder Space'];
-
-export const pilotStats = [
-  { place: "Martha's Vineyard", kind: 'Summer dinner series', signups: 67, matches: 22, intros: 20 },
-  { place: 'EF demo', kind: 'Founder cohort', signups: 37, matches: 12, intros: 12 },
-];
-
 export const steps = [
   { n: '01', title: 'Guests write one Dream and one Give', body: 'Two sentences each. What they are trying to do right now, and what they can offer someone else in the room. It takes about three minutes.' },
   { n: '02', title: 'Dream reads the room and pairs people who fit', body: 'Every Dream is checked against every Give at your event. You see each pair and the reason before anyone is introduced.' },

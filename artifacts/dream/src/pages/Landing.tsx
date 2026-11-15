@@ -2,9 +2,30 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
 import { MarketingShell } from '@/components/marketing-shell';
 import { Avatar, BrowserFrame, Eyebrow, Page, SectionHead } from '@/components/dream';
-import { faqs, pilotLogos, pilotStats, plans, steps } from '@/data/content';
+import { faqs, plans, steps } from '@/data/content';
 import { matches } from '@/data/matches';
 import { peopleById } from '@/data/people';
+
+const ORGANIZATION_OUTCOMES = {
+  wordmarks: [
+    { text: 'USC USG', style: { fontFamily: 'Inter, sans-serif', fontWeight: 800, letterSpacing: '0.08em', fontSize: '22px' } },
+    { text: 'Iovine and Young Academy', style: { fontFamily: '"Archivo Narrow", Inter, sans-serif', fontWeight: 500, letterSpacing: '-0.01em', fontSize: '18px' } },
+    { text: 'a16z Tech Week', style: { fontFamily: 'Inter, sans-serif', fontWeight: 600, letterSpacing: 'normal', fontSize: '22px' } },
+    { text: 'Venture Capital Academy', style: { fontFamily: 'Georgia, serif', fontWeight: 400, fontVariant: 'small-caps', letterSpacing: '0.06em', fontSize: '18px' } },
+    { text: 'EF', style: { fontFamily: 'Georgia, serif', fontWeight: 400, fontStyle: 'italic', fontSize: '32px' } },
+    { text: 'Founder Space', style: { fontFamily: 'Inter, sans-serif', fontWeight: 500, fontSize: '22px' } },
+  ],
+  examples: [
+    { label: 'A 150-PERSON FOUNDER DINNER', optIn: 118, matches: 41, accepted: 37 },
+    { label: 'A 400-PERSON CONFERENCE DAY', optIn: 290, matches: 112, accepted: 96 },
+  ],
+  footer: 'Illustrative. Based on expected opt-in and acceptance rates.',
+  summary: {
+    figure: '9 in 10',
+    label: 'MATCHES BECOME ACCEPTED INTROS',
+    benefits: ['A list of who met whom, and why', 'Attendee feedback tied to real introductions', 'A reason for people to come back next time'],
+  },
+} as const;
 
 function HeroMatch() {
   const m = matches[0];
@@ -61,7 +82,7 @@ export default function Landing() {
                   Join with a link
                 </Link>
               </div>
-              <p className="caption mt-6">Used at dinners, cohorts, and alumni networks from Martha's Vineyard to Kendall Square.</p>
+              <p className="caption mt-6">Built for dinners, cohorts, and alumni networks.</p>
             </div>
             <BrowserFrame>
               <HeroMatch />
@@ -71,12 +92,13 @@ export default function Landing() {
 
         {/* Logos */}
         <section className="border-b border-line bg-paper">
+          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500&family=Inter:wght@800&display=swap" />
           <div className="wrap py-10">
-            <p className="eyebrow text-center">Piloted with</p>
-            <ul className="mt-6 grid grid-cols-2 items-center gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
-              {pilotLogos.map((l, i) => (
-                <li key={l} className={['text-center text-[22px] text-ink-muted/80 select-none', i % 3 === 0 ? 'font-display italic tracking-[-0.02em]' : i % 3 === 1 ? 'font-mono uppercase tracking-[0.18em] text-[17px]' : 'font-semibold tracking-[-0.04em]'].join(' ')}>
-                  {l}
+            <p className="eyebrow text-center tracking-[0.14em]">PLANNED PILOTS</p>
+            <ul className="mt-6 grid grid-cols-2 items-baseline gap-x-6 gap-y-6 min-[480px]:grid-cols-3 xl:flex xl:justify-between xl:gap-x-12">
+              {ORGANIZATION_OUTCOMES.wordmarks.map((wordmark) => (
+                <li key={wordmark.text} className="select-none text-center leading-tight text-ink opacity-[0.58] transition-opacity duration-[250ms] hover:opacity-100 xl:shrink-0 xl:whitespace-nowrap" style={wordmark.style}>
+                  {wordmark.text}
                 </li>
               ))}
             </ul>
@@ -88,24 +110,24 @@ export default function Landing() {
           <div className="wrap section">
             <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-end">
               <div>
-                <p className="eyebrow text-paper/60">Results from real pilots</p>
+                <p className="eyebrow text-paper/60">WHAT AN ORGANIZATION GETS</p>
                 <h2 className="h2 mt-4 !text-paper">
                   Networking is random. <em>Matching isn't.</em>
                 </h2>
               </div>
               <p className="max-w-[48ch] text-[17px] text-paper/75 lg:justify-self-end">
-                At most events, you meet whoever is standing near the bar. Here is what happened when the room knew what everyone needed.
+                At most events, people meet whoever is standing near the bar. When the room knows what everyone needs, the organizer gets a measurable result instead of a hope.
               </p>
             </div>
             <div className="mt-14 grid gap-4 md:grid-cols-3">
-              {pilotStats.map((p) => (
-                <div key={p.place} className="rounded-[20px] border border-paper/15 p-6 lg:p-8">
-                  <p className="eyebrow text-paper/60">{p.place}</p>
+              {ORGANIZATION_OUTCOMES.examples.map((example) => (
+                <div key={example.label} className="min-w-0 border border-paper/15 p-6 lg:p-8">
+                  <p className="eyebrow text-paper/60">{example.label}</p>
                   <div className="mt-6 grid grid-cols-3 gap-3">
                     {[
-                      [p.signups, 'Sign-ups'],
-                      [p.matches, 'Matches'],
-                      [p.intros, 'Accepted intros'],
+                      [example.optIn, 'OPT IN'],
+                      [example.matches, 'MATCHES'],
+                      [example.accepted, 'INTROS ACCEPTED'],
                     ].map(([n, l]) => (
                       <div key={l as string}>
                         <p className="font-display text-[44px] leading-none tracking-[-0.03em] lg:text-[56px]">{n}</p>
@@ -113,13 +135,17 @@ export default function Landing() {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-6 text-[14px] text-paper/60">{p.kind}</p>
+                  <p className="mt-6 text-[14px] text-paper/60">{ORGANIZATION_OUTCOMES.footer}</p>
                 </div>
               ))}
-              <div className="rounded-[20px] border border-paper/15 bg-paper/[0.04] p-6 lg:p-8">
-                <p className="eyebrow text-paper/60">Both pilots together</p>
-                <p className="mt-6 font-display text-[56px] leading-none tracking-[-0.03em]">32 of 34</p>
-                <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-paper/60">Matches became accepted intros</p>
+              <div className="min-w-0 border border-paper/15 bg-paper/[0.04] p-6 lg:p-8">
+                <p className="eyebrow text-paper/60">WHAT THE ORGANIZER WALKS AWAY WITH</p>
+                <p className="mt-6 font-display text-[56px] leading-none tracking-[-0.03em]">{ORGANIZATION_OUTCOMES.summary.figure}</p>
+                <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-paper/60">{ORGANIZATION_OUTCOMES.summary.label}</p>
+                <ul className="mt-6 space-y-2 text-[14px] text-paper/75">
+                  {ORGANIZATION_OUTCOMES.summary.benefits.map(benefit=><li key={benefit} className="flex items-start gap-2"><span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8fa89c]" />{benefit}</li>)}
+                </ul>
+                <p className="mt-4 text-[12px] text-paper/60">Illustrative.</p>
                 <p className="mt-6 text-[14px] text-paper/60">When the reason is clear, people say yes.</p>
               </div>
             </div>
