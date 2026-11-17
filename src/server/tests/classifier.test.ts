@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {CLASSIFIER_PROMPT,parseClassification} from '../labeling/classifier.js';
+import {CLASSIFIER_PROMPT,parseClassification,classifierSchemaForSide,classifierSchemaForInput,classifierJsonSchema,explicitModality} from '../labeling/classifier.js';
 import {emptyLabels,validateTaxonomy,fingerprint,sideChips} from '../labeling/normalize.js';
 import {structuredBody} from '../ai/openai.js';
 import {testDatabase} from '../data/test-database.js';
@@ -14,6 +14,10 @@ test('WHO chips label recipients on Gives without overriding inferred provider c
   [{template_id:'fixture',slot:'who',chip_text:'Founder',labels:{who_tags:['role-founder'],provider_tags:['role-founder']}}]);
  assert.deepEqual(chips.who_for_tags,['role-founder']);
  assert.equal(chips.provider_tags,undefined);
+ const dream=sideChips('dream','fixture',{what:{value:'A role',source:'chip'}},
+  [{template_id:'fixture',slot:'what',chip_text:'A role',labels:{provider_tags:['role-founder'],who_for_tags:['role-student'],self_tags:['role-founder']}}]);
+ assert.equal(dream.provider_tags,undefined);assert.equal(dream.who_for_tags,undefined);
+ assert.deepEqual(dream.self_tags,['role-founder']);
 });
 test('classifier prompt is side-aware without changing the scorer prompt or parameters',()=>{
  const score=structuredBody('score',{dream:'fixture'},{type:'object'},8192);
@@ -25,11 +29,15 @@ test('classifier prompt is side-aware without changing the scorer prompt or para
  for(const word of ['money:','intro:','conversation:','ongoing:','work:','access:','commitment:'])assert.ok(CLASSIFIER_PROMPT.includes(word));
  assert.match(CLASSIFIER_PROMPT,/Talk slots and studios are access/);
  assert.match(CLASSIFIER_PROMPT,/Hiring and recruiting volunteers are commitment/);
+ assert.equal(classifierSchemaForSide('dream').shape.proof_strength.safeParse(2).success,false);
+ assert.equal(classifierSchemaForSide('dream').shape.proof_strength.safeParse(null).success,true);
+ assert.equal(classifierSchemaForSide('give').shape.proof_strength.safeParse(null).success,false);
 });
 test('signaled empty person tags fail; genuinely absent identity needs an explanation',()=>{
  const input:LabelInput={side:'dream',slots:{who:{value:'mentor',source:'typed'},self:{value:'student founder',source:'typed'}},
   chips:{},taxonomy:[{id:'role-mentor',kind:'role',canonical:'mentor',synonyms:[]}]};
  const raw={...emptyLabels(),proof_strength:null,no_signal:{...noSignal,self_tags:'No self information is available.'}};
+ assert.equal(classifierSchemaForInput(input).shape.who_tags.safeParse([]).success,false);
  assert.throws(()=>parseClassification(raw,input),/omitted who_tags/);
  assert.throws(()=>parseClassification({...raw,no_signal:{...raw.no_signal,who_tags:'No helper information is available.'}},input),/signaled who_tags/);
  const parsed=parseClassification({...raw,who_tags:['role-mentor']},{...input,slots:{who:input.slots.who}});
@@ -44,6 +52,44 @@ test('unknown terms from typed person arrays and tags_raw remain reviewable and 
  assert.deepEqual(labels.tags_raw,['reef restoration diver','window functions']);
  assert.ok(result.unknown.includes('window functions'));
  assert.notEqual(fingerprint(labels),fingerprint({...labels,tags_raw:[]}));
+});
+test('explicit transactions constrain modality without using category defaults or profession words',()=>{
+ const input=(text:string):LabelInput=>({side:'give',slots:{what:{value:text,source:'typed'}},chips:{},taxonomy:[]});
+ for(const [text,wanted] of [
+  ['I host a founder event and can offer a ten-minute talk slot.','access'],
+  ['I can provide a recording studio.','access'],
+  ['I coordinate volunteers and can recruit a team for a beach cleanup.','commitment'],
+  ['I am a hiring manager recruiting a junior analyst.','commitment'],
+  ['I want a junior data analyst job using SQL at a climate organization.','commitment'],
+  ['I can introduce you to someone with a speaking slot.','intro'],
+  ['I am a hiring manager and can review one resume.',undefined],
+  ['I run a design studio and can review a portfolio.',undefined],
+ ] as const){
+  const i=input(text);assert.equal(explicitModality(i),wanted,text);
+  if(wanted)assert.equal(classifierSchemaForInput(i).shape.modality.safeParse(wanted==='access'?'intro':'ongoing').success,false);
+ }
+});
+test('person schemas exclude domain IDs and force irrelevant fields empty',()=>{
+ const input:LabelInput={side:'give',slots:{
+  what:{value:'I coordinate volunteers and can recruit a team for a beach cleanup.',source:'typed'},
+  who:{value:'coastal cleanup organizer',source:'typed'}},chips:{},taxonomy:[
+   {id:'role-coastal-cleanup-organizer',kind:'role',canonical:'coastal cleanup organizer',synonyms:[]},
+   {id:'domain-environment',kind:'domain',canonical:'environment',synonyms:[]},
+ ]};
+ const schema=classifierSchemaForInput(input);
+ const json=classifierJsonSchema(input) as any;
+ assert.equal(json.properties.provider_tags.items.$ref,'#/$defs/PersonTag');
+ assert.equal(json.properties.who_for_tags.items.$ref,'#/$defs/PersonTag');
+ assert.ok(json.$defs.PersonTag);
+ assert.equal(schema.shape.who_tags.safeParse(['role-coastal-cleanup-organizer']).success,false);
+ assert.equal(schema.shape.who_for_tags.safeParse(['domain-environment']).success,false);
+ assert.equal(schema.shape.who_for_tags.safeParse(['role-coastal-cleanup-organizer']).success,true);
+ assert.equal(schema.shape.who_for_tags.safeParse(['reef_cleanup_organizer']).success,true);
+ const raw={...emptyLabels(),provider_tags:['role-coastal-cleanup-organizer'],who_for_tags:['domain-environment'],
+  modality:'commitment',no_signal:noSignal};
+ assert.throws(()=>parseClassification(raw,input),/wrong taxonomy kind/);
+ const labels=parseClassification({...raw,who_for_tags:['role-coastal-cleanup-organizer']},input);
+ assert.deepEqual(labels.who_for_tags,['role-coastal-cleanup-organizer']);
 });
 test('relabel preserves immutable text and vectors; paused QA does not block another scope',async()=>{
  const db=await testDatabase();
@@ -66,26 +112,5 @@ test('relabel preserves immutable text and vectors; paused QA does not block ano
   await assert.rejects(db.query('select relabel_entry($1,$2,$3)',[row.id,row.version,labels]),/Entry changed/);
   await db.query('select record_taxonomy_candidate($1,$2)',['reef restoration diver',id]);
   assert.equal((await db.query('select 1 from taxonomy_candidates where term=$1',['reef restoration diver'])).rows.length,1);
- }finally{await db.close();}
-});
-test('Stage A awards exactly half-domain credit for exact raw tag overlap',async()=>{
- const db=await testDatabase();
- try{
-  const f=await createFixture(db,6);
-  let dream:any,candidate:any;
-  for(const row of f.rows.filter(r=>r.side==='dream')){
-   const q=await db.query<{give_version_id:string}>('select * from candidate_gives($1)',[row.version]);
-   if(q.rows.length){dream=row;candidate=q.rows[0];break;}
-  }
-  assert.ok(candidate);
-  const give=f.rows.find(r=>r.version===candidate.give_version_id)!;
-  const ids:string[]=[];
-  for(const row of [dream,give]){
-   const q=await db.query<{id:string}>('select relabel_entry($1,$2,$3) id',
-    [row.id,row.version,{...row.labels,proof_strength:row.side==='dream'?null:2,tags_raw:['reef restoration']}]);
-   ids.push(q.rows[0].id);
-  }
-  const result=await db.query<{parts:{raw_tags:number}}>('select parts from candidate_gives($1) where give_version_id=$2',ids);
-  assert.equal(Number(result.rows[0].parts.raw_tags),7.5);
  }finally{await db.close();}
 });

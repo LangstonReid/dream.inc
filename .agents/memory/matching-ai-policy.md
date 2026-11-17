@@ -7,7 +7,7 @@ Use a stronger mini-class model for Stage B's five-dimension judgments and a che
 
 **Why:** The user explicitly chose GPT-5 mini for judging whether a Give moves a Dream forward, and GPT-5 nano for schema-validated classification on November 15, 2026.
 
-**How to apply:** Honor the separate roles when preparing provider changes. The selected GPT-5 snapshots are documented for retirement on December 11, 2026; obtain approval for replacements rather than silently changing the quality/cost choice. Never enable paid AI or make paid calls without authorization; keep the working default on the deterministic stub.
+**How to apply:** Honor the separate roles when preparing provider changes. The selected GPT-5 snapshots are documented for retirement on December 11, 2026; obtain approval for replacements rather than silently changing the quality/cost choice. Never change provider settings or make new paid calls without authorization. Explicitly requested QA conversion, relabeling and rescoring authorize that QA work within its existing budget, not unrelated paid operations.
 
 The owner controls both setting the direct key/provider and authorizing the
 subsequent conversion. Preparing a switch, a QA dataset, or an estimate is not

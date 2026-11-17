@@ -1,4 +1,4 @@
-- [Attendee experience](attendee-experience.md) — Organizer-branded onboarding, private local background analysis, finalized UI, and stub-only matching infrastructure scope.
+- [Attendee experience](attendee-experience.md) — Organizer-branded onboarding, private local background analysis, finalized UI, and owner-controlled matching activation.
 - [Community analytics](community-analytics.md) — Sentence-first organizer reporting, authentic non-AI copy, private exports, and distinct outcome definitions.
 - [Bundled server entrypoints](server-entrypoints.md) — Separate CLI startup from reusable workers; bundling can invalidate module-level main-entry guards.
 - [Matching AI policy](matching-ai-policy.md) — Mini for matching judgments, nano for typed-slot classification; model changes and paid activation require approval.
@@ -8,3 +8,6 @@
 - [Supabase email configuration](auth-provider-settings.md) — Confirm provider redirects and production delivery settings; an accepted signup alone does not prove email delivery.
 - [Authentication provider choice](authentication-choice.md) — The user chose to retain Supabase rather than migrate existing accounts to Clerk.
 - [Hosted Supabase operations](hosted-supabase-operations.md) — Keep hosted fixture maintenance bounded, independently scoped, and resumable; never weaken TLS.
+- [SQL test runtime](sql-test-runtime.md) — Run SQL tests serially and keep PGlite lifecycles in separate test processes to avoid Node 24 WASM crashes.
+- [OpenAI schema references](openai-schema-references.md) — Structured-output references must target top-level definitions; share large tag enums there.
+- [Classifier factuality](classifier-factuality.md) — Valid taxonomy IDs can still be false; isolate role evidence and pass semantic examples before full paid reruns.

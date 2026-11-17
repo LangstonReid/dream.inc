@@ -200,3 +200,69 @@ The preview health endpoint returned HTTP 200 with a fresh worker claim,
 queued QA work, one running job, and zero failures. A claim proves the worker
 can take jobs, not that the full queue is drained. No real OpenAI response or
 published-code release was claimed or performed.
+
+## Later authorized live QA classification pass
+
+The earlier execution record above describes preparation, not the current
+provider state. The owner subsequently authorized live OpenAI conversion and a
+Dream QA-only classifier correction / reseed / relabel / rescore pass.
+
+The classifier now has its own prompt, explicit seven-modality definitions,
+side-aware person-tag semantics, null-only Dream proof strength, and schema-level
+minimum array sizes when explicit applicable role signals exist. Truly absent
+signals require an explanation; invalid classifications are failures, with one
+bounded same-contract retry rather than synthesized tags. The scorer system
+prompt, model, dimensions and completion settings are unchanged.
+
+The final data audit caught incorrect modalities and a domain ID incorrectly
+returned in an audience field. The corrected classifier contract constrains
+person/domain/stage fields to the proper approved IDs or explicit unknown terms,
+forces the other side's person arrays empty, and fixes the modality for
+unambiguous transaction phrases (not category defaults). Chip facts cannot
+restore irrelevant person fields. Large shared enums use named top-level
+definitions because the provider rejects references into nested properties.
+
+The vocabulary expansion added 61 new role IDs and 58 new domain IDs relative to
+the original vocabulary. Unsupported terms remain in `tags_raw` and are recorded
+as taxonomy candidates. Stage A receives a separate raw-overlap component worth
+half of the existing domain-overlap credit (7.5 points maximum); the other
+coefficients are unchanged. Null proof strength is neutral on mirror Dreams.
+
+`pnpm qa:revise --confirm` is the scoped, resumable paid operator command. It
+requires the exact marked QA scope, 24 unauthenticated QA identities, no outside
+memberships, and no accepted matches. It pauses that scope only, preserves its
+ledger/history, replaces duplicated fixture text with 144 substantively unique
+entries, and embeds only changed accepted text. Each subsequent `relabel_entry`
+job creates an immutable version and copies both embeddings without a model
+embedding request. Once all labels are verified, one scoring job per Dream
+rebuilds the directed candidate lists without redundant Give-wide rescans.
+
+The local checkpoint is under ignored `generated-artifacts/`; a completed
+checkpoint deliberately blocks accidental repetition. The report commands are:
+
+```bash
+pnpm exec tsx scripts/qa-status.ts > generated-artifacts/qa-classifier-final.json
+pnpm exec tsx scripts/render-qa-report.ts
+```
+
+An explicitly confirmed `--refine` run is permitted only after a higher
+classifier version is installed. It preserves the original pass/spend baseline,
+records the prior stage, and skips embeddings for unchanged accepted text.
+
+Reports separate current vectors/labels from retained history, Stage A-only
+directions from model-scored directions, all-time QA jobs from this pass, and
+confirmed actual cents from unresolved reservations. A failed or interrupted
+provider response is never assumed free. Labeling allows a longer transport
+timeout; scoring transport settings are unchanged. Conversion estimates now
+allow four label transport/validation attempts and two embedding attempts.
+
+### QA accuracy status
+
+The completed classifier pass is **not accuracy-approved**. Structural checks
+passed, but manual sampling still found buying/partnering modality errors,
+unrelated recipient roles and unsupported domains. A bounded same-model,
+higher-reasoning experiment was not promoted: it still inferred ownership from
+management. Further paid reruns stopped. The active source remains classifier
+version 3; the unpromoted contract and response sample are retained among the
+generated audit files. Do not treat a drained queue as readiness to enable
+matching for real communities. Scorer prompts and weights remain unchanged.

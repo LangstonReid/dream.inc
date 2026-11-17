@@ -9,9 +9,9 @@ Invite/onboarding pages use the organizer's event identity, logo, and colors, ne
 
 **How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Keep event context visible without making it the portal's primary identity. Do not expose developer role-switching controls in attendee screens.
 
-The user authorized hosted Supabase relational activation, live match UI wiring, deterministic stub labeling/scoring, job queues, and a prepared paid-provider switch. Real paid calls are not yet authorized; leave AI_PROVIDER=stub and never enable OpenAI automatically.
+The owner authorized live OpenAI matching conversion and explicit Dream QA relabel/rescore passes. This supersedes the earlier stub-only matching brief, but does not authorize unrelated paid work, higher budgets, or uploading private browser-local background documents.
 
-**Why:** The November 15, 2026 activation brief supersedes capture-only and preparation-only scope, while explicitly forbidding paid calls and requiring the existing UI to remain unchanged.
+**Why:** The owner explicitly authorized the provider switch and subsequent QA classification audit on November 16, 2026. Their separate local-background privacy decision remains in force.
 
 **How to apply:** Wire the existing screens through data adapters without redesigning layouts or components. Change copy only where the activation brief explicitly permits it. Do not upload browser-local drafts, background text, or demo data. Read the optional OpenAI key from plain server environment variables, not managed-AI credentials.
 

@@ -37,7 +37,11 @@ test('unpaid offline contract dry-run validates all request shapes and response 
   });
   try{
     const p=new OpenAIProvider('offline-scope',http);
-    assert.equal((await p.labelEntry({side:'dream',slots:{what:{value:'Learn SQL',source:'typed'}},chips:{},taxonomy:[]})).labeler,LABEL_MODEL);
+    assert.equal((await p.labelEntry({side:'dream',slots:{what:{value:'Learn SQL',source:'typed'},
+      who:{value:'educator',source:'typed'},self:{value:'student',source:'typed'}},chips:{},taxonomy:[
+       {id:'role-educator',kind:'role',canonical:'educator',synonyms:[]},
+       {id:'role-student',kind:'role',canonical:'student',synonyms:[]},
+      ]})).labeler,LABEL_MODEL);
     assert.equal((await p.embed(['one','two']))[0].length,1536);
     const score=await p.scoreCandidates('Learn SQL',[{candidateId:'original-version-id',text:'Teach SQL',prescore:80,parts:{}}]);
     assert.equal(score[0].candidateId,'original-version-id');

@@ -4,7 +4,7 @@ import { type LabelInput,type LabelRow } from '../labeling/types.js';
 import {LABEL_VERSION} from '../config.js';
 import { reserveSpend,recordSpend,releaseSpend } from '../data/spend.js';
 import {SCORING_MODEL,LABEL_MODEL,EMBEDDING_MODEL,OPENAI_EMBEDDING_SPACE,MODEL_PRICES} from './models.js';
-import {CLASSIFIER_PROMPT,classifierSchema,parseClassification} from '../labeling/classifier.js';
+import {CLASSIFIER_PROMPT,classifierJsonSchema,parseClassification} from '../labeling/classifier.js';
 
 const scoresSchema=z.array(z.object({
   candidateId:z.string(),dims:z.object({direct:z.number().min(0).max(100),indirect:z.number().min(0).max(100),
@@ -12,6 +12,11 @@ const scoresSchema=z.array(z.object({
   total:z.number().int().min(0).max(100),reason:z.string().refine(s=>s.trim().split(/\s+/).length<=12),
 }).strict());
 type JsonSchema=Record<string,unknown>;
+function labelPayload(input:LabelInput){
+  // Aliases are resolved on the server; repeating them in the model input
+  // adds tokens without changing the approved IDs available in the schema.
+  return {...input,taxonomy:input.taxonomy.map(({id,kind,canonical})=>({id,kind,canonical}))};
+}
 export function structuredBody(kind:'label'|'score'|'why',input:unknown,schema:JsonSchema,max:number){
   return {model:kind==='label'?LABEL_MODEL:SCORING_MODEL,reasoning_effort:'minimal',
     messages:[{role:'system',content:kind==='label'?CLASSIFIER_PROMPT:untrusted},{role:'user',content:JSON.stringify(input)}],
@@ -23,9 +28,8 @@ function requestCents(body:Record<string,unknown>,maxOutput:number){
   return Math.max(.001,(Buffer.byteLength(JSON.stringify(body))*price.input+maxOutput*price.output)/10000);
 }
 export async function estimatePreparationCents(input:LabelInput,texts:string[],typed:boolean){
-  const {zodToJsonSchema}=await import('zod-to-json-schema');
-const label=typed?requestCents(structuredBody('label',input,zodToJsonSchema(classifierSchema,{$refStrategy:'none'}) as JsonSchema,8192),8192):0;
-  return 2*(label+requestCents({model:EMBEDDING_MODEL,dimensions:1536,input:texts},0));
+ const label=typed?requestCents(structuredBody('label',labelPayload(input),classifierJsonSchema(input) as JsonSchema,8192),8192):0;
+  return 4*label+2*requestCents({model:EMBEDDING_MODEL,dimensions:1536,input:texts},0);
 }
 // One client per process; no credentials or response bodies are logged.
 export class OpenAIHTTP {
@@ -42,7 +46,7 @@ export class OpenAIHTTP {
       let r:Response;
       try {r=await this.io.fetch(`https://api.openai.com/v1/${path}`,{method:'POST',
         headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},
-        body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}
+        body:JSON.stringify(body),signal:AbortSignal.timeout(kind==='label'?60000:20000)});}
       catch {
         // Outcome is unknown: retain the conservative reservation for review.
         if(!attempt){await new Promise(resolve=>setTimeout(resolve,500));continue;}
@@ -51,6 +55,14 @@ export class OpenAIHTTP {
       if(!r.ok){
         // Explicit client/rate rejection is not billable. 5xx is uncertain.
         if(r.status>=400&&r.status<500)await this.io.releaseSpend(reservation);
+         if(kind==='label'&&r.status===400){
+           const error=await r.json().catch(()=>null) as any;
+           const message=error?.error?.message;
+           // Schema errors contain only field paths/approved vocabulary, not
+           // attendee input. Never echo authentication errors or other bodies.
+           if(typeof message==='string'&&/^Invalid schema for response_format/.test(message))
+             throw new Error(`Classifier schema rejected: ${message.slice(0,1500)}`);
+         }
         if(!attempt&&(r.status===429||r.status>=500)){await new Promise(resolve=>setTimeout(resolve,500));continue;}
         throw new Error(`Provider request failed (${r.status})`);
       }
@@ -79,9 +91,20 @@ export class OpenAIProvider implements AIProvider {
   }
   async labelEntry(input:LabelInput):Promise<LabelRow> {
     // Full JSON schema is derived from the same validator used on return.
-    const {zodToJsonSchema}=await import('zod-to-json-schema');
-    const schema=zodToJsonSchema(classifierSchema,{$refStrategy:'none'}) as JsonSchema;
-    return {...parseClassification(await this.structured('label',input,schema,8192),input),labeler:LABEL_MODEL,label_version:LABEL_VERSION};
+    const schema=classifierJsonSchema(input) as JsonSchema;
+    let retry=false;
+    for(let attempt=0;attempt<2;attempt++){
+      const raw=await this.structured('label',labelPayload(input),schema,8192);
+      try{
+        const labels=parseClassification(raw,input);
+        if(retry)labels.flags.push('classifier_validation_retry');
+        return {...labels,labeler:LABEL_MODEL,label_version:LABEL_VERSION};
+      }catch(error){
+        if(attempt)throw error;
+        retry=true; // Same prompt/input/schema; never synthesize missing tags.
+      }
+    }
+    throw new Error('Classifier validation failed');
   }
   async embed(texts:string[]):Promise<number[][]> {
     const data=await this.http.request(this.scope,'embed','embeddings',{model:EMBEDDING_MODEL,dimensions:1536,input:texts},0);

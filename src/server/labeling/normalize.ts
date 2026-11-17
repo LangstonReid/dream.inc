@@ -50,8 +50,11 @@ export function sideChips(side:'dream'|'give',template:string,slots:Slots,map:Ch
     const other=chipLabels(template,withoutWho,map);
     if(other.provider_tags?.length)labels.provider_tags=other.provider_tags;
     else delete labels.provider_tags;
-    if(side==='give')labels.who_tags=[];
   }
+  // Generic historical chip maps must not restore the other side's fields
+  // after the model has satisfied its side-specific output contract.
+  if(side==='dream'){delete labels.provider_tags;delete labels.who_for_tags;}
+  else{delete labels.who_tags;delete labels.self_tags;}
   return labels;
 }
 export function validateTaxonomy(labels:LabelRow,terms:Term[]):{labels:LabelRow;unknown:string[]} {
@@ -62,7 +65,7 @@ export function validateTaxonomy(labels:LabelRow,terms:Term[]):{labels:LabelRow;
   for(const key of tagKeys.filter(k=>k!=='entities')) {
     labels[key]=sorted(labels[key].flatMap(tag=>{
       const t=lookup.get(lookupKey(tag));
-      if(!t){unknown.push(norm(tag));return [];}
+      if(!t){unknown.push(norm(tag));labels.flags.push(`raw_tag:${key}:${lookupKey(tag)}`);return [];}
       if((key==='domain_tags'&&t.kind!=='domain')||(key==='stage_tags'&&t.kind!=='stage')){unknown.push(norm(tag));return [];}
       if(['who_tags','provider_tags','who_for_tags','self_tags'].includes(key)&&!['role','stage'].includes(t.kind)){unknown.push(norm(tag));return [];}
       return [t.id];

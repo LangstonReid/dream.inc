@@ -13,7 +13,7 @@ async function main(){
     currentNonDeletedVersions:inventory.length,versionsToConvert:pending.length,
     typedVersions:pending.filter(e=>Object.values(e.version.slots).some(s=>s.source==='typed')).length,
     estimatedMigrationUpperBoundCents:plan.reduce((n,p)=>n+p.estimated_cents,0),organizations:plan},null,2));
-  console.log('Estimate includes two attempts per label/embed request. Future scoring is charged separately within each organization budget.');
+  console.log('Estimate includes up to four label attempts (transport plus validation retries) and two embedding attempts. Future scoring is charged separately within each organization budget.');
   if(!process.argv.includes('--confirm')){console.log('No paid calls made. Add --confirm only after configuring AI_PROVIDER and OPENAI_API_KEY.');return;}
   if(process.env.AI_PROVIDER!=='openai')throw new OperatorError('AI_PROVIDER must be openai to confirm a provider switch. Nothing paid was started.');
   if(!process.env.OPENAI_API_KEY)throw new OperatorError('OPENAI_API_KEY is required. Nothing paid was started.');

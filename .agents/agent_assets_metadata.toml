@@ -5,12 +5,40 @@ generated = []
 id = "pmkH3Zrau5Vj3JXNoOpSr"
 uri = "file://generated-artifacts/classifier-contracts.html"
 type = "html"
-title = "Classifier prompts and schemas — before and after"
-description = "Exact previous and new system prompts, with complete JSON schemas. Scorer behavior is unchanged."
+title = "Classifier prompt and schemas — before and after"
+description = "Exact previous and active classifier prompts and JSON schemas."
 logical_id = "8b7434f1-8817-4201-8107-69b38017f863"
-content_hash = "sha256:3f2fda2c8f8986b753864561378d2e69bdc65d5d73db9440c859d5cfca522d8e"
-size = 13033
-mtime_ms = 1794899463440
-storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8b7434f1-8817-4201-8107-69b38017f863/888619d6-56cb-4490-b81b-97febc5bbf37"
-storage_version_token = "1794899549287104"
+content_hash = "sha256:f7d5875c4c2e901f85364046246150ce6a8effb73043f5e8d6df11db4955fa30"
+size = 47684
+mtime_ms = 1794903484396
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8b7434f1-8817-4201-8107-69b38017f863/4e2bf7e8-f701-418b-ad7b-6ef96f68017e"
+storage_version_token = "1794905157408672"
 content_type = "text/html"
+
+[[outputs]]
+id = "qwLL2gblmRrOFK0bUCFBP"
+uri = "file://generated-artifacts/qa-classifier-audit.html"
+type = "html"
+title = "Dream QA — full seven-part audit"
+description = "All requested counts, spend, top pairs, qualifying floor pairs, ten sampled labels and taxonomy candidates. Remaining accuracy failures are explicitly marked."
+logical_id = "66a06cf2-dd46-46e0-a41b-92ae0a567a5c"
+content_hash = "sha256:60fb23757e3e1a9f13f8c07ce5ae11310fd81a603b7a887f417ac9ddf0933477"
+size = 183203
+mtime_ms = 1794905115572
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/66a06cf2-dd46-46e0-a41b-92ae0a567a5c/d3adf8fe-07e1-4975-89fa-399d7166a0b6"
+storage_version_token = "1794905156920953"
+content_type = "text/html"
+
+[[outputs]]
+id = "eNtNwTiFKwSpxDB2-zQeS"
+uri = "file://generated-artifacts/qa-classifier-final.json"
+type = "unspecified"
+title = "Dream QA — raw audit data"
+description = "Machine-readable snapshot including confirmed spend, unresolved reservation, current and historical counts, label samples and semantic audit findings."
+logical_id = "6cfacf66-8404-4f3d-960e-26a39a48fffe"
+content_hash = "sha256:9b80e8d439f80cc305b77a9485c39dda351637f0ab614b579955da0385096999"
+size = 309492
+mtime_ms = 1794905114360
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/6cfacf66-8404-4f3d-960e-26a39a48fffe/ceac7989-4428-4b31-a358-e682bb122096"
+storage_version_token = "1794905157815725"
+content_type = "application/octet-stream"
