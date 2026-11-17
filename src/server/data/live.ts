@@ -37,34 +37,7 @@ export async function publicRoomPreview(key:string){
   previews.set(key,{until:Date.now()+60000,rows});return rows;
 }
 export async function attendeeMatches(actor:string){
-  const memberships=checked(await db().from('scope_memberships').select('scope_id').eq('person_id',actor).is('left_at',null))??[];
-  if(!memberships.length)return [];
-  const matches=checked(await db().from('matches').select('*').in('scope_id',memberships.map(m=>m.scope_id))
-    .or(`person_a.eq.${actor},person_b.eq.${actor}`).order('created_at',{ascending:false}).limit(500))??[];
-  const visible=matches.filter(m=>!m.blocked_by&&(m.person_a===actor?!m.declined_by_a_at:!m.declined_by_b_at));
-  if(!visible.length)return [];
-  const versions=checked(await db().from('entry_versions').select('id,entry_id,accepted_text')
-    .in('id',visible.flatMap(m=>[m.matched_dream_version_id,m.matched_give_version_id])))??[];
-  const entries=checked(await db().from('entries').select('id,person_id').in('id',versions.map(v=>v.entry_id)))??[];
-  const otherIds=[...new Set(visible.map(m=>m.person_a===actor?m.person_b:m.person_a))];
-  const people=checked(await db().from('people').select('id,first_name,last_name').in('id',otherIds))??[];
-  const scopes=checked(await db().from('scopes').select('id,event_id').in('id',memberships.map(m=>m.scope_id)))??[];
-  const eventIds=scopes.map(s=>s.event_id).filter(Boolean);
-  const events=eventIds.length?checked(await db().from('events').select('id,legacy_id').in('id',eventIds))??[]:[];
-  const pairs=checked(await db().from('pair_scores').select('person_a,person_b,scope_id,headline_score')
-    .in('scope_id',memberships.map(m=>m.scope_id)).or(`person_a.eq.${actor},person_b.eq.${actor}`).limit(500))??[];
-  return visible.flatMap(m=>{
-    const dream=versions.find(v=>v.id===m.matched_dream_version_id),give=versions.find(v=>v.id===m.matched_give_version_id);
-    const ownDream=entries.find(e=>e.id===dream?.entry_id)?.person_id===actor;
-    const other=people.find(p=>p.id===(m.person_a===actor?m.person_b:m.person_a));
-    const event=events.find(e=>e.id===scopes.find(s=>s.id===m.scope_id)?.event_id);
-    if(!dream||!give||!other||!event)return [];
-    return [{id:m.id,eventId:event.legacy_id,personId:other.id,name:`${other.first_name} ${other.last_name}`.trim(),
-      mine:ownDream?dream.accepted_text:give.accepted_text,theirs:ownDream?give.accepted_text:dream.accepted_text,
-      direction:ownDream?'help-you':'help-other',explanation:m.intro_text??'',createdAt:m.created_at,
-      score:pairs.find(p=>p.scope_id===m.scope_id&&p.person_a===m.person_a&&p.person_b===m.person_b)?.headline_score??0,
-      accepted:!!(m.person_a===actor?m.accepted_by_a_at:m.accepted_by_b_at)}];
-  });
+  return rpc('attendee_intro_matches',{p_actor:actor});
 }
 export async function respondToMatch(actor:string,id:string,accept:boolean){
   await rpc('respond_to_match',{p_actor:actor,p_match:id,p_accept:accept});

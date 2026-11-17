@@ -77,5 +77,11 @@ export async function matchForIntro(id:string) {
 }
 export async function saveIntro(id:string,text:string) {checked(await db().from('matches').update({intro_text:text}).eq('id',id).is('intro_text',null));}
 export async function pendingIntros(scope:string) {
-  return checked(await db().from('matches').select('id').eq('scope_id',scope).is('anonymized_at',null).is('intro_text',null).limit(20))??[];
+  return rpc<{id:string}[]>('claim_pending_intros',{p_scope:scope});
+}
+export async function claimIntro(scope:string,id:string) {
+  return (await rpc<{id:string}[]>('claim_pending_intros',{p_scope:scope,p_match:id})).length>0;
+}
+export async function releaseIntro(id:string) {
+  checked(await db().from('matches').update({intro_claimed_at:null}).eq('id',id).is('intro_text',null));
 }

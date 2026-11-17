@@ -24,5 +24,7 @@ export const CaptureInputAction = {
   admin: 'admin',
   entry: 'entry',
   respond: 'respond',
+  'accept-intro': 'accept-intro',
+  'decline-intro': 'decline-intro',
   communications: 'communications',
 } as const;

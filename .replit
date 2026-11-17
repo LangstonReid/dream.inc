@@ -24,3 +24,5 @@ timeoutMs = 20000
 [userenv.shared]
 AI_PROVIDER = "openai"
 DREAM_RELATIONAL_BACKEND = "true"
+DREAM_APP_URL = "https://live.dream.inc"
+NOTIFICATION_FROM = "hello@dream.inc"

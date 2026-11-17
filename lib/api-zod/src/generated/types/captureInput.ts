@@ -16,6 +16,8 @@ export interface CaptureInput {
      * three Dreams and three Gives. event accepts event presentation fields.
      * invite accepts a token string. Matching and communication operations
      * check the authenticated caller's active scope and consent.
+     * accept-intro and decline-intro accept only an object with id, a match UUID.
+     * The caller's person ID is derived from the verified access token.
      */
   payload?: unknown;
 }

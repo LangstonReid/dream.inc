@@ -13,6 +13,11 @@ export const accountSchema=z.object({firstName:z.string().trim().min(1).max(100)
   notify:z.object({newMatch:z.boolean(),newMessage:z.boolean()}),activeEventId:z.string().max(100)}).strict();
 export const eventSchema=z.object({id:z.string().min(1).max(100),name:z.string().trim().min(1).max(200),token:z.string().regex(/^[a-z0-9][a-z0-9-]{2,79}$/),active:z.boolean()}).passthrough();
 export async function loadCaptureSnapshot(actor:string) {return rpc<any>('capture_snapshot',{p_actor:actor});}
+export const introResponseSchema=z.object({id:z.string().uuid()}).strict();
+export async function respondToIntro(actor:string,input:unknown,accept:boolean) {
+  const {id}=introResponseSchema.parse(input);
+  await rpc('respond_to_match',{p_actor:actor,p_match:id,p_accept:accept});
+}
 export async function saveProfile(actor:string,profile:unknown) {
   const p=accountSchema.parse(profile);
   return rpc('capture_settings',{p_actor:actor,p_profile:p});

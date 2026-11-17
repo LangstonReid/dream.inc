@@ -18,6 +18,14 @@ export interface LocalMatch {
   topic: Topic;
   explanation: string;
   createdAt: string;
+  intro?: {
+    accepted: boolean;
+    declined: boolean;
+    unlocked: boolean;
+    email: string | null;
+    links: Record<string, string>;
+    mailto: string | null;
+  };
 }
 
 function overlap(a: string, b: string) {
@@ -31,6 +39,10 @@ function overlap(a: string, b: string) {
 export function displayName(name: string): string {
   const [f, l] = name.split(' ');
   return l ? `${f} ${l[0]}.` : f;
+}
+
+export function introMailto(row:{unlocked:boolean;email:string|null;host:string}):string|null {
+  return row.unlocked&&row.email?`mailto:${encodeURIComponent(row.email)}?subject=${encodeURIComponent(`${row.host} introduced us on Dream`)}`:null;
 }
 
 export function matchId(accountId: string, personId: string) {
@@ -76,6 +88,7 @@ export function computeMatches(accountId: string, m: Membership): LocalMatch[] {
 }
 
 export function summaryLine(x: LocalMatch): string {
+  if (x.intro) return `${x.mine} · ${x.explanation}`;
   const first = x.person.name.split(' ')[0];
   return x.direction === 'help-you' ? `${first} can help with: ${upperFirst(clip(x.mine, 9))}` : `You can help ${first} with: ${upperFirst(x.person.dreamShort)}`;
 }

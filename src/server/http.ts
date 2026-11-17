@@ -2,8 +2,8 @@ import {timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
 import {providerMode,relationalEnabled} from './config.js';
 import {authenticate,ensurePerson} from './data/client.js';
-import {loadCaptureSnapshot,saveProfile,savePreferences,saveEvent,saveMembership,invite} from './data/capture.js';
-import {getOrganizerMatches,getRoomPreview,acceptPair,skipPair,markSeen,matchForIntro,saveIntro} from './data/matching.js';
+import {loadCaptureSnapshot,saveProfile,savePreferences,saveEvent,saveMembership,invite,respondToIntro} from './data/capture.js';
+import {getOrganizerMatches,getRoomPreview,acceptPair,skipPair,markSeen,matchForIntro,saveIntro,claimIntro,releaseIntro} from './data/matching.js';
 import {adminMetrics,enqueueIntroRetry} from './data/jobs.js';
 import {providerForScope} from './ai/index.js';
 import {legacyRequest} from './data/legacy.js';
@@ -14,7 +14,7 @@ import {communicate} from './data/communications.js';
 import {dispatchNotifications} from './notifications.js';
 export interface APIRequest {method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown}
 export interface APIResponse {status:(n:number)=>APIResponse;json:(v:unknown)=>unknown;setHeader:(n:string,v:string)=>unknown}
-const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond','communications']),payload:z.unknown().optional()}).strict();
+const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond','accept-intro','decline-intro','communications']),payload:z.unknown().optional()}).strict();
 export async function handleCapture(req:APIRequest,res:APIResponse){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
@@ -63,6 +63,9 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
         const p=z.object({id:z.string().uuid(),accept:z.boolean()}).strict().parse(body.payload);
         data=await respondToMatch(actor,p.id,p.accept);break;
       }
+      case 'accept-intro':case 'decline-intro':{
+        data=await respondToIntro(actor,body.payload,body.action==='accept-intro');break;
+      }
       case 'accept':case 'skip':case 'seen':{
         const p=z.object({scope:z.string().uuid(),a:z.string().uuid(),b:z.string().uuid()}).parse(body.payload);
         if(body.action==='skip')data=await skipPair(actor,p.scope,p.a,p.b);
@@ -70,15 +73,15 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
         else{
           data=await acceptPair(actor,p.scope,p.a,p.b);
           const m=await matchForIntro(String(data));
-          if(!m.match.intro_text)try{await saveIntro(String(data),await providerForScope(p.scope).writeIntro({dream:m.dream,give:m.give}));}
-          catch{await enqueueIntroRetry(p.scope);}
+          if(!m.match.intro_text&&await claimIntro(p.scope,String(data)))try{await saveIntro(String(data),await providerForScope(p.scope).writeIntro({dream:m.dream,give:m.give}));}
+          catch{await releaseIntro(String(data));await enqueueIntroRetry(p.scope);}
         }
         break;
       }
     }
     // Delivery failure must not turn a committed message into a failed send.
     // Durable outbox status is displayed separately from saved conversation data.
-    if(['communications','accept','respond'].includes(body.action))await dispatchNotifications().catch(()=>undefined);
+    if(body.action==='communications')await dispatchNotifications().catch(()=>undefined);
     return res.status(200).json({data});
   }catch(error){
     const message=error instanceof Error?error.message:'Request failed';
@@ -86,6 +89,8 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     const safeCommunicationErrors=new Set(['Both members must consent before messaging','Message retry does not match original',
       'Notification cannot be retried','Message limit reached. Please wait one minute.']);
     if(bodyIsCommunication(req.body)&&safeCommunicationErrors.has(message))return res.status(409).json({error:message});
+    if(bodyIsIntroResponse(req.body)&&['Contribution capacity reached','Contribution is no longer active'].includes(message))
+      return res.status(409).json({error:message});
     // Internal errors never echo SQL, credentials, personal data or provider output.
     return res.status(auth?401:denied?403:error instanceof z.ZodError?400:503)
       .json({error:auth||denied?message:error instanceof z.ZodError?'Please check the submitted information':'Could not save or load your information. Please try again.'});
@@ -93,4 +98,7 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
 }
 function bodyIsCommunication(body:unknown):boolean {
   return typeof body==='object'&&body!==null&&'action' in body&&body.action==='communications';
+}
+function bodyIsIntroResponse(body:unknown):boolean {
+  return typeof body==='object'&&body!==null&&'action' in body&&['respond','accept-intro','decline-intro'].includes(String(body.action));
 }

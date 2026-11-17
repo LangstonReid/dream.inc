@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import type {Match,Person} from '@/data/types';
 import type {AccountMatch,MatchContext} from '../attendee/portfolio';
+import {introMailto} from '../attendee/matching';
 import {captureRequest} from './data';
 import {liveEnabled} from './client';
 
@@ -37,7 +38,7 @@ export function useLiveRoomMatches(eventId:string,band:number){
     reason:p.reason,status:'pending',createdAt:p.computed_at,filled:false}));
   return {...current,error,matches,refresh,act};
 }
-interface Accepted {id:string;eventId:string;personId:string;name:string;mine:string;theirs:string;direction:'help-you'|'help-other';explanation:string;createdAt:string;accepted:boolean;score:number}
+export interface Accepted {id:string;eventId:string;personId:string;name:string;mine:string;theirs:string;direction:'help-you'|'help-other';explanation:string;createdAt:string;accepted:boolean;declined:boolean;unlocked:boolean;email:string|null;links:Record<string,string>;host:string;score:number}
 export function useLiveAttendeeMatches(accountId?:string){
   const [rows,setRows]=useState<Accepted[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(liveEnabled);
   const generation=useRef(0);
@@ -49,19 +50,22 @@ export function useLiveAttendeeMatches(accountId?:string){
     catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Could not load matches');}
     finally{if(current===generation.current)setLoading(false);}
   },[accountId]);
-  useEffect(()=>{void refresh();const timer=window.setInterval(()=>void refresh(),10000);return()=>{window.clearInterval(timer);generation.current++;};},[refresh]);
+  useEffect(()=>{loadedFor.current=undefined;setRows([]);setError('');setLoading(liveEnabled&&!!accountId);void refresh();const timer=window.setInterval(()=>void refresh(),10000);return()=>{window.clearInterval(timer);generation.current++;};},[refresh,accountId]);
   const matches=useMemo(()=>{
     const grouped=new Map<string,MatchContext[]>();
     for(const row of loadedFor.current===accountId?rows:[]){
-      const person:Person={id:row.personId,name:row.name,bio:'',trying:'',help:'',dream:row.direction==='help-other'?row.theirs:'',
+      const person:Person={id:row.id,name:row.name,bio:row.unlocked?[row.email,...Object.values(row.links)].filter(Boolean).join(' · '):'',trying:'',help:'',dream:row.direction==='help-other'?row.theirs:'',
         dreamShort:'',theme:'',give:row.direction==='help-you'?row.theirs:'',giveShort:row.direction==='help-you'?row.theirs:'',
         giveCategory:'Advice',eventIds:[row.eventId],status:'network',joinedAt:row.createdAt};
       const context:MatchContext={eventId:row.eventId,match:{id:row.id,person,direction:row.direction,strength:row.score>=75?'Strong':'Good',
-        score:row.score/10,mine:row.mine,theirs:row.theirs,topic:'general',explanation:row.explanation,createdAt:row.createdAt}};
-      grouped.set(row.personId,[...(grouped.get(row.personId)??[]),context]);
+        score:row.score/10,mine:row.mine,theirs:row.theirs,topic:'general',explanation:row.explanation,createdAt:row.createdAt,
+        intro:{accepted:row.accepted,declined:row.declined,unlocked:row.unlocked,email:row.email,links:row.links,mailto:introMailto(row)}}};
+      // Live routes identify the durable match, never a person who might have
+      // several distinct introductions and matched versions.
+      grouped.set(row.id,[context]);
     }
     return [...grouped].map(([personId,contexts]):AccountMatch=>{contexts.sort((a,b)=>b.match.score-a.match.score);return {key:personId,personId,best:contexts[0],contexts};});
   },[rows,accountId]);
   return {matches,error,loading,accepted:new Set((loadedFor.current===accountId?rows:[]).filter(r=>r.accepted).map(r=>r.id)),
-    respond:async(id:string,accept:boolean)=>{await captureRequest('respond',{id,accept});await refresh();}};
+    respond:async(id:string,accept:boolean)=>{await captureRequest(accept?'accept-intro':'decline-intro',{id});await refresh();}};
 }

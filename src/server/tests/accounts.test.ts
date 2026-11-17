@@ -30,6 +30,7 @@ test('independent authenticated API sessions persist profiles and enforce owner 
       ensure_person:['p_auth','p_email','p_first','p_last'],
       capture_snapshot:['p_actor'],capture_settings:['p_actor','p_profile'],
       capture_save_event:['p_actor','p_event'],dream_invite:['invite_key'],
+      respond_to_match:['p_actor','p_match','p_accept'],
     };
     t.mock.method(globalThis,'fetch',async(input:Parameters<typeof fetch>[0],init?:RequestInit)=>{
       const request=new Request(input,init);
@@ -87,6 +88,26 @@ test('independent authenticated API sessions persist profiles and enforce owner 
     assert.equal(publicInvite.status,200);
     assert.equal(publicInvite.body.data.name,'Persisted event title');
     assert.equal(publicInvite.body.data.members,undefined);
+    const dream=first.rows.find(r=>r.person===host&&r.side==='dream')!;
+    const give=first.rows.find(r=>r.person===member&&r.side==='give')!;
+    const introduction=(await sql.query<{id:string}>(`insert into matches(scope_id,person_a,person_b,
+      matched_dream_version_id,matched_give_version_id,accepted_by_organizer_id)
+      values($1,least($2::uuid,$3::uuid),greatest($2::uuid,$3::uuid),$4,$5,$2) returning id`,
+      [first.scope,host,member,dream.version,give.version])).rows[0].id;
+    assert.equal((await call('','accept-intro',{id:introduction})).status,401);
+    assert.equal((await call('other-session','accept-intro',{id:introduction})).status,403);
+    assert.equal((await call('other-session','decline-intro',{id:introduction})).status,403);
+    assert.equal((await call('host-session','accept-intro',{id:introduction,actor:member})).status,400);
+    assert.equal((await call('host-session','decline-intro',{id:'invalid'})).status,400);
+    assert.equal((await call('host-session','accept-intro',{id:introduction})).status,200);
+    const consent=(await sql.query<{person_a:string;accepted_by_a_at:string|null;accepted_by_b_at:string|null;unlocked_at:string|null}>(
+      'select * from matches where id=$1',[introduction])).rows[0];
+    assert.ok(consent.person_a===host?consent.accepted_by_a_at:consent.accepted_by_b_at);
+    assert.equal(consent.person_a===member?consent.accepted_by_a_at:consent.accepted_by_b_at,null,'authenticated token chooses only its own side');
+    assert.equal(consent.unlocked_at,null);
+    assert.equal((await call('member-session','decline-intro',{id:introduction})).status,200);
+    assert.equal((await call('member-session','accept-intro',{id:introduction})).status,200);
+    assert.equal((await sql.query<{unlocked_at:string|null}>('select unlocked_at from matches where id=$1',[introduction])).rows[0].unlocked_at,null);
     // A signed-in client cannot directly invoke server-only actor RPCs.
     await sql.exec('set role authenticated');
     await assert.rejects(sql.query('select capture_snapshot($1)',[host]),/permission denied/i);

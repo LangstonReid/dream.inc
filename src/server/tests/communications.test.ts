@@ -57,7 +57,9 @@ test('separate members see the same introduction and persisted messages only aft
     await call(a,'send',send); // Valid retry is allowed even at the rate limit.
     await db.query('select respond_to_match($1,$2,false)',[b,m]);
     await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Both members/);
-    assert.equal((await call(a,'inbox')).threads[0].messages.length,0,'Withdrawal locks message history');
+    assert.equal((await call(a,'inbox')).threads.length,0,'Withdrawal hides the thread from the counterpart');
+    assert.equal((await call(b,'inbox')).threads[0].messages.length,0,'Withdrawal locks message history for the decliner');
+    assert.equal((await call(b,'inbox')).threads[0].status,'You passed');
     await db.query('select respond_to_match($1,$2,true)',[b,m]);
     await call(b,'report',{matchId:m,reason:'Unwanted contact. Please review.'});
     await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Both members/);
@@ -67,7 +69,8 @@ test('separate members see the same introduction and persisted messages only aft
     await assert.rejects(call(outsider,'moderate',{matchId:m,reportId:reports[0].id}),/Access denied/);
     await call(host,'moderate',{matchId:m,reportId:reports[0].id});
     assert.equal((await call(host,'reports'))[0].status,'resolved');
-    assert.equal((await call(a,'inbox')).threads[0].blocked,true);
+    assert.equal((await call(b,'inbox')).threads[0].blocked,true);
+    assert.equal((await call(a,'inbox')).threads.length,0,'Moderation does not reveal a declined thread again');
     await db.query('update scope_memberships set left_at=now() where scope_id=$1 and person_id=$2',[f.scope,b]);
     assert.equal((await call(a,'inbox')).threads.length,0,'A departed participant cannot leave an active conversation behind');
     await assert.rejects(call(b,'block',{matchId:m}),/Access denied/);

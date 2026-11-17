@@ -2,3 +2,4 @@ export {handleCapture} from './http.js';
 export {runWorker} from './jobs/worker.js';
 export {providerMode,relationalEnabled} from './config.js';
 export {workerHealth} from './data/jobs.js';
+export {handleNotificationWebhook} from './notification-webhook.js';
