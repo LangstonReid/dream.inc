@@ -18,6 +18,7 @@ import { EventAnalytics } from './org/EventAnalytics';
 import BrandingSettings from '@/components/organizer/BrandingSettings';
 import { liveEnabled } from '@/lib/live/client';
 import { useLiveRoomMatches } from '@/lib/live/matches';
+import type { OrganizerMatch } from '@/lib/live/organizer-matching';
 
 type Tab = 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
@@ -157,10 +158,10 @@ function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] })
 /* ---------------- Matches ---------------- */
 interface Suggestion { aId: string; bId: string; score: number }
 
-function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: Match; ev: DreamEvent; selected: boolean; onSelect?: (v: boolean) => void; onDecide: (s: Match['status']) => void; names?:Record<string,string>; onSeen?:()=>void }) {
+function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: OrganizerMatch; ev: DreamEvent; selected: boolean; onSelect?: (v: boolean) => void; onDecide: (s: Match['status']) => void; names?:Record<string,string>; onSeen?:()=>void }) {
   const { state } = useStore();
-  const a = getPerson(state, m.aId) ?? (names?.[m.aId] ? {name:names[m.aId]} : undefined);
-  const b = getPerson(state, m.bId) ?? (names?.[m.bId] ? {name:names[m.bId]} : undefined);
+  const a = names?.[m.aId] ? {name:names[m.aId]} : getPerson(state, m.aId);
+  const b = names?.[m.bId] ? {name:names[m.bId]} : getPerson(state, m.bId);
   if (!a || !b) return null;
   const below = m.filled && m.score < ev.strictness;
   return (
@@ -185,20 +186,21 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: M
         <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score">{m.score}</span>
         {m.status === 'pending' && (
           <>
+            {m.organizerStatus && <span className="badge">{m.organizerStatus}</span>}
             <button className="btn btn-ink btn-sm" onClick={() => onDecide('accepted')} data-testid={`button-accept-${m.id}`}>Accept</button>
             <button className="btn btn-outline btn-sm" onClick={() => onDecide('skipped')} data-testid={`button-skip-${m.id}`}>Skip</button>
           </>
         )}
         {m.status === 'accepted' && (
           <>
-            <span className="badge badge-success">Accepted</span>
-            <button className="btn btn-ghost btn-sm" onClick={() => onDecide('archived')} data-testid={`button-archive-${m.id}`}>Archive</button>
+            <span className="badge badge-success">{m.organizerStatus ?? 'Accepted'}</span>
+            <button className="btn btn-ghost btn-sm" disabled={!!m.organizerStatus} onClick={() => onDecide('archived')} data-testid={`button-archive-${m.id}`}>Archive</button>
           </>
         )}
         {(m.status === 'skipped' || m.status === 'archived') && (
           <>
-            <span className="badge">{m.status === 'skipped' ? 'Skipped' : 'Archived'}</span>
-            <button className="btn btn-outline btn-sm" onClick={() => onDecide('pending')} data-testid={`button-restore-${m.id}`}>Restore</button>
+            <span className="badge">{m.organizerStatus ?? (m.status === 'skipped' ? 'Skipped' : 'Archived')}</span>
+            <button className="btn btn-outline btn-sm" disabled={!!m.organizerStatus} onClick={() => onDecide('pending')} data-testid={`button-restore-${m.id}`}>Restore</button>
           </>
         )}
       </div>

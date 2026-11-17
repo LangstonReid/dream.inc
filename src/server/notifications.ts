@@ -1,6 +1,8 @@
 import { ReplitConnectors } from '@replit/connectors-sdk';
 import {beginNotification,claimNotifications,discoverNotifications,finishNotification,introductionContext,notificationRecipient,type Notice} from './data/outbox.js';
 import {introductionEmail,type IntroductionContext,type EmailContent} from './notification-templates.js';
+import {notificationSettings} from './notification-settings.js';
+export {notificationSettings} from './notification-settings.js';
 
 // Retained for optional conversation alerts. Introduction mail uses the three
 // transactional templates, never the conversation body.
@@ -30,18 +32,6 @@ export interface NotificationDependencies {
   transport:NotificationTransport;
   settings:()=>{from:string;matchesUrl:string};
   logFailure:()=>void;
-}
-export function notificationSettings(){
-  // Preserve the existing sender configuration; operators need only one key.
-  const from=(process.env.NOTIFICATION_FROM??process.env.DREAM_NOTIFICATION_FROM)?.trim()??'';
-  // Sender identity must be a configured dream.inc address, not a display name
-  // or an unverified fallback. Verification itself is a deployment prerequisite.
-  if(!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@dream\.inc$/i.test(from))throw Error('Configure NOTIFICATION_FROM with the verified dream.inc sender');
-  const base=process.env.DREAM_APP_URL;
-  if(!base)throw Error('Configure DREAM_APP_URL for notification links');
-  const url=new URL(base);
-  if(url.protocol!=='https:'||url.username||url.password)throw Error('DREAM_APP_URL must be an HTTPS application origin');
-  return {from,matchesUrl:new URL('/matches',url.origin).href};
 }
 const dependencies:NotificationDependencies={
   discover:discoverNotifications,claim:claimNotifications,begin:beginNotification,context:introductionContext,

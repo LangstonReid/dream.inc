@@ -6,6 +6,7 @@ import {createFixture} from '../data/synthetic-fixtures.js';
 import {dispatchNotifications,notificationSettings,type NotificationDependencies,type NotificationMail} from '../notifications.js';
 import {introductionEmail,type IntroductionContext} from '../notification-templates.js';
 import {handleNotificationWebhook,verifyNotificationWebhook} from '../notification-webhook.js';
+import {notificationSenderConfigured} from '../notification-settings.js';
 import type {Notice} from '../data/outbox.js';
 import {tick} from '../jobs/worker.js';
 import type {Job} from '../data/jobs.js';
@@ -42,15 +43,23 @@ test('sender settings reuse the legacy configuration without a duplicate and rej
     process.env.DREAM_NOTIFICATION_FROM='legacy@dream.inc';
     process.env.DREAM_APP_URL='https://dream.example.invalid';
     assert.deepEqual(notificationSettings(),{from:'legacy@dream.inc',matchesUrl});
+    assert.equal(notificationSenderConfigured(),true);
+    process.env.NOTIFICATION_FROM='   ';
+    assert.equal(notificationSettings().from,'legacy@dream.inc');
     process.env.NOTIFICATION_FROM='preferred@dream.inc';
     assert.equal(notificationSettings().from,'preferred@dream.inc');
+    assert.equal(notificationSenderConfigured(),true);
     process.env.NOTIFICATION_FROM='other@example.invalid';
     assert.throws(()=>notificationSettings(),/verified dream.inc sender/);
+    assert.equal(notificationSenderConfigured(),false);
     process.env.NOTIFICATION_FROM='preferred@dream.inc';
     process.env.DREAM_APP_URL='http://dream.example.invalid';
     assert.throws(()=>notificationSettings(),/HTTPS application origin/);
     delete process.env.DREAM_APP_URL;
     assert.throws(()=>notificationSettings(),/DREAM_APP_URL/);
+    assert.equal(notificationSenderConfigured(),true);
+    delete process.env.NOTIFICATION_FROM;delete process.env.DREAM_NOTIFICATION_FROM;
+    assert.equal(notificationSenderConfigured(),false);
   }finally{
     for(const [key,value] of saved){if(value===undefined)delete process.env[key];else process.env[key]=value;}
   }

@@ -5,6 +5,7 @@ import {LABEL_VERSION} from '../config.js';
 import { reserveSpend,recordSpend,releaseSpend } from '../data/spend.js';
 import {SCORING_MODEL,LABEL_MODEL,EMBEDDING_MODEL,OPENAI_EMBEDDING_SPACE,MODEL_PRICES} from './models.js';
 import {CLASSIFIER_PROMPT,classifierJsonSchema,parseClassification} from '../labeling/classifier.js';
+import {OPENAI_MAX_ATTEMPTS,ProviderRetryError,retryDelay,sanitized429Body,openAISlot,sleepForRetry} from './retry.js';
 
 const scoresSchema=z.array(z.object({
   candidateId:z.string(),dims:z.object({direct:z.number().min(0).max(100),indirect:z.number().min(0).max(100),
@@ -32,11 +33,13 @@ function requestCents(body:Record<string,unknown>,maxOutput:number){
 }
 export async function estimatePreparationCents(input:LabelInput,texts:string[],typed:boolean){
  const label=typed?requestCents(structuredBody('label',labelPayload(input),classifierJsonSchema(input) as JsonSchema,8192),8192):0;
-  return 4*label+2*requestCents({model:EMBEDDING_MODEL,dimensions:1536,input:texts},0);
+  return 2*OPENAI_MAX_ATTEMPTS*label+OPENAI_MAX_ATTEMPTS*requestCents({model:EMBEDDING_MODEL,dimensions:1536,input:texts},0);
 }
-// One client per process; no credentials or response bodies are logged.
+// Only allowlisted projections of rejected response bodies are logged.
 export class OpenAIHTTP {
-  constructor(private io={fetch:(...args:Parameters<typeof fetch>)=>fetch(...args),reserveSpend,recordSpend,releaseSpend}){}
+  constructor(private io={fetch:(...args:Parameters<typeof fetch>)=>fetch(...args),reserveSpend,recordSpend,releaseSpend},
+    private timing={sleep:sleepForRetry,now:()=>Date.now(),
+      log:(event:unknown)=>{process.stderr.write(`${JSON.stringify(event)}\n`);}}){}
   async request(scope:string,kind:'label'|'embed'|'score'|'why',path:string,body:Record<string,unknown>,maxOutput:number) {
     const apiKey=process.env.OPENAI_API_KEY;
     if(!apiKey)throw new Error('OPENAI_API_KEY is required');
@@ -44,7 +47,8 @@ export class OpenAIHTTP {
     // UTF-8 byte count upper-bounds text token count. Conservative reservations
     // include the max output and every retry, preventing concurrent overspend.
     const cents=requestCents(body,maxOutput);
-    for(let attempt=0;attempt<2;attempt++){
+    for(let attempt=0;attempt<OPENAI_MAX_ATTEMPTS;attempt++){
+      const result=await openAISlot(async()=>{
       const reservation=await this.io.reserveSpend(scope,kind,model,cents);
       let r:Response;
       try {r=await this.io.fetch(`https://api.openai.com/v1/${path}`,{method:'POST',
@@ -52,32 +56,27 @@ export class OpenAIHTTP {
         body:JSON.stringify(body),signal:AbortSignal.timeout(kind==='label'?60000:20000)});}
       catch {
         // Outcome is unknown: retain the conservative reservation for review.
-        if(!attempt){await new Promise(resolve=>setTimeout(resolve,500));continue;}
-        throw new Error('Provider request timed out');
+         return {retry:true as const,delay:retryDelay(attempt,null,this.timing.now())};
       }
       if(!r.ok){
         // Explicit client/rate rejection is not billable. 5xx is uncertain.
-        if(r.status>=400&&r.status<500)await this.io.releaseSpend(reservation);
         if(r.status===429){
-          const details=await r.json().catch(()=>null) as any;
-          const code=details?.error?.code;
-          // Expose only an allowlisted status, never provider messages or input.
-          if(code==='insufficient_quota')throw new Error('Provider request failed (429: insufficient_quota)');
-          if(attempt)throw new Error(code==='rate_limit_exceeded'
-            ?'Provider request failed (429: rate_limit_exceeded)'
-            :'Provider request failed (429: request rejected)');
-          await new Promise(resolve=>setTimeout(resolve,1000));
-          continue;
+          const details=await r.json().catch(()=>null);
+          const delay=retryDelay(attempt,r.headers.get('retry-after'),this.timing.now());
+          this.timing.log({event:'openai_429',attempt:attempt+1,status:429,
+            body:sanitized429Body(details),retryAfterMs:delay});
+          await this.io.releaseSpend(reservation);
+          return {retry:true as const,delay};
         }
+        if(r.status>=400&&r.status<500)await this.io.releaseSpend(reservation);
          if(kind==='label'&&r.status===400){
            const error=await r.json().catch(()=>null) as any;
            const message=error?.error?.message;
-           // Schema errors contain only field paths/approved vocabulary, not
-           // attendee input. Never echo authentication errors or other bodies.
+           // Provider messages may echo user-controlled text even for schemas.
            if(typeof message==='string'&&/^Invalid schema for response_format/.test(message))
-             throw new Error(`Classifier schema rejected: ${message.slice(0,1500)}`);
+             throw new Error('Classifier schema rejected by provider');
          }
-        if(!attempt&&(r.status===429||r.status>=500)){await new Promise(resolve=>setTimeout(resolve,500));continue;}
+         if(r.status>=500)return {retry:true as const,delay:retryDelay(attempt,r.headers.get('retry-after'),this.timing.now())};
         throw new Error(`Provider request failed (${r.status})`);
       }
       const data=await r.json() as Record<string,any>;
@@ -87,9 +86,14 @@ export class OpenAIHTTP {
         .passthrough().parse(data.usage);
       if(kind!=='embed'&&usage.completion_tokens===undefined)throw new Error('Provider returned no output usage');
       await this.io.recordSpend(reservation,usage.prompt_tokens,usage.completion_tokens??0,usage.prompt_tokens_details?.cached_tokens??0);
-      return data;
+       return {retry:false as const,data};
+      });
+      if(!result.retry)return result.data;
+      if(attempt===OPENAI_MAX_ATTEMPTS-1)throw new ProviderRetryError(result.delay);
+      // Sleeping callers do not occupy a transport slot.
+      await this.timing.sleep(result.delay);
     }
-    throw new Error('Provider request failed');
+    throw new ProviderRetryError();
   }
 }
 const client=new OpenAIHTTP();

@@ -1,14 +1,13 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import type {Match,Person} from '@/data/types';
+import type {Person} from '@/data/types';
 import type {AccountMatch,MatchContext} from '../attendee/portfolio';
 import {introMailto} from '../attendee/matching';
 import {captureRequest} from './data';
 import {liveEnabled} from './client';
+import {organizerCard,pairId,type OrganizerMatch,type Pair} from './organizer-matching';
 
-interface Pair {person_a:string;person_b:string;aId:string;bId:string;headline_score:number;reason:string;status:'new'|'seen';computed_at:string}
 interface Room {scope:string;completed:number;minimumMembers:number;pending:number;names:Record<string,string>;pairs:Pair[]}
 const empty:Room={scope:'',completed:0,minimumMembers:20,pending:0,names:{},pairs:[]};
-const pairId=(p:Pair)=>`${p.person_a}:${p.person_b}`;
 export function useLiveRoomMatches(eventId:string,band:number){
   const [room,setRoom]=useState<Room>(empty),[error,setError]=useState('');
   const generation=useRef(0);
@@ -34,8 +33,7 @@ export function useLiveRoomMatches(eventId:string,band:number){
     await refresh();
   };
   const current=loadedFor.current===eventId?room:empty;
-  const matches:Match[]=current.pairs.map(p=>({id:pairId(p),eventId,aId:p.aId,bId:p.bId,score:p.headline_score,
-    reason:p.reason,status:'pending',createdAt:p.computed_at,filled:false}));
+  const matches:OrganizerMatch[]=current.pairs.map(p=>organizerCard(p,eventId));
   return {...current,error,matches,refresh,act};
 }
 export interface Accepted {id:string;eventId:string;personId:string;name:string;mine:string;theirs:string;direction:'help-you'|'help-other';explanation:string;createdAt:string;accepted:boolean;declined:boolean;unlocked:boolean;email:string|null;links:Record<string,string>;host:string;score:number}

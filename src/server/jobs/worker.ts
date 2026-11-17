@@ -1,31 +1,44 @@
 import {setTimeout} from 'node:timers/promises';
 import {providerMode,databaseConfig} from '../config.js';
-import {claimJob,finishJob} from '../data/jobs.js';
+import {claimJob,finishJob,renewJob} from '../data/jobs.js';
+import {ProviderRetryError} from '../ai/retry.js';
 import {processJob} from '../matching/pipeline.js';
 import {dispatchNotifications} from '../notifications.js';
+import {dispatchScheduledDigests} from '../organizer-digests.js';
 
 interface TickDependencies {
   claimJob: typeof claimJob;
   finishJob: typeof finishJob;
+  renewJob?: typeof renewJob;
   processJob: typeof processJob;
   dispatchNotifications: typeof dispatchNotifications;
+  dispatchDigests?:()=>Promise<void>;
   logNotificationFailure: (error: unknown) => void;
 }
 const dependencies:TickDependencies={
-  claimJob,finishJob,processJob,dispatchNotifications,
+  claimJob,finishJob,renewJob,processJob,dispatchNotifications,dispatchDigests:dispatchScheduledDigests,
   logNotificationFailure(error){
     const category=error instanceof Error?error.name:'Unknown error';
-    console.error(`[worker] notification dispatch failed (${category}); scoring will continue`);
+    process.stderr.write(`[worker] notification dispatch failed (${category}); scoring will continue\n`);
   },
 };
 
 export async function tick(deps:TickDependencies=dependencies){
   const job=await deps.claimJob();
   if(job){
+    const heartbeat=deps.renewJob?globalThis.setInterval(()=>{
+      void deps.renewJob!(job).catch(deps.logNotificationFailure);
+    },60_000):undefined;
+    heartbeat?.unref();
     try{await deps.processJob(job);await deps.finishJob(job);}
-    catch(error){await deps.finishJob(job,error instanceof Error&&error.message==='budget'?'budget':'processing');}
+    catch(error){await deps.finishJob(job,error instanceof ProviderRetryError?'provider_retry':
+      error instanceof Error&&error.message.startsWith('budget')?'budget':'processing',
+      error instanceof ProviderRetryError?error.retryAfterMs:undefined);}
+    finally{if(heartbeat)clearInterval(heartbeat);}
   }
   try{await deps.dispatchNotifications();}
+  catch(error){deps.logNotificationFailure(error);}
+  try{await deps.dispatchDigests?.();}
   catch(error){deps.logNotificationFailure(error);}
   return !!job;
 }

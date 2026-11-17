@@ -49,12 +49,16 @@ export async function getRoomPreview(personId:string,scopeId:string) {
 }
 export async function getOrganizerMatches(actor:string,scope:string,band:number) {
   await requireMember(actor,scope,true);
-  const pairs=checked(await db().from('pair_scores').select('*').eq('scope_id',scope).in('status',['new','seen'])
-    .gte('headline_score',band).order('headline_score',{ascending:false}).limit(200));
+  const pairs=await rpc<OrganizerPair[]>('organizer_match_cards',{p_actor:actor,p_scope:scope,p_band:band});
   // Only pair_scores drives ranking; version text lookup is a separate
   // authorized projection, never a client read of raw match_scores.
   const pending=checkedCount(await db().from('scoring_jobs').select('id',{count:'exact',head:true}).eq('scope_id',scope).in('status',['queued','running']));
   return {pairs,pending,queuedAndRunning:pending};
+}
+interface OrganizerPair {
+  person_a:string;person_b:string;best_ab:number;best_ba:number;best_ab_score_id:string|null;best_ba_score_id:string|null;
+  headline_score:number;status:string;computed_at:string;filled:boolean;
+  organizer_status:'Suggested'|'Intro sent'|'One said yes'|'Introduced'|'Passed';
 }
 function checkedCount(r:{count:number|null;error:{message:string}|null}){if(r.error)throw new Error(r.error.message);return r.count??0;}
 export async function acceptPair(actor:string,scope:string,a:string,b:string) {

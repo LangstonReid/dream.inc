@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { rpc } from './client.js';
+import {notificationSenderConfigured} from '../notification-settings.js';
 
 const matchId = z.string().uuid();
 export const communicationInput = z.discriminatedUnion('operation', [
@@ -15,5 +16,5 @@ export const communicationInput = z.discriminatedUnion('operation', [
 export async function communicate(actor:string,input:unknown) {
   const {operation,...payload}=communicationInput.parse(input);
   const data=await rpc<Record<string,unknown>>('communicate',{p_actor:actor,p_action:operation,p_payload:payload});
-  return operation==='inbox'?{...data,emailConfigured:!!process.env.DREAM_NOTIFICATION_FROM,smsAvailable:false}:data;
+  return operation==='inbox'?{...data,emailConfigured:notificationSenderConfigured(),smsAvailable:false}:data;
 }
