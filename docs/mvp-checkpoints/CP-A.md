@@ -36,6 +36,8 @@ No label or scoring response succeeded. No corrected pass or acceptance claim is
 - Provider stays openai. No pair acceptance or skipping occurred. No QA removal ran.
 
 ## Next
+The owner-approved retry at 2026-11-17 14:42 UTC was also rejected with HTTP 429 before any completed label. The safe diagnostic did not identify an allowlisted quota or rate-limit subtype, so the precise cause remains unknown. Actual cents remain 28.312118 and existing unresolved reservations remain 0.59982. No additional spend or progress was recorded; the same pass was closed again.
+
 Resolve or wait out the OpenAI request limit, then explicitly resume this same zero-usage pass. The runner permits zero-usage recovery only after checking that no actual or unresolved usage exists since its original baseline. Do not create a second paid pass merely to bypass this restriction. Finish CP-A's full semantic audit and pair thresholds before marking this workstream complete or starting dependent verification.
 
 Evidence is retained in generated-artifacts/cp-a-before.json, cp-a-after-gate.json, cp-a-current.json, cp-a-pass-1.json, cp-a-label-audit.json and cp-a-tests-final.log. The label-audit file currently contains old labels, not a completed mini pass.
