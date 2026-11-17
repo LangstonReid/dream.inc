@@ -18,3 +18,9 @@ The user authorized B and C to proceed independently while A remained blocked.
 The owner confirmed hello@dream.inc as sender and https://live.dream.inc as the destination origin. Shared workspace NOTIFICATION_FROM and DREAM_APP_URL are set accordingly.
 
 A Resend subscription for email.delivered and email.bounced was created at https://live.dream.inc/api/notification-webhook. It is disabled pending secure signing-secret configuration and confirmation that the deployed endpoint serves the new handler. No emails were sent. These workspace settings do not establish that an external Vercel deployment has received the configuration.
+
+## Signing secret and production endpoint check
+
+The owner supplied RESEND_WEBHOOK_SECRET through the secure form; existence was confirmed without reading its value. Replit deployment metadata identifies https://live.dream.inc as this project's public, successfully built Autoscale deployment. The live domain is therefore confirmed on Replit, rather than inferred to be Vercel.
+
+An unsigned empty POST to /api/notification-webhook returned HTTP 404 with Cannot POST, not the new handler's signature-rejection response. No message or delivery event was created. The currently published build lacks the new route. Republish the current backend with the signing secret available, then verify the deployed handler before enabling the existing Resend subscription. The webhook remains disabled; delivery is not yet verified.
