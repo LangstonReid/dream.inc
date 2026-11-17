@@ -10,6 +10,7 @@ import {qaPeople} from './qa-data.js';
 import {hostedQuery} from './hosted-query.js';
 import {setTimeout} from 'node:timers/promises';
 import {explicitModality} from '../src/server/labeling/classifier.js';
+import {LABEL_MODEL} from '../src/server/ai/models.js';
 
 const scope='6a46bae6-f99c-4ae2-a6c2-3fece8e824d9',org='536a2929-8fc5-4d58-a0ab-147359fb69f6';
 const statePath='generated-artifacts/qa-classifier-pass.json';
@@ -113,7 +114,7 @@ async function main(){
  }
  const verified=(await hostedQuery(`select count(*)::int n,
   count(distinct v.accepted_text)::int unique_texts,
-   count(*) filter(where l.label_version=${LABEL_VERSION} and l.labeler='gpt-5-nano-2025-08-07')::int labels,
+   count(*) filter(where l.label_version=${LABEL_VERSION} and l.labeler='${LABEL_MODEL}')::int labels,
   count(*) filter(where e.side='dream' and l.proof_strength is not null)::int invalid_dream_proof
   from entries e join entry_versions v on v.id=e.current_version_id join entry_labels l on l.entry_version_id=v.id
   where e.scope_id='${scope}' and e.state<>'deleted'`))[0];

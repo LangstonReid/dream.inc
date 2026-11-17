@@ -7,10 +7,10 @@ import {LABEL_MODEL,SCORING_MODEL,OPENAI_EMBEDDING_SPACE,MODEL_PRICES} from '../
 import {providerMode} from '../config.js';
 
 test('requested model split, pricing and missing-key guard are explicit',()=>{
-  assert.equal(LABEL_MODEL,'gpt-5-nano-2025-08-07');
+  assert.equal(LABEL_MODEL,'gpt-5-mini-2025-08-07');
   assert.equal(SCORING_MODEL,'gpt-5-mini-2025-08-07');
   assert.deepEqual(MODEL_PRICES[SCORING_MODEL],{input:.25,output:2});
-  assert.deepEqual(MODEL_PRICES[LABEL_MODEL],{input:.05,output:.4});
+  assert.deepEqual(MODEL_PRICES[LABEL_MODEL],{input:.25,output:2});
   assert.throws(()=>providerMode({AI_PROVIDER:'openai'}),/OPENAI_API_KEY.*startup/);
 });
 

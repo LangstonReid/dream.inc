@@ -15,7 +15,10 @@ type JsonSchema=Record<string,unknown>;
 function labelPayload(input:LabelInput){
   // Aliases are resolved on the server; repeating them in the model input
   // adds tokens without changing the approved IDs available in the schema.
-  return {...input,taxonomy:input.taxonomy.map(({id,kind,canonical})=>({id,kind,canonical}))};
+  const slots={...input.slots};
+  if(input.side==='give')delete slots.self;
+  else delete slots.proof;
+  return {...input,slots,taxonomy:input.taxonomy.map(({id,kind,canonical})=>({id,kind,canonical}))};
 }
 export function structuredBody(kind:'label'|'score'|'why',input:unknown,schema:JsonSchema,max:number){
   return {model:kind==='label'?LABEL_MODEL:SCORING_MODEL,reasoning_effort:'minimal',
@@ -55,6 +58,17 @@ export class OpenAIHTTP {
       if(!r.ok){
         // Explicit client/rate rejection is not billable. 5xx is uncertain.
         if(r.status>=400&&r.status<500)await this.io.releaseSpend(reservation);
+        if(r.status===429){
+          const details=await r.json().catch(()=>null) as any;
+          const code=details?.error?.code;
+          // Expose only an allowlisted status, never provider messages or input.
+          if(code==='insufficient_quota')throw new Error('Provider request failed (429: insufficient_quota)');
+          if(attempt)throw new Error(code==='rate_limit_exceeded'
+            ?'Provider request failed (429: rate_limit_exceeded)'
+            :'Provider request failed (429: request rejected)');
+          await new Promise(resolve=>setTimeout(resolve,1000));
+          continue;
+        }
          if(kind==='label'&&r.status===400){
            const error=await r.json().catch(()=>null) as any;
            const message=error?.error?.message;

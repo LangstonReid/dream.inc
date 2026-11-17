@@ -42,3 +42,17 @@ mtime_ms = 1794905114360
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/6cfacf66-8404-4f3d-960e-26a39a48fffe/ceac7989-4428-4b31-a358-e682bb122096"
 storage_version_token = "1794905157815725"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "_989QlY9vh7ID4LVfuQKo"
+uri = "file://generated-artifacts/CP-A-checkpoint.html"
+type = "html"
+title = "CP-A checkpoint: provider requests blocked"
+description = "Measured candidate improvement, passing checks, zero new actual spend, and the remaining acceptance tests that could not run."
+logical_id = "8bef9d9d-4e67-4665-9be4-b5d8b1067f3f"
+content_hash = "sha256:8e7387ba31dbf75216e6fbe78706f9f6549c4f1461ccbdf0125b078995007881"
+size = 3683
+mtime_ms = 1794926199140
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8bef9d9d-4e67-4665-9be4-b5d8b1067f3f/54dbeb00-ee6b-48f0-b806-ae0128dd0e91"
+storage_version_token = "1794926199573126"
+content_type = "text/html"
