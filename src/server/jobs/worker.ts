@@ -4,13 +4,30 @@ import {claimJob,finishJob} from '../data/jobs.js';
 import {processJob} from '../matching/pipeline.js';
 import {dispatchNotifications} from '../notifications.js';
 
-export async function tick(){
-  await dispatchNotifications();
-  const job=await claimJob();
-  if(!job)return false;
-  try{await processJob(job);await finishJob(job);}
-  catch(error){await finishJob(job,error instanceof Error&&error.message==='budget'?'budget':'processing');}
-  return true;
+interface TickDependencies {
+  claimJob: typeof claimJob;
+  finishJob: typeof finishJob;
+  processJob: typeof processJob;
+  dispatchNotifications: typeof dispatchNotifications;
+  logNotificationFailure: (error: unknown) => void;
+}
+const dependencies:TickDependencies={
+  claimJob,finishJob,processJob,dispatchNotifications,
+  logNotificationFailure(error){
+    const category=error instanceof Error?error.name:'Unknown error';
+    console.error(`[worker] notification dispatch failed (${category}); scoring will continue`);
+  },
+};
+
+export async function tick(deps:TickDependencies=dependencies){
+  const job=await deps.claimJob();
+  if(job){
+    try{await deps.processJob(job);await deps.finishJob(job);}
+    catch(error){await deps.finishJob(job,error instanceof Error&&error.message==='budget'?'budget':'processing');}
+  }
+  try{await deps.dispatchNotifications();}
+  catch(error){deps.logNotificationFailure(error);}
+  return !!job;
 }
 export async function runWorker(signal:AbortSignal) {
   providerMode();databaseConfig();
