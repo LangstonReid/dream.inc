@@ -2,6 +2,7 @@
 // the timestamped migrations and enables DREAM_RELATIONAL_BACKEND.
 import {createClient} from '@supabase/supabase-js';
 import {checked} from './client.js';
+import {accountSchema,eventSchema,membershipSchema} from './capture.js';
 export function legacyClient(token:string) {
   const url=process.env.SUPABASE_URL;
   const key=process.env.SUPABASE_ANON_KEY??process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -14,6 +15,8 @@ export async function legacyRequest(action:string,payload:any,token:string) {
   const {data,error}=await db.auth.getUser(token);
   if(error||!data.user)throw new Error('Sign in required');
   const user=data.user;
+  if(!user.email_confirmed_at)throw new Error('Sign in required');
+  if(action==='admin')throw new Error('Access denied');
   if(action==='load'){
     const [events,members,profile,prefs]=await Promise.all([
       db.from('dream_events').select('id,owner_id,data,active,token'),
@@ -26,9 +29,15 @@ export async function legacyRequest(action:string,payload:any,token:string) {
   }
   const json=JSON.stringify(payload);
   if(json.length>150000||json.includes('data:'))throw new Error('Invalid capture data');
-  if(action==='profile')return checked(await db.from('dream_profiles').upsert({id:user.id,data:payload,updated_at:new Date().toISOString()}));
+  if(action==='profile')return checked(await db.from('dream_profiles').upsert({id:user.id,data:accountSchema.parse(payload),updated_at:new Date().toISOString()}));
   if(action==='preferences')return checked(await db.from('dream_preferences').upsert({user_id:user.id,data:payload,updated_at:new Date().toISOString()}));
-  if(action==='event')return checked(await db.from('dream_events').upsert({id:payload.id,owner_id:user.id,token:payload.token,active:payload.active,data:payload,updated_at:new Date().toISOString()}));
-  if(action==='membership')return checked(await db.rpc('dream_save_membership',{event_key:payload.eventId,member_data:payload}));
+  if(action==='event'){
+    const event=eventSchema.parse(payload);
+    return checked(await db.from('dream_events').upsert({id:event.id,owner_id:user.id,token:event.token,active:event.active,data:event,updated_at:new Date().toISOString()}));
+  }
+  if(action==='membership'){
+    const member=membershipSchema.parse(payload);
+    return checked(await db.rpc('dream_save_membership',{event_key:member.eventId,member_data:member}));
+  }
   throw new Error('Matching infrastructure is not activated');
 }

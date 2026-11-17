@@ -8,6 +8,7 @@
     "db:push": "tsx scripts/src/matching-migrations.ts push",
     "worker": "pnpm --filter @workspace/dream-backend run worker",
     "test:matching": "pnpm --filter @workspace/dream-backend run test",
+    "test:accounts": "pnpm --filter @workspace/dream-backend exec tsx --test tests/accounts.test.ts && pnpm exec tsx --tsconfig artifacts/dream/tsconfig.json --test artifacts/dream/src/lib/selectors.test.ts",
     "test:synthetic": "pnpm --filter @workspace/dream-backend run test:synthetic",
     "check:copy": "tsx scripts/src/check-copy.ts",
     "check:server-boundary": "tsx scripts/src/check-server-boundary.ts",

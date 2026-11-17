@@ -45,6 +45,21 @@ export function getEvent(s: StoreState, id: string | undefined): DreamEvent | un
 }
 
 export function getMe(s: StoreState): Person {
+  if (s.capture) {
+    const id = s.capture.userId ?? '';
+    const account = s.attendee.accounts[id];
+    const member = account?.memberships.find(m => m.eventId === account.activeEventId) ?? account?.memberships[0];
+    const profile = member?.profile;
+    const dream = profile?.dreams.map(d => d.text).join(' · ') ?? '';
+    const give = profile?.gives.map(g => g.text).join(' · ') ?? '';
+    return {
+      id, name: account ? `${account.firstName} ${account.lastName}`.trim() : '',
+      bio: profile?.northStar ?? '', trying: dream, help: '', dream, dreamShort: dream,
+      give, giveShort: give, giveCategory: 'Skills', theme: profile?.dreams[0]?.category ?? '',
+      eventIds: account?.memberships.map(m => m.eventId) ?? [],
+      status: member ? 'network' : 'onboarding', joinedAt: member?.completedAt ?? '',
+    };
+  }
   const base = peopleById[ME_ID];
   const eventIds = Array.from(new Set([...base.eventIds, ...s.joinedEvents]));
   return {
@@ -61,7 +76,12 @@ export function getMe(s: StoreState): Person {
 }
 
 export function getPerson(s: StoreState, id: string): Person | undefined {
-  if (s.capture) return s.capture.people.find(p => p.id === id);
+  if (s.capture) {
+    if (id === s.capture.userId) return getMe(s);
+    const candidates = s.capture.people.filter(p => p.id === id);
+    const person = candidates[0];
+    return person ? { ...person, eventIds: [...new Set(candidates.flatMap(p => p.eventIds))] } : undefined;
+  }
   if (id === ME_ID) return getMe(s);
   return peopleById[id];
 }
@@ -76,8 +96,9 @@ export function otherId(m: Match, viewer: string = ME_ID): string {
 }
 
 export function myMatches(s: StoreState): Match[] {
+  const viewer = s.capture?.userId ?? ME_ID;
   return getMatches(s)
-    .filter((m) => (m.aId === ME_ID || m.bId === ME_ID) && m.status === 'accepted')
+    .filter((m) => (m.aId === viewer || m.bId === viewer) && m.status === 'accepted')
     .filter((m) => !s.passed.includes(m.id) && !s.reported.includes(m.id))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

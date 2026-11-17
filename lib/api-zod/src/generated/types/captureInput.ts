@@ -9,5 +9,13 @@ import type { CaptureInputAction } from './captureInputAction';
 
 export interface CaptureInput {
   action: CaptureInputAction;
+  /**
+     * Action-specific data validated by the server. load and admin omit it.
+     * profile accepts firstName, lastName, notify and activeEventId.
+     * membership accepts eventId, mode and an approved profile with exactly
+     * three Dreams and three Gives. event accepts event presentation fields.
+     * invite accepts a token string. Matching and communication operations
+     * check the authenticated caller's active scope and consent.
+     */
   payload?: unknown;
 }

@@ -77,6 +77,41 @@ its environment; it is not a hosted latency guarantee. The strict copy check
 currently reports pre-existing attendee copy that conflicts with the new ban;
 this pass deliberately does not alter those finalized UI files.
 
+### Account persistence and permission checks
+
+Supabase remains the account provider by explicit user choice. Do not migrate
+existing members to Clerk or activate the unused `lib/db` Drizzle database.
+The Express API validates the generated OpenAPI request envelope, then the
+shared server data layer validates action payloads and enforces scope ownership.
+The public fictional tour remains isolated under `/demo`.
+
+Run `pnpm test:accounts` for isolated API session and live-selector regressions.
+The tests cover confirmed identity checks, independently reloaded profiles,
+cross-session event updates, denied event takeovers, denied browser admin
+access, and exclusion of fictional identities from live selectors. The broader
+`pnpm test:matching` suite also checks mutual consent and persisted messaging.
+
+For an explicit hosted **development-only** check:
+
+```sh
+pnpm --filter @workspace/dream-backend exec tsx tests/hosted-accounts.ts
+```
+
+This creates two disposable confirmed fictional accounts, signs them in
+independently, saves exactly three approved Dreams and Gives per account,
+and checks the running `/api/capture` service with separate access tokens.
+It verifies that an organizer sees both members, an attendee sees only their
+own captured profile, and an organizer's event update appears in the other
+session. It then deactivates the test event and deletes only its disposable
+authentication identities. Immutable fictional application history remains.
+It does not send signup emails, test email delivery, or enable paid calls.
+A credential-free result is written under
+`generated-artifacts/account-sessions/results.json`.
+
+Live administrator screens, billing, and public reports remain unavailable.
+Administrator diagnostics require a server-only service credential; neither a
+browser role override nor user-editable metadata grants that access.
+
 For operational metrics, POST `{"action":"admin"}` to `/api/capture` using
 the service-role credential as the bearer token, from a secure server only.
 Do not put this credential into an organizer browser or a URL.

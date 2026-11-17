@@ -66,6 +66,14 @@ export const getCaptureRequestUrl = () => {
 }
 
 /**
+ * Supabase access tokens identify the caller. User IDs, ownership and timestamps
+ * are derived by the server, never accepted from the request envelope.
+ * Only invite and the eventId-shaped room preview allow anonymous access.
+ * Event changes and match review require active organizer ownership.
+ * Admin diagnostics require a server-only service credential; browser role
+ * switches and user-editable account metadata never grant administrator access.
+ * Successful writes are durable and load returns only the caller's authorized
+ * events and member profiles. Original resumes and raw background are excluded.
  * @summary Authorized capture and matching data adapter
  */
 export const captureRequest = async (captureInput: CaptureInput, options?: Parameters<typeof customFetch>[1]): Promise<CaptureRequest200> => {

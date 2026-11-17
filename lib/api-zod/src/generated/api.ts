@@ -9,11 +9,19 @@ import * as zod from 'zod';
 
 
 /**
+ * Supabase access tokens identify the caller. User IDs, ownership and timestamps
+ * are derived by the server, never accepted from the request envelope.
+ * Only invite and the eventId-shaped room preview allow anonymous access.
+ * Event changes and match review require active organizer ownership.
+ * Admin diagnostics require a server-only service credential; browser role
+ * switches and user-editable account metadata never grant administrator access.
+ * Successful writes are durable and load returns only the caller's authorized
+ * events and member profiles. Original resumes and raw background are excluded.
  * @summary Authorized capture and matching data adapter
  */
 export const CaptureRequestBody = zod.object({
   "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin', 'entry', 'respond', 'communications']),
-  "payload": zod.unknown().optional()
+  "payload": zod.unknown().optional().describe('Action-specific data validated by the server. load and admin omit it.\nprofile accepts firstName, lastName, notify and activeEventId.\nmembership accepts eventId, mode and an approved profile with exactly\nthree Dreams and three Gives. event accepts event presentation fields.\ninvite accepts a token string. Matching and communication operations\ncheck the authenticated caller\'s active scope and consent.\n')
 })
 
 export const CaptureRequestResponse = zod.object({

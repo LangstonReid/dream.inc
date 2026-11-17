@@ -70,7 +70,7 @@ function initialState(): StoreState {
       giveCategory: p.giveCategory,
       giveText: liveEnabled ? '' : p.give,
       phone: '',
-      notify: { text: true, email: true, digest: false },
+      notify: { text: !liveEnabled, email: !liveEnabled, digest: false },
       onboarded: !liveEnabled,
     },
     saved: [],
@@ -142,6 +142,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const persisted = useRef(state);
   const generation = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const publicInvites = useRef<StoreState['createdEvents']>([]);
   const [ready, setReady] = useState(!liveEnabled);
   const [sync, setSync] = useState<'saved' | 'saving' | 'error'>('saved');
   const [error, setError] = useState<string | null>(null);
@@ -156,7 +157,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const next = await loadCapture(user, initialState());
     if (dirty.current || version !== generation.current) return;
     // Public invite details may be needed before membership has been saved.
-    next.createdEvents = [...next.createdEvents, ...ref.current.createdEvents.filter(e => !next.createdEvents.some(n => n.id === e.id))];
+    next.createdEvents = [...next.createdEvents, ...publicInvites.current.filter(e => !next.createdEvents.some(n => n.id === e.id))];
     persisted.current = next;
     replace(next);
     return next;
@@ -178,6 +179,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (event === 'USER_UPDATED' && ref.current.capture?.userId === session?.user.id) return;
       generation.current++;
       dirty.current = false;
+      setSync('saved');
+      setError(null);
       persisted.current = initialState();
       replace(initialState());
       setReady(false);
@@ -197,7 +200,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [state]);
   const enqueue = useCallback((): Promise<void> => {
-    if (!liveEnabled || !ref.current.capture?.userId) return Promise.resolve();
+    if (!liveEnabled) return Promise.resolve();
+    if (!ref.current.capture?.userId) {
+      if (ref.current.attendee.sessionId) return Promise.reject(new Error('Sign in before saving your profile.'));
+      return Promise.resolve(); // Public invite selection is browser-only state.
+    }
     dirty.current = true;
     setSync('saving'); setError(null);
     const version = generation.current;
@@ -225,6 +232,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!liveEnabled) return;
     const ev = await fetchInvite(key);
     if (ev) {
+      publicInvites.current = [...publicInvites.current.filter(e => e.id !== ev.id), ev];
       const add = (s: StoreState) => ({ ...s, createdEvents: [...s.createdEvents.filter(e => e.id !== ev.id), ev] });
       persisted.current = add(persisted.current); replace(add(ref.current));
     }

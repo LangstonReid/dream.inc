@@ -6,3 +6,4 @@
 - [Public demo presentations](demo-presentations.md) — Keep a fictional, account-free multi-role tour without granting real administrator access.
 - [Marketing claims](marketing-claims.md) — Pilots are planned; hypothetical event figures must stay visibly illustrative, never presented as measured outcomes.
 - [Supabase email configuration](auth-provider-settings.md) — Confirm provider redirects and production delivery settings; an accepted signup alone does not prove email delivery.
+- [Authentication provider choice](authentication-choice.md) — The user chose to retain Supabase rather than migrate existing accounts to Clerk.

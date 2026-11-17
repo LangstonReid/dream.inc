@@ -4,6 +4,7 @@ import type { LocalAccount, Membership } from '../attendee/types';
 import type { DreamEvent, Person } from '@/data/types';
 import { getEvents } from '../selectors';
 import { requireSupabase } from './client';
+import type { CaptureInput } from '@workspace/api-client-react';
 
 export interface CaptureData {
   userId: string | null;
@@ -25,7 +26,7 @@ interface Snapshot {
   profile: Partial<LocalAccount>;
   preferences: Pick<StoreState,'organizationBrandDefaults'|'eventBrandingEnabled'|'eventBrandOverrides'|'brandHistory'|'brandFeatureInterests'>;
 }
-export async function captureRequest<T>(action:string,payload?:unknown,expectedUserId?:string):Promise<T>{
+export async function captureRequest<T>(action:CaptureInput['action'],payload?:unknown,expectedUserId?:string):Promise<T>{
   const session=await requireSupabase().auth.getSession();
   if(session.error)throw new Error(session.error.message);
   if(expectedUserId&&session.data.session?.user.id!==expectedUserId)throw new Error('Your sign-in changed before saving. Sign in again; your answers have not been cleared.');
@@ -34,12 +35,16 @@ export async function captureRequest<T>(action:string,payload?:unknown,expectedU
     body:JSON.stringify({action,payload}),
   });
   const result=await response.json().catch(()=>null);
+  if(expectedUserId){
+    const current=await requireSupabase().auth.getSession();
+    if(current.error||current.data.session?.user.id!==expectedUserId)throw new Error('Your sign-in changed while loading or saving. Sign in again to check your saved information.');
+  }
   if(!response.ok||!result||!('data' in result))throw new Error(result?.error??'Could not connect. Your changes have not been saved.');
   return result.data as T;
 }
 export async function loadCapture(user: User | null, base: StoreState): Promise<StoreState> {
   if (!user) return base;
-  const snapshot=await captureRequest<Snapshot>('load');
+  const snapshot=await captureRequest<Snapshot>('load',undefined,user.id);
   const eventsResult={data:snapshot.events};
   const rows = snapshot.members;
   const profile = snapshot.profile??{};
@@ -47,7 +52,7 @@ export async function loadCapture(user: User | null, base: StoreState): Promise<
   const account: LocalAccount = {
     id: user.id, email: user.email ?? '', firstName: profile.firstName ?? user.user_metadata.firstName ?? '',
     lastName: profile.lastName ?? user.user_metadata.lastName ?? '', method: 'email', googleConnected: false,
-    createdAt: user.created_at, notify: profile.notify ?? { newMatch: true, newMessage: true },
+    createdAt: user.created_at, notify: profile.notify ?? { newMatch: false, newMessage: false },
     memberships: rows.filter(r => r.user_id === user.id).map(r => restoreMembership(r.data)),
     activeEventId: profile.activeEventId ?? rows.find(r => r.user_id === user.id)?.event_id ?? '', threadIds: [],
   };
