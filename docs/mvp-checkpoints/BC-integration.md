@@ -24,3 +24,9 @@ A Resend subscription for email.delivered and email.bounced was created at https
 The owner supplied RESEND_WEBHOOK_SECRET through the secure form; existence was confirmed without reading its value. Replit deployment metadata identifies https://live.dream.inc as this project's public, successfully built Autoscale deployment. The live domain is therefore confirmed on Replit, rather than inferred to be Vercel.
 
 An unsigned empty POST to /api/notification-webhook returned HTTP 404 with Cannot POST, not the new handler's signature-rejection response. No message or delivery event was created. The currently published build lacks the new route. Republish the current backend with the signing secret available, then verify the deployed handler before enabling the existing Resend subscription. The webhook remains disabled; delivery is not yet verified.
+
+### Post-publication verification (supersedes the route blocker above)
+
+The live health endpoint now returns HTTP 200 with provider openai. The published webhook rejects unsigned requests with HTTP 400 and accepts a signed readiness.check no-op with HTTP 200. This event is ignored by the handler before database recording; it sends no email and fabricates no delivery record.
+
+The existing Resend subscription was then enabled and read back as enabled, targeting https://live.dream.inc/api/notification-webhook for email.delivered and email.bounced. Webhook readiness is verified. Real email delivery, database event reconciliation, and the complete two-person introduction flow still require the planned end-to-end test.
