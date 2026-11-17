@@ -1,7 +1,7 @@
 import {setTimeout} from 'node:timers/promises';
-import {providerMode,databaseConfig} from '../config.js';
+import {providerMode,databaseConfig,organizerDigestsEnabled} from '../config.js';
 import {claimJob,finishJob,renewJob} from '../data/jobs.js';
-import {ProviderRetryError} from '../ai/retry.js';
+import {ProviderRetryError,OPENAI_RETRY_REVISION} from '../ai/retry.js';
 import {processJob} from '../matching/pipeline.js';
 import {dispatchNotifications} from '../notifications.js';
 import {dispatchScheduledDigests} from '../organizer-digests.js';
@@ -13,10 +13,12 @@ interface TickDependencies {
   processJob: typeof processJob;
   dispatchNotifications: typeof dispatchNotifications;
   dispatchDigests?:()=>Promise<void>;
+  digestsEnabled?:()=>boolean;
   logNotificationFailure: (error: unknown) => void;
 }
 const dependencies:TickDependencies={
   claimJob,finishJob,renewJob,processJob,dispatchNotifications,dispatchDigests:dispatchScheduledDigests,
+  digestsEnabled:organizerDigestsEnabled,
   logNotificationFailure(error){
     const category=error instanceof Error?error.name:'Unknown error';
     process.stderr.write(`[worker] notification dispatch failed (${category}); scoring will continue\n`);
@@ -38,12 +40,19 @@ export async function tick(deps:TickDependencies=dependencies){
   }
   try{await deps.dispatchNotifications();}
   catch(error){deps.logNotificationFailure(error);}
-  try{await deps.dispatchDigests?.();}
+  try{if((deps.digestsEnabled??organizerDigestsEnabled)())await deps.dispatchDigests?.();}
   catch(error){deps.logNotificationFailure(error);}
   return !!job;
 }
+let runningRetryRevision:string|null=null;
+export function retryRuntimeHealth(){
+  return {retry_revision:OPENAI_RETRY_REVISION,worker_retry_revision:runningRetryRevision,
+    organizer_digests_enabled:organizerDigestsEnabled()};
+}
 export async function runWorker(signal:AbortSignal) {
   providerMode();databaseConfig();
+  runningRetryRevision=OPENAI_RETRY_REVISION;
+  try{
   while(!signal.aborted){
     const started=Date.now();
     try {const worked=await tick();if(!worked)await setTimeout(1000,undefined,{signal});}
@@ -51,4 +60,5 @@ export async function runWorker(signal:AbortSignal) {
     // Never busy-loop in an unhealthy deployment.
     if(Date.now()-started<10)await setTimeout(10);
   }
+  }finally{runningRetryRevision=null;}
 }

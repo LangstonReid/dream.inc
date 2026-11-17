@@ -42,6 +42,9 @@ export const healthCheckResponseWorkerFailedMin = 0;
 
 
 export const HealthCheckResponse = zod.object({
+  "retry_revision": zod.string().optional(),
+  "worker_retry_revision": zod.string().nullable().optional(),
+  "organizer_digests_enabled": zod.boolean().optional(),
   "status": zod.string(),
   "provider": zod.enum(['stub', 'openai']),
   "worker": zod.object({

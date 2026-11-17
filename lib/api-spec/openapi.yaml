@@ -94,6 +94,15 @@ components:
     HealthStatus:
       type: object
       properties:
+        retry_revision:
+          type: string
+          description: Nonsecret revision of the bundled OpenAI retry policy.
+        worker_retry_revision:
+          type: ["string", "null"]
+          description: Revision of this process's running worker, null if not running here.
+        organizer_digests_enabled:
+          type: boolean
+          description: Explicit default-off D checkpoint gate.
         status:
           type: string
         provider:

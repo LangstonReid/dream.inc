@@ -14,6 +14,7 @@ test('digest runs after scoring and transactional mail, and a thrown digest erro
   const order:string[]=[];
   const job:Job={id:'offline-job',kind:'score_entry',entry_id:'entry',scope_id:'scope',attempts:1,lease_token:'lease'};
   const deps={
+    digestsEnabled:()=>true,
     claimJob:async()=>{order.push('claim');return job;},processJob:async()=>{order.push('score');},
     finishJob:async()=>{order.push('finish');},dispatchNotifications:async()=>{order.push('transactional');throw Error('offline');},
     dispatchDigests:async()=>{order.push('digest');throw Error('offline');},logNotificationFailure:()=>{order.push('log');},

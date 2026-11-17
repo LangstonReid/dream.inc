@@ -63,6 +63,12 @@ export interface WorkerStatus {
 }
 
 export interface HealthStatus {
+  /** Nonsecret revision of the bundled OpenAI retry policy. */
+  retry_revision?: string;
+  /** Revision of this process's running worker, null if not running here. */
+  worker_retry_revision?: string | null;
+  /** Explicit default-off D checkpoint gate. */
+  organizer_digests_enabled?: boolean;
   status: string;
   provider: HealthStatusProvider;
   worker?: WorkerStatus;

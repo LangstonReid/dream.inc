@@ -1,4 +1,5 @@
 export const OPENAI_MAX_ATTEMPTS=5;
+export const OPENAI_RETRY_REVISION='openai-retry-v2-20261117';
 export async function sleepForRetry(ms:number):Promise<void> {
   // Node clamps overflowing setTimeout values to one millisecond. Chunk long
   // Retry-After waits instead of accidentally retrying immediately.

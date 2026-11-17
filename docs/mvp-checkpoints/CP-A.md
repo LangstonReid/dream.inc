@@ -1,5 +1,51 @@
 # CP-A: partial A3, provider quota rejection confirmed
 
+## Authorized extension rollout: November 17, 2026, 22:54 UTC
+
+Supabase CLI dry-run and apply completed for only migrations 024, 025 and 026. Readback confirms all three in hosted migration history and the original closed pass at cap_cents=60. Defaults/other passes remain capped at 40 and the organization limit remains 300. No seed ran and D migrations 022/023 remain unapplied. Their later approved deployment must account for the now non-contiguous migration history (CLI --include-all after reviewing the exact pending list).
+
+All three unresolved reservations, totaling 6.397770 cents, remain held: no attributable token response or explicit rejection establishes their outcome. No invented settlement or age-based release was made. Remaining conservative pass allowance is 28.460820 cents. No additional paid call ran during this rollout.
+
+Verification: full backend 48/48 tests, selective-migration test, backend/API typechecks and builds, frontend production build, copy check, client-secret isolation, server boundary and diff checks passed. API development workflow restarted cleanly. Preview health reports both retry_revision and worker_retry_revision as openai-retry-v2-20261117 and organizer_digests_enabled=false. Landing page renders.
+
+Published /api/healthz returns status=ok/provider=openai but has neither revision field. Thus the live worker is not yet verified as the new build. User Publish is required before A3 resumes, per the requested order. Saved pass progress remains 103 relabels and zero scored lists; CP-A audit and dependent CP-D/CP-E are not complete. CLI evidence: generated-artifacts/CP-A-migration-output.txt.
+
+## Authorized extension prepared, not applied or published
+
+The owner reports restored OpenAI credit (124) and a project limit (600). Those external billing values are owner-reported, not independently verified here. The latest instruction authorizes **60 cents for this existing A3 pass only**, with every other pass still capped at 40 cents and the organization still capped at 300 cents.
+
+Prepared migration `20261117002600_authorized_a3_pass_extension.sql` permits at most 60 cents only for pass `38efb545-d95c-4159-b6ee-d58bbc577ada`, scope `6a46bae6-f99c-4ae2-a6c2-3fece8e824d9`, campaign `mvp-a-2026-11-17`, pass number 1. It updates that row's cap only. It does not reopen the pass, move its baseline, delete history, release reservations or change the 40-cent default. A mismatched existing target identity aborts the migration. Deterministic tests exercise the existing-row upgrade, immutable identity at the higher cap, rejection above 60, rejection above 40 elsewhere and the unchanged 300-cent organization ceiling.
+
+**No hosted migration or paid call was performed for this preparation.** The coordinator owns Supabase CLI deployment of 024/025/026 and must request the owner's Publish action before further A3 calls. D migrations/implementation remain unverified and must not be bundled into the targeted migration deployment.
+
+### Read-only unresolved-reservation audit
+
+The hosted ledger shows exactly these unresolved reservations, all in the authorized QA scope:
+
+| Reservation | Created at UTC, November 17 | Model | Reserved cents |
+|---|---|---|---:|
+| `9fc04341-99c4-40f1-8cf5-9bef476732e0` | 07:27:13.179894 | GPT-5 nano snapshot | 0.599820 |
+| `8f287e99-0511-438c-bc3f-478477fc95f5` | 19:26:56.918932 | GPT-5 mini snapshot | 2.897375 |
+| `fc7a8351-d46e-4c41-9ff7-92e808d76a79` | 19:30:04.672574 | GPT-5 mini snapshot | 2.900575 |
+| **Total** | | | **6.397770** |
+
+Every row has **zero linked actual-spend rows**, no resolution, and reservation-side token counters of zero. These zero counters are reservation placeholders, **not proof of zero provider usage**. Nearby settled calls belong to other reservation IDs and do not prove the outcome of these requests. The retained classifier/pass checkpoint JSON contains progress/failure metadata, not attributable provider token-usage responses. No archived per-request response/usage artifact establishing these three outcomes was found in the inspected artifacts.
+
+**Safe recommendation: release 0 cents, settle 0 cents, retain the full 6.397770-cent liability.** Neither timeout/age nor the owner's authorization to reconcile supplies missing evidence. Only an attributable explicit provider rejection can justify `release_spend`; only attributable prompt/completion/cached token usage can justify `settle_spend`. Do not invent zero-token settlements, infer tokens from labels, match calls by time alone or mark uncertain requests rejected.
+
+Organization actual spend remains **53.453528 cents**. Conservative original-pass commitment remains **31.539180 cents**, including every unresolved reservation. If the exact authorized extension is deployed, headroom becomes **28.460820 cents under 60**, not a fresh 60 cents. The organization retains **240.148702 cents** under its unchanged ceiling.
+
+### Publish and worker verification
+
+- D digest dispatch is now explicitly default-off via `DREAM_ORGANIZER_DIGESTS_ENABLED`. Only the literal `true` enables it. Leave it unset/false until CP-A passes and the D checkpoint is explicitly authorized. Transactional notification ordering and D implementation are otherwise unchanged.
+- `/api/healthz` exposes nonsecret `retry_revision`, `worker_retry_revision` and `organizer_digests_enabled` fields. Expected revision: **`openai-retry-v2-20261117`**.
+- A matching `retry_revision` proves the API bundle has the prepared policy. A matching, non-null `worker_retry_revision` additionally identifies the in-process worker running that policy; null must not be interpreted as a deployed/running external worker. `organizer_digests_enabled` must be **false** before resuming A3.
+- A revision marker is not proof that migrations are applied. Independently verify 024/025/026 in Supabase CLI migration history, inspect the original pass's unchanged timestamp/state and new cap, verify QA paused/no overlapping paid runner, then resume the same checkpoint only after owner Publish.
+
+Full A3 completion, 144-entry semantic audit and pair thresholds remain pending. No task is marked complete.
+
+Prepublish checks for this preparation: **48 backend tests passed, 0 failed** (`generated-artifacts/CP-A-prepublish-full-tests.txt`); backend typecheck passed (`generated-artifacts/CP-A-prepublish-typecheck.txt`); API bundle build and API typecheck passed (`generated-artifacts/CP-A-prepublish-build.txt`). The pass-extension SQL test explicitly omits D migrations 022/023 and verifies that 024/025/026 install and enforce the caps without the digest table. Server boundary and client-bundle secret-isolation checks passed (`generated-artifacts/CP-A-prepublish-boundaries.txt`). Offline health-schema parsing preserved all three marker/gate fields. These are local build/offline test results, not a live-published health response.
+
 ## Follow-up verification: November 17, 2026, 22:17 UTC
 
 Seven targeted retry, reservation and requeue tests passed. The owner-authorized single-operation resume of the same pass again received five 429 responses with `error.type=insufficient_quota`, after 2/4/8/16-second waits. No additional entry completed and no additional actual cents were recorded. Authorization closed, with the next eligible retry at 22:27:19.938 UTC; no retry process remains running.
