@@ -227,13 +227,15 @@ When you finish, reply with: the list of migration files created, the env vars r
    over relational records. Profile/branding presentation settings remain
    JSON because they are not matching inputs. No raw resume or original
    background text is uploaded.
-5. **History is append-only.** Cosmetic edits create new versions and clone
+5. **History is append-only except for verified account erasure.** Cosmetic edits create new versions and clone
    cached score rows, superseding old rows rather than rewriting historical
    version references. Accepted matches keep their original version ids.
    Versions, labels and spend rows have database mutation guards. Scores
-   cannot be deleted. Account deletion anonymizes identity without deleting
-   that protected history. Full legal erasure of free-text historical content
-   requires an explicit retention policy rather than an undocumented purge.
+   cannot be deleted through ordinary mutations. The owner-authorized erasure
+   policy now deletes a person's historical text and derivatives during account
+   deletion, retaining only anonymized match records. Financial rows remain
+   append-only; resolution records close reservations without rewriting them.
+   See `docs/ai-readiness.md` for current commands and retention behavior.
 6. **Fingerprint changes only concern matching fields.** Canonical sorted
    tags, entities, location, modality, category, urgency and capacity contribute.
    Wording and `done_when` do not. Proof strength is derived conservatively.

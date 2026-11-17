@@ -77,5 +77,5 @@ export async function matchForIntro(id:string) {
 }
 export async function saveIntro(id:string,text:string) {checked(await db().from('matches').update({intro_text:text}).eq('id',id).is('intro_text',null));}
 export async function pendingIntros(scope:string) {
-  return checked(await db().from('matches').select('id').eq('scope_id',scope).is('intro_text',null).limit(20))??[];
+  return checked(await db().from('matches').select('id').eq('scope_id',scope).is('anonymized_at',null).is('intro_text',null).limit(20))??[];
 }

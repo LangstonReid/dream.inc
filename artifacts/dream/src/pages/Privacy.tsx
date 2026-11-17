@@ -63,6 +63,7 @@ export default function Privacy() {
             </section>
             <section aria-labelledby="privacy-delete">
               <h2 id="privacy-delete">Ask us to delete your data, anytime</h2>
+              <p>Removing a Dream or Give removes its words from matching. Earlier versions may remain in your account’s private history until you delete your account. Account deletion erases those versions, labels, embeddings and scores; only anonymized match records are retained.</p>
               <p>Email <a className="tlink" href={`mailto:${privacyEmail}?subject=${encodeURIComponent('Delete my Dream data')}`}>{privacyEmail}</a> at any time to request deletion of your account and associated personal data. You can also request access, a correction or a copy of your data.</p>
               <p>Include the email address you use for Dream and the name of your organization so we can locate your records. Never send your password. We may ask you to verify ownership before acting on a request.</p>
               <p>We will delete or anonymize the personal data covered by a verified request, subject to applicable legal retention requirements, and explain any information we must retain. Clearing copies stored locally in your browser remains in your control.</p>

@@ -8,3 +8,14 @@ Use a stronger mini-class model for Stage B's five-dimension judgments and a che
 **Why:** The user explicitly chose GPT-5 mini for judging whether a Give moves a Dream forward, and GPT-5 nano for schema-validated classification on November 15, 2026.
 
 **How to apply:** Honor the separate roles when preparing provider changes. The selected GPT-5 snapshots are documented for retirement on December 11, 2026; obtain approval for replacements rather than silently changing the quality/cost choice. Never enable paid AI or make paid calls without authorization; keep the working default on the deterministic stub.
+
+The owner controls both setting the direct key/provider and authorizing the
+subsequent conversion. Preparing a switch, a QA dataset, or an estimate is not
+permission to activate it.
+
+**Why:** On November 16, 2026 the owner explicitly said they would set the key
+and provider themselves, then tell the agent when to run the switch.
+
+**How to apply:** Leave activation to that later instruction. Usage must represent
+actual response token costs; budgets include actual costs plus unresolved
+reservations, not settled estimates counted again.

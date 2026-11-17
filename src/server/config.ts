@@ -4,6 +4,11 @@ export const relationalEnabled = () => ['true','1'].includes(process.env.DREAM_R
 export const CATEGORIES = ['investors','customers','cofounder','hiring','job','mentor','feedback','learning','intro','advice','help','partners','collab','space_tools','stage','life','impact'] as const;
 export const MODALITIES = ['money','intro','conversation','ongoing','work','access','commitment'] as const;
 
+export function matchingMinMembers(env:NodeJS.ProcessEnv=process.env):number {
+  const raw=env.MATCHING_MIN_MEMBERS??'20';
+  if(!/^[1-9]\d*$/.test(raw)||!Number.isSafeInteger(Number(raw)))throw new Error('MATCHING_MIN_MEMBERS must be a positive integer');
+  return Number(raw);
+}
 export function providerMode(env: NodeJS.ProcessEnv = process.env): 'stub'|'openai' {
   const mode = env.AI_PROVIDER ?? 'stub';
   if (mode !== 'stub' && mode !== 'openai') throw new Error('AI_PROVIDER must be stub or openai');

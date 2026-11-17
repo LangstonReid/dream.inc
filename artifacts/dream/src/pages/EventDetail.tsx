@@ -267,7 +267,7 @@ function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; m
     <button className="btn btn-ink" disabled={!canSuggest} onClick={() => setOpen(true)} data-testid="button-suggest-matches">Suggest matches</button>
   );
   if(liveEnabled&&!live.scope)return <EmptyState sentence={live.error||'Loading matches…'} />;
-  if(liveEnabled&&live.completed<20)return <EmptyState sentence={`Matching opens at 20 members. ${live.completed} so far.`} />;
+  if(liveEnabled&&live.completed<live.minimumMembers)return <EmptyState sentence={`Matching opens at ${live.minimumMembers} members. ${live.completed} so far.`} />;
 
   return (
     <div>

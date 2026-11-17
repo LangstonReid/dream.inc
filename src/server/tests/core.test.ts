@@ -2,7 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fingerprint,emptyLabels,proofStrength,chipLabels,validateTaxonomy,counterpart} from '../labeling/normalize.js';
 import {hashedEmbedding,StubProvider} from '../ai/stub.js';
-import {providerMode} from '../config.js';
+import {providerMode,matchingMinMembers} from '../config.js';
+test('matching floor defaults to 20 and accepts a validated smoke-test override',()=>{
+  assert.equal(matchingMinMembers({}),20);
+  assert.equal(matchingMinMembers({MATCHING_MIN_MEMBERS:'2'}),2);
+  for(const value of ['0','-1','2.5','no',''])assert.throws(()=>matchingMinMembers({MATCHING_MIN_MEMBERS:value}),/positive integer/);
+});
 test('stub is deterministic, normalized, and related terms share dimensions',()=>{
   const a=hashedEmbedding('design product design'),b=hashedEmbedding('design product design'),c=hashedEmbedding('design product');
   assert.deepEqual(a,b);assert.equal(a.length,1536);

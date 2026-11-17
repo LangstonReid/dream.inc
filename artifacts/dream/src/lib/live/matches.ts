@@ -5,8 +5,8 @@ import {captureRequest} from './data';
 import {liveEnabled} from './client';
 
 interface Pair {person_a:string;person_b:string;aId:string;bId:string;headline_score:number;reason:string;status:'new'|'seen';computed_at:string}
-interface Room {scope:string;completed:number;pending:number;names:Record<string,string>;pairs:Pair[]}
-const empty:Room={scope:'',completed:0,pending:0,names:{},pairs:[]};
+interface Room {scope:string;completed:number;minimumMembers:number;pending:number;names:Record<string,string>;pairs:Pair[]}
+const empty:Room={scope:'',completed:0,minimumMembers:20,pending:0,names:{},pairs:[]};
 const pairId=(p:Pair)=>`${p.person_a}:${p.person_b}`;
 export function useLiveRoomMatches(eventId:string,band:number){
   const [room,setRoom]=useState<Room>(empty),[error,setError]=useState('');

@@ -1,5 +1,6 @@
 import {checked,db,requireMember,rpc} from './client.js';
 import {getOrganizerMatches} from './matching.js';
+import {matchingMinMembers} from '../config.js';
 
 export async function resolveScope(key:string){
   if(/^[0-9a-f-]{36}$/i.test(key)){
@@ -24,8 +25,8 @@ export async function organizerMatches(actor:string,key:string,band:number){
   const scoreIds=(result.pairs??[]).flatMap(p=>[p.best_ab_score_id,p.best_ba_score_id]).filter(Boolean);
   const scores=scoreIds.length?checked(await db().from('match_scores').select('id,reason').in('id',scoreIds))??[]:[];
   const reasons=new Map(scores.map(s=>[s.id,s.reason??'']));
-  return {scope:scope.id,completed:completed.count??0,pending:result.pending,names,
-    pairs:(completed.count??0)<20?[]:(result.pairs??[]).map(p=>({...p,aId:identity.get(p.person_a)??p.person_a,bId:identity.get(p.person_b)??p.person_b,
+  return {scope:scope.id,completed:completed.count??0,minimumMembers:matchingMinMembers(),pending:result.pending,names,
+    pairs:(completed.count??0)<matchingMinMembers()?[]:(result.pairs??[]).map(p=>({...p,aId:identity.get(p.person_a)??p.person_a,bId:identity.get(p.person_b)??p.person_b,
       reason:reasons.get(p.best_ab>=p.best_ba?p.best_ab_score_id:p.best_ba_score_id)??''}))};
 }
 // Public invite preview: canonical categories only, never profile prose or IDs.

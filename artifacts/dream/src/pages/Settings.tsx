@@ -191,7 +191,7 @@ export default function Settings() {
         <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
           <AlertDialogContent className="max-w-[440px] rounded-[20px] border-line bg-paper">
             <AlertDialogTitle className="h3">Delete your profile?</AlertDialogTitle>
-            <AlertDialogDescription className="text-[15px] text-ink-muted">{liveEnabled ? 'This permanently deletes your account and all saved event profiles from the database. Local onboarding drafts and original background files on this device are not uploaded and are not removed by this action.' : 'This removes your dreams, gives, background, resume file, and conversations from this browser for every event. It cannot be undone.'}</AlertDialogDescription>
+            <AlertDialogDescription className="text-[15px] text-ink-muted">{liveEnabled ? 'This permanently deletes your account, saved event profiles, Dream and Give history, labels, embeddings and scores. Only anonymized match records remain. Transfer any organization you own before deleting. Local drafts and original background files on this device are not uploaded and are not removed by this action.' : 'This removes your dreams, gives, background, resume file, and conversations from this browser for every event. It cannot be undone.'}</AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel className="btn btn-outline">Keep it</AlertDialogCancel>
               <AlertDialogAction
