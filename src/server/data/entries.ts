@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { checked,db,rpc,requireMember } from './client.js';
 import { referenceData,recordDisagreement,recordUnknown } from './reference.js';
 import { providerForScope } from '../ai/index.js';
-import { chipLabels,counterpart,emptyLabels,fingerprint,proofStrength,validateTaxonomy } from '../labeling/normalize.js';
+import { sideChips,counterpart,emptyLabels,fingerprint,proofStrength,validateTaxonomy } from '../labeling/normalize.js';
 import { labelSchema,slotSchema,type Slots } from '../labeling/types.js';
 import { CATEGORIES } from '../config.js';
 
@@ -21,11 +21,11 @@ export async function saveEntry(personId:string,scopeId:string,side:'dream'|'giv
 }
 export async function prepareEntry(scopeId:string,side:'dream'|'give',position:number,slots:Slots,templateId:string,rawText:string,acceptedText:string,category?:string) {
   const ref=await referenceData();
-  const chips={...chipLabels(templateId,slots,ref.chips),proof_strength:proofStrength(slots.proof?.value??'')};
+  const chips={...sideChips(side,templateId,slots,ref.chips),proof_strength:side==='dream'?null:proofStrength(slots.proof?.value??'')};
   const provider=providerForScope(scopeId);
   const suppliedCategory=category&&CATEGORIES.includes(category as typeof CATEGORIES[number])?category:undefined;
   const typed=Object.values(slots).some(s=>s.source==='typed');
-  const classified=typed?await provider.labelEntry({slots,chips,taxonomy:ref.terms,category:suppliedCategory}):{...emptyLabels(),...chips,labeler:'chips'};
+  const classified=typed?await provider.labelEntry({side,accepted_text:acceptedText,slots,chips,taxonomy:ref.terms,category:suppliedCategory}):{...emptyLabels(),...chips,labeler:'chips'};
   const disagreement=suppliedCategory&&suppliedCategory!==classified.category?classified.category:null;
   const labels=labelSchema.parse({...emptyLabels(),...classified,...chips,
     ...(suppliedCategory?{category:suppliedCategory,category_source:'user'}:{}),

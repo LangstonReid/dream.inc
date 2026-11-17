@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { HealthStatusProvider } from './healthStatusProvider';
 import type { WorkerStatus } from './workerStatus';
 
 export interface HealthStatus {
   status: string;
+  provider: HealthStatusProvider;
   worker?: WorkerStatus;
 }

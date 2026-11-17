@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "pmkH3Zrau5Vj3JXNoOpSr"
+uri = "file://generated-artifacts/classifier-contracts.html"
+type = "html"
+title = "Classifier prompts and schemas — before and after"
+description = "Exact previous and new system prompts, with complete JSON schemas. Scorer behavior is unchanged."
+logical_id = "8b7434f1-8817-4201-8107-69b38017f863"
+content_hash = "sha256:3f2fda2c8f8986b753864561378d2e69bdc65d5d73db9440c859d5cfca522d8e"
+size = 13033
+mtime_ms = 1794899463440
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8b7434f1-8817-4201-8107-69b38017f863/888619d6-56cb-4490-b81b-97febc5bbf37"
+storage_version_token = "1794899549287104"
+content_type = "text/html"

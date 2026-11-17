@@ -22,5 +22,5 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
-AI_PROVIDER = "stub"
+AI_PROVIDER = "openai"
 DREAM_RELATIONAL_BACKEND = "true"

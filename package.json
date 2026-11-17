@@ -7,6 +7,7 @@
     "db:plan": "tsx scripts/src/matching-migrations.ts dry-run",
     "db:push": "tsx scripts/src/matching-migrations.ts push",
     "qa:seed": "tsx scripts/seed-qa.ts",
+    "qa:revise": "tsx scripts/revise-qa.ts",
     "qa:remove": "tsx scripts/remove-qa.ts",
     "fixtures:remove": "tsx scripts/cleanup-benchmarks.ts",
     "ai:switch": "tsx scripts/switch-provider.ts",

@@ -2,7 +2,7 @@ import {checked,db,rpc} from './client.js';
 import {referenceData,recordUnknown,recordDisagreement} from './reference.js';
 import {prepareEntry} from './entries.js';
 import {labelSchema,type Slots,type LabelRow} from '../labeling/types.js';
-import {chipLabels,counterpart,proofStrength} from '../labeling/normalize.js';
+import {sideChips,counterpart,proofStrength} from '../labeling/normalize.js';
 import {estimatePreparationCents} from '../ai/openai.js';
 import {LABEL_MODEL,OPENAI_EMBEDDING_SPACE} from '../ai/models.js';
 
@@ -33,8 +33,8 @@ export async function providerSwitchInventory():Promise<SwitchEntry[]>{
 export async function providerSwitchPlan(entries:SwitchEntry[]){
   const ref=await referenceData(),costs=new Map<string,number>();
   for(const entry of entries){
-    const v=entry.version,chips={...chipLabels(v.template_id,v.slots,ref.chips),proof_strength:proofStrength(v.slots.proof?.value??'')};
-    const cents=await estimatePreparationCents({slots:v.slots,chips,taxonomy:ref.terms},
+    const v=entry.version,chips={...sideChips(entry.side,v.template_id,v.slots,ref.chips),proof_strength:entry.side==='dream'?null:proofStrength(v.slots.proof?.value??'')};
+    const cents=await estimatePreparationCents({side:entry.side,accepted_text:v.accepted_text,slots:v.slots,chips,taxonomy:ref.terms},
       [v.accepted_text,counterpart(entry.side,v.slots)],Object.values(v.slots).some(s=>s.source==='typed'));
     costs.set(entry.organization_id,(costs.get(entry.organization_id)??0)+cents);
   }

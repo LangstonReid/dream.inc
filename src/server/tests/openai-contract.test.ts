@@ -26,7 +26,8 @@ test('unpaid offline contract dry-run validates all request shapes and response 
       assert.equal(body.response_format.json_schema.schema.type,'object');
       assert.equal(body.response_format.json_schema.schema.additionalProperties,false);
       assert.ok(!('temperature' in body));assert.ok(!('max_tokens' in body));
-      const value=body.model===LABEL_MODEL?emptyLabels()
+      const value=body.model===LABEL_MODEL?{...emptyLabels(),proof_strength:null,who_tags:['role-educator'],self_tags:['role-student'],
+        no_signal:{who_tags:null,self_tags:null,provider_tags:null,who_for_tags:null}}
         :body.response_format.json_schema.name==='dream_score'
           ?{scores:[{candidateId:'c0',dims:{direct:80,indirect:20,velocity:60,context:70,actionability:90},total:75,reason:'Specific relevant experience'}]}
           :{text:'You both have relevant experience to discuss.'};
@@ -36,7 +37,7 @@ test('unpaid offline contract dry-run validates all request shapes and response 
   });
   try{
     const p=new OpenAIProvider('offline-scope',http);
-    assert.equal((await p.labelEntry({slots:{what:{value:'Learn SQL',source:'typed'}},chips:{},taxonomy:[]})).labeler,LABEL_MODEL);
+    assert.equal((await p.labelEntry({side:'dream',slots:{what:{value:'Learn SQL',source:'typed'}},chips:{},taxonomy:[]})).labeler,LABEL_MODEL);
     assert.equal((await p.embed(['one','two']))[0].length,1536);
     const score=await p.scoreCandidates('Learn SQL',[{candidateId:'original-version-id',text:'Teach SQL',prescore:80,parts:{}}]);
     assert.equal(score[0].candidateId,'original-version-id');

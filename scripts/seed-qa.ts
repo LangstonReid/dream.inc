@@ -44,8 +44,9 @@ async function main(){
     for(const entry of person.entries){
       await saveEntry(id,scope,entry.side,entry.position,{
         what:{value:entry.text,source:'typed'},
-        who:{value:'community members',source:'typed'},
-        proof:{value:'Fictional QA example, not a verified claim',source:'typed'},
+        who:{value:entry.who,source:'typed'},
+        self:{value:entry.self,source:'typed'},
+        proof:{value:entry.proof,source:'typed'},
       },'legacy',entry.text,entry.text,entry.category);
     }
     await completeOnboarding(id,scope);

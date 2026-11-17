@@ -39,6 +39,14 @@ export interface CaptureInput {
   payload?: unknown;
 }
 
+export type HealthStatusProvider = typeof HealthStatusProvider[keyof typeof HealthStatusProvider];
+
+
+export const HealthStatusProvider = {
+  stub: 'stub',
+  openai: 'openai',
+} as const;
+
 export interface WorkerStatus {
   /** @nullable */
   last_claim_at: string | null;
@@ -52,6 +60,7 @@ export interface WorkerStatus {
 
 export interface HealthStatus {
   status: string;
+  provider: HealthStatusProvider;
   worker?: WorkerStatus;
 }
 

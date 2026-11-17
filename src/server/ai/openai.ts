@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import type { AIProvider,Candidate,ScoredCandidate } from './types.js';
-import { labelSchema,type LabelInput,type LabelRow } from '../labeling/types.js';
+import { type LabelInput,type LabelRow } from '../labeling/types.js';
+import {LABEL_VERSION} from '../config.js';
 import { reserveSpend,recordSpend,releaseSpend } from '../data/spend.js';
 import {SCORING_MODEL,LABEL_MODEL,EMBEDDING_MODEL,OPENAI_EMBEDDING_SPACE,MODEL_PRICES} from './models.js';
+import {CLASSIFIER_PROMPT,classifierSchema,parseClassification} from '../labeling/classifier.js';
 
 const scoresSchema=z.array(z.object({
   candidateId:z.string(),dims:z.object({direct:z.number().min(0).max(100),indirect:z.number().min(0).max(100),
@@ -12,7 +14,7 @@ const scoresSchema=z.array(z.object({
 type JsonSchema=Record<string,unknown>;
 export function structuredBody(kind:'label'|'score'|'why',input:unknown,schema:JsonSchema,max:number){
   return {model:kind==='label'?LABEL_MODEL:SCORING_MODEL,reasoning_effort:'minimal',
-    messages:[{role:'system',content:untrusted},{role:'user',content:JSON.stringify(input)}],
+    messages:[{role:'system',content:kind==='label'?CLASSIFIER_PROMPT:untrusted},{role:'user',content:JSON.stringify(input)}],
     response_format:{type:'json_schema',json_schema:{name:`dream_${kind}`,strict:true,schema}},max_completion_tokens:max};
 }
 function requestCents(body:Record<string,unknown>,maxOutput:number){
@@ -22,7 +24,7 @@ function requestCents(body:Record<string,unknown>,maxOutput:number){
 }
 export async function estimatePreparationCents(input:LabelInput,texts:string[],typed:boolean){
   const {zodToJsonSchema}=await import('zod-to-json-schema');
-const label=typed?requestCents(structuredBody('label',input,zodToJsonSchema(labelSchema,{$refStrategy:'none'}) as JsonSchema,8192),8192):0;
+const label=typed?requestCents(structuredBody('label',input,zodToJsonSchema(classifierSchema,{$refStrategy:'none'}) as JsonSchema,8192),8192):0;
   return 2*(label+requestCents({model:EMBEDDING_MODEL,dimensions:1536,input:texts},0));
 }
 // One client per process; no credentials or response bodies are logged.
@@ -78,8 +80,8 @@ export class OpenAIProvider implements AIProvider {
   async labelEntry(input:LabelInput):Promise<LabelRow> {
     // Full JSON schema is derived from the same validator used on return.
     const {zodToJsonSchema}=await import('zod-to-json-schema');
-    const schema=zodToJsonSchema(labelSchema,{$refStrategy:'none'}) as JsonSchema;
-    return {...labelSchema.parse(await this.structured('label',input,schema,8192)),labeler:LABEL_MODEL};
+    const schema=zodToJsonSchema(classifierSchema,{$refStrategy:'none'}) as JsonSchema;
+    return {...parseClassification(await this.structured('label',input,schema,8192),input),labeler:LABEL_MODEL,label_version:LABEL_VERSION};
   }
   async embed(texts:string[]):Promise<number[][]> {
     const data=await this.http.request(this.scope,'embed','embeddings',{model:EMBEDDING_MODEL,dimensions:1536,input:texts},0);

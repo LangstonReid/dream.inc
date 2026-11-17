@@ -13,7 +13,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "worker": "tsx jobs/cli.ts",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "test:synthetic": "tsx tests/synthetic.ts",
     "test:performance": "tsx tests/synthetic.ts --3000"
   },

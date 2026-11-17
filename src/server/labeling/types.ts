@@ -12,7 +12,7 @@ export const labelSchema = z.object({
   geo: z.object({region:z.string()}).nullable(), remote_ok:z.boolean(),
   urgency:z.enum(['this_month','3_months','this_year','no_rush']).nullable(),
   capacity_n:z.number().int().positive().nullable(), cadence:z.string().nullable(),
-  proof_strength:z.number().int().min(0).max(3),
+  proof_strength:z.number().int().min(0).max(3).nullable(),
   specificity:z.number().min(0).max(1), flags:z.array(z.string()), language:z.string(),
   matching_fingerprint:z.string(), label_version:z.number().int(), labeler:z.string(),
 }).strict();
@@ -21,5 +21,5 @@ export interface Slot { value:string; source:'chip'|'typed'; chip?:string }
 export type Slots = Record<string,Slot>;
 export interface Term { id:string; kind:'domain'|'role'|'stage'|'geo'; canonical:string; synonyms:string[] }
 export interface Chip {template_id:string;slot:string;chip_text:string;labels:Partial<LabelRow>}
-export interface LabelInput {slots:Slots; chips:Partial<LabelRow>; taxonomy:Term[]; category?:string}
+export interface LabelInput {side:'dream'|'give';accepted_text?:string;slots:Slots; chips:Partial<LabelRow>; taxonomy:Term[]; category?:string}
 export const slotSchema=z.record(z.object({value:z.string().max(4000),source:z.enum(['chip','typed']),chip:z.string().optional()}).strict());

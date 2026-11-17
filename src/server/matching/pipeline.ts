@@ -2,6 +2,7 @@ import {providerForScope} from '../ai/index.js';
 import {candidates,persistPrescores,unscored,versionTexts,writeScores,recomputePairs,scopeDreams,entryForJob,matchForIntro,saveIntro,pendingIntros} from '../data/matching.js';
 import {hydrateVersion} from '../data/hydration.js';
 import type {Job} from '../data/jobs.js';
+import {relabelEntry} from '../data/relabel.js';
 
 export async function scoreDream(scope:string,version:string,k=15) {
   const rows=await candidates(version,k);
@@ -18,6 +19,10 @@ export async function scoreDream(scope:string,version:string,k=15) {
 }
 export async function processJob(job:Job) {
   const e=job.entry_id?await entryForJob(job.entry_id):null;
+  if(job.kind==='relabel_entry'){
+    if(e&&e.state!=='deleted')await relabelEntry(e);
+    return;
+  }
   if(e&&e.state==='active')await hydrateVersion(e);
   if(job.kind==='recompute_pairs'){
     await recomputePairs(job.scope_id);

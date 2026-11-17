@@ -11,7 +11,7 @@ function canonical(value:unknown):unknown {
   return typeof value==='string'?norm(value):value;
 }
 export function fingerprint(l:LabelRow):string {
-  const keys=['category','modality',...tagKeys,'geo','remote_ok','urgency','capacity_n'] as const;
+  const keys=['category','modality',...tagKeys,'tags_raw','geo','remote_ok','urgency','capacity_n'] as const;
   return createHash('sha256').update(JSON.stringify(canonical(Object.fromEntries(keys.map(k=>[k,l[k]]))))).digest('hex');
 }
 export function proofStrength(proof:string):number {
@@ -37,13 +37,31 @@ export function chipLabels(template:string,slots:Slots,map:Chip[]):Partial<Label
   }
   return result as Partial<LabelRow>;
 }
+export function sideChips(side:'dream'|'give',template:string,slots:Slots,map:Chip[]):Partial<LabelRow>{
+  const labels=chipLabels(template,slots,map);
+  if(slots.who?.source==='chip'){
+    const who=chipLabels(template,{who:slots.who},map);
+    const roles=sorted([...(who.who_tags??[]),...(who.provider_tags??[])]);
+    // WHO is a requested helper on Dreams and the intended recipient on Gives.
+    // It is never evidence of the giver's own credentials.
+    if(side==='dream')labels.who_tags=sorted([...(labels.who_tags??[]),...roles]);
+    else labels.who_for_tags=sorted([...(labels.who_for_tags??[]),...roles]);
+    const withoutWho=Object.fromEntries(Object.entries(slots).filter(([key])=>key!=='who'));
+    const other=chipLabels(template,withoutWho,map);
+    if(other.provider_tags?.length)labels.provider_tags=other.provider_tags;
+    else delete labels.provider_tags;
+    if(side==='give')labels.who_tags=[];
+  }
+  return labels;
+}
 export function validateTaxonomy(labels:LabelRow,terms:Term[]):{labels:LabelRow;unknown:string[]} {
+  const lookupKey=(s:string)=>norm(s).replace(/[_-]+/g,' ').replace(/\s+/g,' ');
   const lookup=new Map<string,Term>();
-  terms.forEach(t=>[t.id,t.canonical,...t.synonyms].forEach(s=>lookup.set(norm(s),t)));
+  terms.forEach(t=>[t.id,t.canonical,...t.synonyms].forEach(s=>lookup.set(lookupKey(s),t)));
   const unknown:string[]=[];
   for(const key of tagKeys.filter(k=>k!=='entities')) {
     labels[key]=sorted(labels[key].flatMap(tag=>{
-      const t=lookup.get(norm(tag));
+      const t=lookup.get(lookupKey(tag));
       if(!t){unknown.push(norm(tag));return [];}
       if((key==='domain_tags'&&t.kind!=='domain')||(key==='stage_tags'&&t.kind!=='stage')){unknown.push(norm(tag));return [];}
       if(['who_tags','provider_tags','who_for_tags','self_tags'].includes(key)&&!['role','stage'].includes(t.kind)){unknown.push(norm(tag));return [];}
@@ -51,7 +69,8 @@ export function validateTaxonomy(labels:LabelRow,terms:Term[]):{labels:LabelRow;
     }));
   }
   labels.entities=sorted(labels.entities);
-  labels.tags_raw=sorted([...labels.tags_raw,...unknown]);
+  labels.tags_raw=sorted([...labels.tags_raw,...unknown].map(lookupKey).filter(t=>!lookup.has(t)));
+  unknown.push(...labels.tags_raw);
   return {labels,unknown:sorted(unknown)};
 }
 export function counterpart(side:'dream'|'give',slots:Slots):string {

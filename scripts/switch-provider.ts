@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {providerSwitchInventory,providerSwitchPlan,refreshProviderVersion,beginProviderSwitch,finishProviderSwitch} from '../src/server/data/provider-switch.js';
 import {workerHealth} from '../src/server/data/jobs.js';
 import {SCORING_MODEL,LABEL_MODEL,EMBEDDING_MODEL,OPENAI_EMBEDDING_SPACE} from '../src/server/ai/models.js';
+import {rpc} from '../src/server/data/client.js';
 
 class OperatorError extends Error {}
 async function main(){
@@ -23,7 +24,11 @@ async function main(){
   try{
     let health=await workerHealth(),waits=0;
     while(health.running>0){
-      if(++waits>240)throw new OperatorError('Existing workers did not finish within four minutes. No paid conversion was started; retry later.');
+      if(++waits>360)throw new OperatorError('Existing workers did not finish within six minutes. No paid conversion was started; retry later.');
+      if(waits%5===0){
+        await beginProviderSwitch(lease);
+        await rpc('recover_switch_jobs',{p_lease:lease});
+      }
       await new Promise(r=>setTimeout(r,1000));health=await workerHealth();
     }
     for(let i=0;i<pending.length;i++){

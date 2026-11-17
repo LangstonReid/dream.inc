@@ -1,7 +1,7 @@
 import {checked,db} from './client.js';
 import {referenceData,recordUnknown} from './reference.js';
 import {providerForScope} from '../ai/index.js';
-import {chipLabels,emptyLabels,fingerprint,proofStrength,counterpart,validateTaxonomy} from '../labeling/normalize.js';
+import {sideChips,emptyLabels,fingerprint,proofStrength,counterpart,validateTaxonomy} from '../labeling/normalize.js';
 import {labelSchema,type Slots} from '../labeling/types.js';
 export async function hydrateVersion(entry:{current_version_id:string;scope_id:string;side:'dream'|'give';entry_versions:any}) {
   const version=entry.entry_versions;
@@ -13,8 +13,8 @@ export async function hydrateVersion(entry:{current_version_id:string;scope_id:s
   const ref=await referenceData();
   const provider=providerForScope(entry.scope_id);
   if(!existing){
-    const chips={...chipLabels(version.template_id,slots,ref.chips),proof_strength:proofStrength(slots.proof?.value??'')};
-    const classified=Object.values(slots).some(s=>s.source==='typed')?await provider.labelEntry({slots,chips,taxonomy:ref.terms}):{...emptyLabels(),...chips,labeler:'chips'};
+    const chips={...sideChips(entry.side,version.template_id,slots,ref.chips),proof_strength:entry.side==='dream'?null:proofStrength(slots.proof?.value??'')};
+    const classified=Object.values(slots).some(s=>s.source==='typed')?await provider.labelEntry({side:entry.side,accepted_text:version.accepted_text,slots,chips,taxonomy:ref.terms}):{...emptyLabels(),...chips,labeler:'chips'};
     const labels=labelSchema.parse({...emptyLabels(),...classified,...chips,proof_strength:proofStrength(slots.proof?.value??'')});
     const {unknown}=validateTaxonomy(labels,ref.terms);
     labels.matching_fingerprint=fingerprint(labels);

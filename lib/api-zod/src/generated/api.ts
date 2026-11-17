@@ -43,6 +43,7 @@ export const healthCheckResponseWorkerFailedMin = 0;
 
 export const HealthCheckResponse = zod.object({
   "status": zod.string(),
+  "provider": zod.enum(['stub', 'openai']),
   "worker": zod.object({
   "last_claim_at": zod.coerce.date().nullable(),
   "queued": zod.number().int().min(healthCheckResponseWorkerQueuedMin),

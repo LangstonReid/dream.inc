@@ -94,10 +94,14 @@ components:
       properties:
         status:
           type: string
+        provider:
+          type: string
+          enum: [stub, openai]
         worker:
           $ref: "#/components/schemas/WorkerStatus"
       required:
         - status
+        - provider
     WorkerStatus:
       type: object
       required: [last_claim_at, queued, running, failed]
