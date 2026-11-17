@@ -19,3 +19,9 @@ and provider themselves, then tell the agent when to run the switch.
 **How to apply:** Leave activation to that later instruction. Usage must represent
 actual response token costs; budgets include actual costs plus unresolved
 reservations, not settled estimates counted again.
+
+Use the owner's `OPENAI_API_KEY` as Dream's sole OpenAI credential; do not fall back to managed-provider keys.
+
+**Why:** The owner explicitly requested their own key be the main and only OpenAI key.
+
+**How to apply:** Preserve direct OpenAI authentication for the application. Saving or replacing this credential alone does not authorize paid calls or provider activation.
