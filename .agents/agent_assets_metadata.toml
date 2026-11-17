@@ -70,3 +70,31 @@ mtime_ms = 1794930779289
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/1f357d98-b612-4579-99d5-e5a98913b069/13c94e21-302a-4059-88e6-69a70390ccb6"
 storage_version_token = "1794930779712937"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "vb7vIEyroR7dV2klxfion"
+uri = "file://generated-artifacts/cp-b/pending-components.png"
+type = "image"
+title = "CP-B: Waiting for consent"
+description = "Actual production components rendered with isolated test data. First name and own matched text only; no contact details."
+logical_id = "8b7cdc94-1010-4e3c-b8a7-eb2711f74d10"
+content_hash = "sha256:ba74965020f57ff0977bcc53c8456add81812b7ad0f84981dc14003f6ef86e70"
+size = 109355
+mtime_ms = 1794931071456
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8b7cdc94-1010-4e3c-b8a7-eb2711f74d10/7a69ce2f-4daa-49bb-9693-226f35ecb6ef"
+storage_version_token = "1794931132410056"
+content_type = "image/png"
+
+[[outputs]]
+id = "AiolAnTywkBzMlVFTz5rB"
+uri = "file://generated-artifacts/cp-b/introduced-components.png"
+type = "image"
+title = "CP-B: Introduced state"
+description = "Actual production components with an unlocked test fixture. Full contact, both matched texts and Say hello verified. Not live email or server evidence."
+logical_id = "7b6c51a5-c4dd-4e8b-8d05-d110cedd0ea5"
+content_hash = "sha256:d74d2b247151ffa5b24bce8888f30f9762fd54b6cf99f0f31dd9b4e74976531a"
+size = 120706
+mtime_ms = 1794931072876
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/7b6c51a5-c4dd-4e8b-8d05-d110cedd0ea5/f031535a-d81b-423f-b8b5-d895bc7b496b"
+storage_version_token = "1794931132921963"
+content_type = "image/png"

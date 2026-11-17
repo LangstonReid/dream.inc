@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented locally. Automated checks below pass. CP-B is **not fully evidenced**: signed-in screenshots of both card states and real browser/API observations remain outstanding. No project task was marked complete and no downstream checkpoint is advanced by this report.
+Implemented locally. Automated checks below pass. The **rendered-state component screenshot gap is closed with isolated browser fixtures**, using the real production Matches page and live adapters. CP-B is **not fully live-evidenced**: real authenticated browser/server observations remain outstanding. Fixture screenshots are not real sign-in, hosted authorization, or E2 evidence. No project task was marked complete and no downstream checkpoint (including E) is advanced by this report.
 
 ## Implementation
 
@@ -37,6 +37,16 @@ All database tests use isolated local PGlite with serial file execution and one 
 9. Non-interactive screenshot of the already-running `/matches` preview: **PASS for the anonymous sign-in gate only**. Saved as `generated-artifacts/cp-b/anonymous-matches-route.jpg`. The capture is unauthenticated and does not show or verify either changed card state.
 10. `pnpm --filter @workspace/api-spec run codegen`: **PASS**, including generated library typechecks.
 11. `pnpm exec tsx --test lib/api-spec/capture-consent.test.ts`: **PASS: 1 test**. Both generated Zod and client action schemas include `accept-intro` and `decline-intro`; unknown actions are rejected.
+12. `node --check generated-artifacts/cp-b/rendered-states.mjs && node generated-artifacts/cp-b/rendered-states.mjs`: **PASS** for the scoped component-fixture journey against the existing running preview.
+    - Uses the existing local Playwright/Chromium tooling in `.local/dream-capture-tools`; no testing helper, workflow restart, new app server, application edit, or public auth/demo change. The existing production `Matches.tsx`, `MatchRow`, `Detail`, `PortalShell`, `StoreProvider`, `useLiveAttendeeMatches`, `captureRequest` and `introMailto` execute unchanged.
+    - Browser-local fictional session plus intercepted Supabase `/auth/v1/user` and `/api/capture` `load`/`matches` responses provide the fixture boundary. Pending responses intentionally contain only the counterpart's first name, own frozen text and reason, with empty counterpart text/contact/links, matching the server projection contract. This does **not** prove that the frontend independently redacts an overprivileged response, or that a real server authorizes that projection.
+    - All non-preview traffic is aborted except the explicitly fulfilled mock auth response. Capture POSTs are fulfilled locally, never sent to the server; other API/auth/write requests are blocked. The request ledger records only mocked `load`, `matches`, and one `accept-intro` call. External Google Fonts requests were blocked, so screenshots use available fallback fonts.
+    - Visible pending row/detail show `Jordan` (not `Jordan Rivera`), own text “Build an accessible neighborhood tool library.”, and exact `Yes, introduce us` / `Not now` actions. No counterpart text, email, profile URL, or mailto is present. The detail shows the supplied match reason.
+    - Clicking the actual detail `Yes, introduce us` action exercised the real adapter's `{id}` payload and refresh against the mock. Row/detail then show disabled `Waiting for your yes` actions with contact and counterpart text still withheld. This is mock response feedback, not durable real consent.
+    - Switching only the mock projection to introduced and reloading shows `Jordan Rivera`, `Introduced` in the row, `jordan+cpb@example.test`, the shared `https://example.test/jordan` link, and both frozen matched texts in detail. Row/detail have exact `Say hello` actions; `Not now` is absent.
+    - The real generated row anchor was asserted exactly as `mailto:jordan%2Bcpb%40example.test?subject=Celia%20%26%20Rowan%20introduced%20us%20on%20Dream`; the decoded subject is `Celia & Rowan introduced us on Dream`. No mail client was launched.
+    - Screenshots (1500×1050 desktop, visually inspected): `generated-artifacts/cp-b/pending-components.png`, `generated-artifacts/cp-b/waiting-components.png`, `generated-artifacts/cp-b/introduced-components.png`. Repro script: `generated-artifacts/cp-b/rendered-states.mjs`; assertion/request summary: `generated-artifacts/cp-b/rendered-states-results.json`. All are ignored generated evidence, not production assets.
+    - Initial harness attempts exposed only a default-port origin normalization mismatch and a text locator matching both the real header and detail text; the harness was narrowed/corrected. No application changes were needed. A separate unmocked preview screenshot still renders the anonymous sign-in gate, not attendee states.
 
 The first consent-test run failed because a test attempted two SQL statements in one prepared query. The harness assertion was corrected to use separate statements. All final automated runs above pass.
 
@@ -44,7 +54,7 @@ Non-sensitive raw command results are retained under ignored `generated-artifact
 
 ## Incomplete evidence
 
-- **No signed-in screenshots or interactive browser verification.** The browser testing pass is reserved for E. No temporary authentication bypass, workflow restart, app launch, or browser tester was used. Both card states, action feedback, reloads, cross-session updates and mailto launch remain visually unverified.
+- **No real signed-in browser/server verification.** The real existing components now have isolated pending, single-yes waiting, and introduced screenshots, plus mock-backed action refresh and introduced reload assertions. These close only the component rendered-state gap. Real authentication, persisted action feedback/reloads, cross-session updates, real mutual-consent transitions, and mailto client launch remain unverified. No temporary public authentication bypass, workflow restart, app launch, or testing helper was used. E remains untouched.
 - PGlite executes on one local connection. The two yes promises are submitted together, but this is **not** a real two-session PostgreSQL/MVCC race test. Transactional locking and rollback are exercised locally; hosted concurrent-session evidence remains for E.
 - HTTP actor derivation and new action routing have authenticated handler tests with isolated replacement Supabase transport, plus static assertions and strict schema tests. This is not an observed hosted HTTP/browser end-to-end run.
 - The previously reported shared OpenAPI and alternate inbox privacy gaps are **resolved locally** by the explicit follow-up assignment. The older immutable migration was not edited. C-owned backend `index.ts`, Express `app.ts`, and notification files were not edited by B.
@@ -54,4 +64,4 @@ Non-sensitive raw command results are retained under ignored `generated-artifact
 
 - Workstream B paid spend: **0 cents**. No provider or email calls were made and no spend history was reset or deleted.
 - Combined pre-existing A/C/task spend was not queried by B and is not asserted here. The coordinator's ledger remains authoritative.
-- Next: integrate B/C migrations under coordinator control; collect the missing signed-in and real concurrent-session evidence during the authorized verification pass. Preserve `AI_PROVIDER=openai`; no configuration was changed.
+- Next: integrate B/C migrations under coordinator control; collect the remaining real authenticated browser/server and concurrent-session evidence during the authorized verification pass. The component fixture screenshots do not replace that evidence. Preserve `AI_PROVIDER=openai`; no configuration was changed.
