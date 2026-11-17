@@ -1,5 +1,11 @@
 # CP-A: partial A3, provider quota rejection confirmed
 
+## Follow-up verification: November 17, 2026, 22:17 UTC
+
+Seven targeted retry, reservation and requeue tests passed. The owner-authorized single-operation resume of the same pass again received five 429 responses with `error.type=insufficient_quota`, after 2/4/8/16-second waits. No additional entry completed and no additional actual cents were recorded. Authorization closed, with the next eligible retry at 22:27:19.938 UTC; no retry process remains running.
+
+Progress remains 103 pass-relabeled entries and zero scored Dream lists. Actual organization spend remains 53.453528 cents, unresolved reservations 6.397770 cents, and conservative pass commitment 31.539180 cents. Remaining pass allowance is 8.460820 cents. CP-A has not passed; D and E2 remain gated. These checks do not establish that the unapplied retry migrations or updated worker code are deployed.
+
 ## Latest checkpoint: November 17, 2026, 19:52 UTC
 
 A3 is **not complete**. The original pass `38efb545-d95c-4159-b6ee-d58bbc577ada`, started at `2026-11-17T14:31:50.227841Z`, was preserved and resumed with a one-operation bound after offline tests. The next operation received five HTTP 429 responses. Every sanitized response body identified `error.type=insufficient_quota`, rather than a confirmed request-rate limit. This establishes the provider's quota-error category, not the account's billing balance or an explanation for why its quota is unavailable. The owner's billing placeholders were not verified.
