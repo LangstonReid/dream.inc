@@ -1,0 +1,28 @@
+# Dream pilot runbook
+
+## Create the room and invite people
+Sign in normally as the organizer. Create an event from New event, check its name, host and local timezone in Settings, and copy its persistent join link from the Dashboard banner. Open that exact link on a phone before sharing it. Attendees enter three Dreams and three Gives, confirm their email when requested, and return to finish saving their event profile. Original background text and résumé files stay on their device.
+
+## Review and introduce
+On Dashboard, People lists completed attendees. Matches shows suggestions at the event's 50, 60 or 75 strictness band, with any below-band additions explicitly identified. The normal matching floor remains **20 completed members**. Below that floor, explain the waiting message; do not promise the three-person trial will show public suggestions.
+
+Accept only a pair whose displayed Dream and Give fit. Suggested changes to Intro sent; after one attendee agrees it becomes One said yes; after both agree it becomes Introduced. Before both agree, attendees see first names and a private reason, not the counterpart's contacts. Both yes responses unlock contacts and count the contribution once. Email delivery must be checked through webhook-backed delivery logs, not the organizer status alone.
+
+## Check the worker
+The production origin is `https://live.dream.inc`, last verified from deployment metadata on November 18, 2026. Check `/api/healthz`. A 503 requires attention. After the launch-health rollout, readiness reports running jobs over ten minutes, more than three recent failures, missing email webhook activity while mail was submitted, and organizations at 90% of their budget including open reservations. Historic failures without a recorded transition time cannot be accurately assigned to an hour.
+
+**Hosting:** the current deployment was verified as Autoscale. Reserved VM is the recommended always-on choice, pending owner approval and publishing. Do not claim unattended processing is proven until a no-provider sentinel job completes during five minutes with no user traffic. Real organizer digests remain dry-run only.
+
+## If work appears stuck
+Check provider/worker revisions, queue state, run-after time, scope pause, the 20-member floor and committed budget. Preserve unknown spending reservations; never release them solely because they are old. Provider throttling keeps its durable retry. Do not reset a job lease, reopen a paid pass or bulk retry a QA scope without explicit authority. Capture the health response and use the existing scoped maintenance commands only after reviewing their guards.
+
+## Budgets and alerts
+New organizations default to 500 cents. The real trial is separately limited to 100 cents; the Thanksgiving organization is authorized for a 1000-cent organization budget once its identity is known. A budget is not permission to run an uncapped pass. No Thanksgiving event was found by name in the initial hosted check; no unrelated organization was changed.
+
+Configure an external HTTP monitor on the public `/api/healthz` URL, treating non-200 as down, with alerts to the owner-confirmed alert inbox. Root-page availability alone is not evidence that queue/budget/webhook checks are monitored. Record one received test alert before claiming readiness.
+
+## Roll back and retain evidence
+Use Publishing to restore the last known-good application deployment, then verify health and matching revision. Supabase schema migrations are separate from application publishing: never assume restoring an app undoes a migration. Prefer a reviewed forward database correction; do not delete labels, versions, ledger or delivery history. Keep both QA fixtures until the owner separately authorizes removal. The original `pnpm qa:remove --confirm` only targets Dream QA; it is not a validated Founder dinner cleanup command.
+
+## Current launch acceptance
+CP-4's observed introduction loop and repeated-accept regression are recorded in the combined checkpoint report. The always-on idle proof, external test alert and fresh real-event signup/onboarding evidence are still required. Live messaging is a later phase and is not covered by this runbook's current acceptance.

@@ -16,7 +16,7 @@ export default function Privacy() {
           <p className="mt-4 text-ink-2">
             Request deletion anytime: <a className="tlink" data-testid="link-privacy-email" href={`mailto:${privacyEmail}?subject=${encodeURIComponent('Delete my Dream data')}`}>{privacyEmail}</a>.
           </p>
-          <p className="caption mt-5">Last updated November 15, 2026</p>
+          <p className="caption mt-5">Last updated November 18, 2026</p>
           <aside className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900" role="note">
             About this notice: this is a general explanation of Dream’s privacy practices, not legal advice.
           </aside>
@@ -38,7 +38,7 @@ export default function Privacy() {
             </section>
             <section aria-labelledby="privacy-background">
               <h2 id="privacy-background">You control what goes on your profile</h2>
-              <p>Your original pasted background and its organized overview stay in your browser; they are not published as your profile. The information you approve as Dreams, Gives and profile details is used for your community experience.</p>
+              <p>Your original pasted background, its organized overview and résumé files stay in your browser. The Dream and Give text you approve is processed by a third-party service we use to find matches. We do not sell your data.</p>
               <p>Local drafts can remain on your device until you clear them. If you use a shared device, clear your browser’s stored Dream data when you finish.</p>
             </section>
             <section aria-labelledby="privacy-providers">
@@ -46,7 +46,7 @@ export default function Privacy() {
               <ul className="list-disc pl-5">
                 <li><strong>Supabase:</strong> account authentication and storage of approved account, community and matching information.</li>
                 <li><strong>Replit and Vercel:</strong> hosting and deployment infrastructure, including the requests and operational logs needed to serve the platform.</li>
-                <li><strong>OpenAI:</strong> the live provider is currently disabled. No paid OpenAI matching requests are enabled. If live processing is introduced, this notice must be reviewed to explain the approved matching data sent to that provider.</li>
+                <li><strong>Matching service:</strong> a third-party provider processes the Dream and Give text you approve to find relevant introductions. Your original background text and résumé files are not sent to that provider.</li>
               </ul>
               <p>Infrastructure providers process data to deliver the service; they are not recipients of a sale of your data. Information may also need to be disclosed when required by law or to protect the service and its users.</p>
             </section>

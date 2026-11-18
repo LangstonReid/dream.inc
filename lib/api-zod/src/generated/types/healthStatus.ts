@@ -6,9 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { HealthStatusProvider } from './healthStatusProvider';
+import type { LaunchStatus } from './launchStatus';
 import type { WorkerStatus } from './workerStatus';
 
 export interface HealthStatus {
+  readiness?: LaunchStatus;
   /** Nonsecret revision of the bundled OpenAI retry policy. */
   retry_revision?: string;
   /**

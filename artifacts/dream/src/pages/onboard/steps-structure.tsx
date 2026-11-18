@@ -108,7 +108,7 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
 
       <p className="mb-4 flex gap-2.5 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-structure-explainer">
         <Info size={15} className="mt-0.5 shrink-0 text-accent" />
-        <span>Your information stays private and secure in this browser. Your experience data is never sold or distributed; it is used only to match you with opportunities that may be valuable to you.</span>
+        <span>Your original background and résumé files stay in this browser. Only the Dream and Give text you approve is processed by a third-party service we use to find matches. We do not sell your data.</span>
       </p>
 
       {s.rebuilt && (

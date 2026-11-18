@@ -33,6 +33,12 @@ export const CaptureRequestResponse = zod.object({
  * Returns server health status
  * @summary Health check
  */
+export const healthCheckResponseReadinessStuckJobsMin = 0;
+
+export const healthCheckResponseReadinessRecentFailedJobsMin = 0;
+
+export const healthCheckResponseReadinessLowBudgetOrganizationsMin = 0;
+
 export const healthCheckResponseWorkerQueuedMin = 0;
 
 export const healthCheckResponseWorkerRunningMin = 0;
@@ -42,6 +48,13 @@ export const healthCheckResponseWorkerFailedMin = 0;
 
 
 export const HealthCheckResponse = zod.object({
+  "readiness": zod.object({
+  "healthy": zod.boolean(),
+  "stuckJobs": zod.number().int().min(healthCheckResponseReadinessStuckJobsMin),
+  "recentFailedJobs": zod.number().int().min(healthCheckResponseReadinessRecentFailedJobsMin),
+  "webhookStale": zod.boolean(),
+  "lowBudgetOrganizations": zod.number().int().min(healthCheckResponseReadinessLowBudgetOrganizationsMin)
+}).optional(),
   "retry_revision": zod.string().optional().describe('Nonsecret revision of the bundled OpenAI retry policy.'),
   "worker_retry_revision": zod.string().nullish().describe('Revision of this process\'s running worker, null if not running here.'),
   "matching_revision": zod.string().optional().describe('Nonsecret bundled Phase 1 matching revision, not proof of hosted migrations.'),

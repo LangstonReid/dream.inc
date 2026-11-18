@@ -121,7 +121,7 @@ test('independent authenticated API sessions persist profiles and enforce owner 
     assert.equal(accepted.status,200);
     await sql.query('select discover_introduction_notifications()');
     const repeatState=async()=>({
-      match:(await sql.query('select * from matches where id=$1',[repeatId])).rows[0],
+      match:(await sql.query<{unlocked_at:string|null;[key:string]:unknown}>('select * from matches where id=$1',[repeatId])).rows[0],
       capacity:(await sql.query('select capacity_used from entries where id=$1',[repeatGive.id])).rows[0],
       notifications:(await sql.query('select * from notification_outbox where match_id=$1 order by id',[repeatId])).rows,
       logs:(await sql.query('select * from message_log where match_id=$1 order by id',[repeatId])).rows,

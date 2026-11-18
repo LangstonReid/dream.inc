@@ -51,6 +51,17 @@ export const HealthStatusProvider = {
   openai: 'openai',
 } as const;
 
+export interface LaunchStatus {
+  healthy: boolean;
+  /** @minimum 0 */
+  stuckJobs: number;
+  /** @minimum 0 */
+  recentFailedJobs: number;
+  webhookStale: boolean;
+  /** @minimum 0 */
+  lowBudgetOrganizations: number;
+}
+
 export interface WorkerStatus {
   /** @nullable */
   last_claim_at: string | null;
@@ -63,6 +74,7 @@ export interface WorkerStatus {
 }
 
 export interface HealthStatus {
+  readiness?: LaunchStatus;
   /** Nonsecret revision of the bundled OpenAI retry policy. */
   retry_revision?: string;
   /**

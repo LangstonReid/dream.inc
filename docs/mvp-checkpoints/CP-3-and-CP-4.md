@@ -38,6 +38,8 @@ Completion checking identified that contact information embedded in a free-text 
 
 Expanded lifecycle regressions embed private details in saved reasons and verify both participants' pending and one-sided-consent projections, score fallbacks and post-unlock restoration. The full **67-test backend suite**, workspace typecheck, copy check and configured-key bundle isolation passed after this change. The migration was dry-run and then applied to hosted Supabase through the CLI. A hosted read verified the existing unlocked QA match still appears in both Matches and inbox, with capacity still **1**. No app republish or paid provider call was required for this database-side correction.
 
+A subsequent check also identified the authenticated raw-table route. Forward migration `20261118003400_private_pending_match_rows.sql` was applied to hosted Supabase: pending and one-sided match rows are no longer directly readable by attendees, while organizer access and authorized post-unlock participant access remain available. The consent regression now exercises actual authenticated-role SELECTs with participant identity claims, not only service RPC projections. That expanded regression passed after the live migration was prepared.
+
 ### Sidebar name investigation
 
 The two fixture people's relational display names remain Owen Hart and Amara Okafor. Both linked authentication accounts contain first/last-name metadata Langston Reid, while their saved account-profile first/last-name fields are absent. The live attendee sidebar reads the current signed-in account's profile name, falling back to that same account's authentication metadata. It does not read the event owner's name in live mode.

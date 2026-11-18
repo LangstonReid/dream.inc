@@ -38,6 +38,15 @@ test('CP-B consent, immutable versions, privacy, capacity and action boundary (o
     const respond=(actor:string,id:string,accept:boolean)=>db.query('select respond_to_match($1,$2,$3)',[actor,id,accept]);
     const capacity=async(id:unknown)=>(await db.query<{n:number}>('select capacity_used n from entries where id=$1',[id])).rows[0].n;
     const m=await makeMatch(a,b);
+    await db.query('insert into auth.users(id,email) values($1,$2),($3,$4),($5,$6)',
+      [a,`${a}@synthetic.invalid`,b,`${b}@synthetic.invalid`,host,`${host}@synthetic.invalid`]);
+    await db.query('update people set auth_user_id=id where id=any($1::uuid[])',[[a,b,host]]);
+    const directMatch=async(actor:string)=>{
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)",[actor]);
+      await db.exec('set role authenticated');
+      try{return (await db.query('select intro_text from public.matches where id=$1',[m.id])).rows;}
+      finally{await db.exec('reset role');}
+    };
     assert.equal(await capacity(m.g.id),0,'organizer acceptance must not consume capacity');
     const stored=(await db.query<{matched_dream_version_id:string;matched_give_version_id:string}>('select * from matches where id=$1',[m.id])).rows[0];
     assert.equal(stored.matched_dream_version_id,m.d.version);
@@ -52,6 +61,8 @@ test('CP-B consent, immutable versions, privacy, capacity and action boundary (o
     assert.equal((await db.query('select * from claim_pending_intros($1,$2)',[f.scope,m.id])).rows.length,1,'expired claim can recover');
     const privateReason='First PrivateSurname contact person@example.com https://profile.invalid/member +1 (213) 555-0100';
     await db.query("update matches set intro_text=$2 where id=$1",[m.id,privateReason]);
+    for(const actor of [a,b])assert.deepEqual(await directMatch(actor),[],'pending raw match row is hidden under participant JWT claims');
+    assert.deepEqual(await directMatch(host),[{intro_text:privateReason}],'organizer retains authorized raw match access');
     assert.equal((await db.query('select * from claim_pending_intros($1,$2)',[f.scope,m.id])).rows.length,0,'persisted intro is never claimed again');
     for(const actor of [a,b]){
       const row=(await read(actor))[0];
@@ -75,6 +86,7 @@ test('CP-B consent, immutable versions, privacy, capacity and action boundary (o
     await assert.rejects(respond(outsider,m.id,true),/Access denied/);
     await assert.rejects(respond(outsider,m.id,false),/Access denied/);
     await respond(a,m.id,true);
+    for(const actor of [a,b])assert.deepEqual(await directMatch(actor),[],'one yes cannot expose raw reason through a direct SELECT');
     assert.equal((await read(a))[0].unlocked,false,'single yes stays private');
     for(const actor of [a,b]){
       for(const value of ['PrivateSurname','person@example.com','profile.invalid','555-0100']){
@@ -97,6 +109,7 @@ test('CP-B consent, immutable versions, privacy, capacity and action boundary (o
       const row=(await read(actor))[0];
       assert.equal(row.name,'First PrivateSurname');
       assert.equal(row.unlocked,true);
+      assert.deepEqual(await directMatch(actor),[{intro_text:privateReason}],'unlocked participant can access the authorized full reason');
       assert.equal(row.explanation,privateReason,'authorized full reason survives unlock');
       assert.equal(row.email,`${actor===a?b:a}@synthetic.invalid`);
       assert.equal(row.theirs,actor===a?m.g.text:m.d.text);

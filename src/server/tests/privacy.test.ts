@@ -34,7 +34,8 @@ test('private data stays within authorized organizations and direct client write
     await signIn(a.people[1]);
     assert.equal((await db.query('select id from people')).rows.length,1);
     assert.equal((await db.query('select id from entry_versions where id=$1',[deleted.version])).rows.length,1);
-    assert.equal((await db.query('select id from matches where id=$1',[match])).rows.length,1);
+    assert.equal((await db.query('select id from matches where id=$1',[match])).rows.length,0,
+      'pending participants use the consent-safe projection, not unredacted table rows');
 
     await signIn(b.people[0]);
     assert.equal((await db.query('select id from people where id=$1',[a.people[1]])).rows.length,0);

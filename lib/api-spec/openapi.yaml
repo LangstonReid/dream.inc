@@ -67,6 +67,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Unavailable or launch health condition requires attention
 components:
   securitySchemes:
     bearerAuth:
@@ -94,6 +96,8 @@ components:
     HealthStatus:
       type: object
       properties:
+        readiness:
+          $ref: "#/components/schemas/LaunchStatus"
         retry_revision:
           type: string
           description: Nonsecret revision of the bundled OpenAI retry policy.
@@ -119,6 +123,15 @@ components:
       required:
         - status
         - provider
+    LaunchStatus:
+      type: object
+      required: [healthy, stuckJobs, recentFailedJobs, webhookStale, lowBudgetOrganizations]
+      properties:
+        healthy: { type: boolean }
+        stuckJobs: { type: integer, minimum: 0 }
+        recentFailedJobs: { type: integer, minimum: 0 }
+        webhookStale: { type: boolean }
+        lowBudgetOrganizations: { type: integer, minimum: 0 }
     WorkerStatus:
       type: object
       required: [last_claim_at, queued, running, failed]
