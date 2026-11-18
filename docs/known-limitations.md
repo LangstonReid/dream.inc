@@ -1,0 +1,34 @@
+# Current pilot limitations
+
+This describes the current verified state. A working fixture demonstration does not mean the real-event launch checkpoints have passed.
+
+## Launch gates still open
+
+- The always-on deployment target is prepared and owner-approved, but the last verified successful production deployment is still Autoscale. Unattended processing after five idle minutes is not yet proven.
+- The new queue, webhook and budget health checks are prepared. The last verified live application response does not yet expose them. An external monitor and an actually received test alert are still required.
+- Fresh organizer email confirmation returned to the correct signed-in destination, and a controlled empty event persisted after reload. The selected real owner still needs to complete normal sign-in; fresh attendee draft/confirmation persistence and the full real-event trial remain unverified.
+- Real PoD Pizza Dinner has a separately enforced 100-cent allowance when created normally. The trial is not complete merely because that guard was deployed.
+- Matching requires 20 completed members. A three-person trial should show the floor message, not populated public suggestions.
+- Unknown spending reservations remain liabilities. They are not released solely because they are old.
+
+## Do not promise these as completed production features
+
+- **In-app messaging:** existing components and a communications foundation are not acceptance evidence. Live threads, realtime delivery, unread tracking, delayed nudges and the two-inbox messaging test remain a separate required phase.
+- **Impact reports and verified outcomes:** a profile counter or organizer view is not independent proof that a dream was achieved or that an introduction caused an outcome.
+- **Billing:** no verified production checkout, subscription lifecycle or customer invoicing is included in this pilot.
+- **White-label email domains:** organizer branding controls do not provision an organizer-owned sending domain. Mail uses the configured, verified Dream transport.
+- **Custom domains per organizer:** not provisioned as part of this pilot.
+- **Automatic profile import from LinkedIn:** a URL is not evidence that its private content was fetched. Attendees supply the text or files supported by the existing onboarding flow.
+- **Security certifications:** no certification is claimed merely because access controls and privacy safeguards exist.
+
+## Operational boundaries
+
+- Organizer digests remain dry-run only, even when a scheduled digest draft exists.
+- Current dry runs report configuration issues for some rooms. Resolve a room's reported issue before promising its digest schedule; this is separate from the verified Founder dinner configuration.
+- Provider acceptance is not inbox delivery. Delivery evidence comes from the webhook and, for controlled acceptance tests, the actual inbox.
+- Historical failed jobs without a recorded transition timestamp cannot be accurately assigned to a particular hour by the new health check.
+- The Thanksgiving organization has not been positively identified. Its authorized 1000-cent budget must not be applied to an unrelated organization.
+- Both QA fixtures remain intact. The owner has not authorized their removal.
+- The legacy Dream QA removal command is not a validated Founder dinner removal command.
+
+See `mvp-checkpoints/CP-6-progress.md` for the current checkpoint evidence and `runbook.md` for operation and recovery.

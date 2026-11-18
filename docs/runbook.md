@@ -25,6 +25,10 @@ Migration 036, already applied, installs the real-trial allowance atomically whe
 
 Configure an external HTTP monitor on the public `/api/healthz` URL, treating non-200 as down, with alerts to the owner-confirmed alert inbox. Root-page availability alone is not evidence that queue/budget/webhook checks are monitored. Record one received test alert before claiming readiness.
 
+To raise an explicitly authorized real organization's budget, first run the dry run below with its exact identity and current budget. After checking the printed target, repeat with `--confirm`. This changes only the organization limit, not a trial/pass cap; it does not spend money or release reservations. Do not use it on QA organizations.
+
+`pnpm exec tsx scripts/set-org-budget.ts --organization ORGANIZATION_UUID --name 'EXACT_ORGANIZATION_NAME' --from CURRENT_CENTS --cents NEW_CENTS`
+
 ## Roll back and retain evidence
 Use Publishing to restore the last known-good application deployment, then verify health and matching revision. Supabase schema migrations are separate from application publishing: never assume restoring an app undoes a migration. Prefer a reviewed forward database correction; do not delete labels, versions, ledger or delivery history. Keep both QA fixtures until the owner separately authorizes removal. The original `pnpm qa:remove --confirm` only targets Dream QA; it is not a validated Founder dinner cleanup command.
 

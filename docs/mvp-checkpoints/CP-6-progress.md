@@ -20,11 +20,16 @@ This is an implementation progress record, **not a passing CP-6 or CP-7 report**
 - Reserved VM is now the schema-validated project target. The current successful published deployment is still Autoscale; a new owner publish remains necessary.
 - Migration 036 was applied selectively through Supabase CLI. It creates no trial immediately; normal creation of the one named real event atomically installs its separate 100-cent cap before entry capture. Actual spend plus unresolved reservations count toward that cap, event renaming cannot evade it, and organization/QA guards remain in force.
 - Five focused budget/worker tests passed, covering the new trial, existing Founder dinner cap, single-introduction cap, actual-cost settlement and the entryless no-provider sentinel. Backend compilation, copy policy and client-bundle secret isolation also passed. No provider calls were made by this work.
+- The fresh organizer then saved one clearly labeled, empty controlled signup-check event. After reload, its host, sidebar listing and People 0 / Matches 0 persisted. No invite was shared and no matching entries were added. This verifies normal organizer event creation and reload persistence, not a subsequent sign-in cycle.
+- The owner selected their existing organizer account for the real trial. Read-only lookup identified its sole organization as **Loft Party**, with its unchanged 500-cent budget. No personal inbox addresses are recorded here.
+- The browser signed out of the fresh organizer and requested one normal owner sign-in code. The handoff timed out; a fresh observation still showed confirmation pending. No event was created under a substitute identity, no code was resent, and no session was fabricated.
+- The three-minute real-event walkthrough and current limitations are drafted in `../demo-script.md` and `../known-limitations.md`. They explicitly branch on the 20-member floor and do not claim CP-6/CP-7 passed.
+- The guarded real-organization budget command passed an isolated SQL regression: exact identity/current-budget checks, actual plus unresolved liability retention, protected QA organizations and quoted organization names. A hosted dry run confirmed the existing real organization remains at 500 cents with no committed spend; no live budget was changed.
 
 ## Pending owner and deployment evidence
 - Publish the configured Reserved VM target; five-minute no-user-traffic job proof with the preview worker stopped.
 - External monitor on `/api/healthz`, owner-confirmed test alert to the approved address.
-- Confirm which organizer/organization should own the real event, then event creation, fresh attendee signup, and completed persistence evidence.
+- Complete normal owner sign-in in the existing browser handoff, then real-event creation, fresh attendee signup, and completed persistence evidence.
 - Real trial organization established through normal organizer creation, the participants' own approved entries and organizer screenshot. The separate cap is prepared and applied, but no real event or trial has been created yet.
 - Identifying the Thanksgiving organization before setting its 1000-cent budget.
 
