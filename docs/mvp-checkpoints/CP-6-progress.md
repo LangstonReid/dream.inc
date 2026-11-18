@@ -25,12 +25,15 @@ This is an implementation progress record, **not a passing CP-6 or CP-7 report**
 - The browser signed out of the fresh organizer and requested one normal owner sign-in code. The handoff timed out; a fresh observation still showed confirmation pending. No event was created under a substitute identity, no code was resent, and no session was fabricated.
 - The three-minute real-event walkthrough and current limitations are drafted in `../demo-script.md` and `../known-limitations.md`. They explicitly branch on the 20-member floor and do not claim CP-6/CP-7 passed.
 - The guarded real-organization budget command passed an isolated SQL regression: exact identity/current-budget checks, actual plus unresolved liability retention, protected QA organizations and quoted organization names. A hosted dry run confirmed the existing real organization remains at 500 cents with no committed spend; no live budget was changed.
+- The owner reopened browser verification after the earlier browser expired, completed normal sign-in, and returned to `/org/events/new`. Fresh observation verified the intended existing organizer identity before any event creation.
+- **Real PoD Pizza Dinner** was created once through that organizer's normal form and persisted after reload, hosted by Langston Reid, with date and location left unspecified. Its invite is `https://live.dream.inc/i/real-pod-pizza-dinner`; People and Matches both remain zero. No invitation was sent.
+- Read-only trial status confirmed the event's separate 100-cent cap was attached automatically: zero committed cents, 100 remaining, zero completed members and no queued, running, done or failed jobs. No provider calls were made.
 
 ## Pending owner and deployment evidence
 - Publish the configured Reserved VM target; five-minute no-user-traffic job proof with the preview worker stopped.
 - External monitor on `/api/healthz`, owner-confirmed test alert to the approved address.
-- Complete normal owner sign-in in the existing browser handoff, then real-event creation, fresh attendee signup, and completed persistence evidence.
-- Real trial organization established through normal organizer creation, the participants' own approved entries and organizer screenshot. The separate cap is prepared and applied, but no real event or trial has been created yet.
+- Fresh attendee signup and confirmation-return persistence evidence.
+- The real participants' own approved entries and completed real-trial evidence. The event and its separate cap now exist; no participant profiles have been added.
 - Identifying the Thanksgiving organization before setting its 1000-cent budget.
 
 No paid requests, cleanup, authentication bypasses or fixture renames were used in this work. CP-6 and CP-7 will be reported together only once the requested evidence exists. Phase 8 acceptance has not been claimed.
