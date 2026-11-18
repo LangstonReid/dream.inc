@@ -182,3 +182,17 @@ mtime_ms = 1794987745277
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8ebc444d-fba2-4bfd-99a8-d5a2310a756a/fe60bfba-ab3e-4497-97e7-c1097b4d0543"
 storage_version_token = "1794987887058895"
 content_type = "text/html"
+
+[[outputs]]
+id = "UYEdD6XMD2N0U6JJjqtwO"
+uri = "file://generated-artifacts/CP3-CP4-corrective-audit.html"
+type = "html"
+title = "Corrective run: counts, costs, and top10 pairs"
+description = "Read-only audit after capped corrections, including both matched texts, dimensions, reasons, and webhook delivery records."
+logical_id = "e2e02550-5477-477c-835b-742ec2acb319"
+content_hash = "sha256:48bb13858ae09a47634c16572bb64f731a5cfae909603c5deeb288616e8df7ee"
+size = 11604
+mtime_ms = 1795022884394
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/e2e02550-5477-477c-835b-742ec2acb319/3831eb20-088d-4b32-bb2a-788430c2c307"
+storage_version_token = "1795022979918661"
+content_type = "text/html"
