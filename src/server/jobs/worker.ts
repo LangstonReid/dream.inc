@@ -5,6 +5,7 @@ import {ProviderRetryError,OPENAI_RETRY_REVISION} from '../ai/retry.js';
 import {processJob} from '../matching/pipeline.js';
 import {dispatchNotifications} from '../notifications.js';
 import {dispatchScheduledDigests} from '../organizer-digests.js';
+export const MATCHING_REVISION='phase1-mirror-geo-audience-v1-20261118';
 
 interface TickDependencies {
   claimJob: typeof claimJob;
@@ -45,13 +46,16 @@ export async function tick(deps:TickDependencies=dependencies){
   return !!job;
 }
 let runningRetryRevision:string|null=null;
+let runningMatchingRevision:string|null=null;
 export function retryRuntimeHealth(){
   return {retry_revision:OPENAI_RETRY_REVISION,worker_retry_revision:runningRetryRevision,
+    matching_revision:MATCHING_REVISION,worker_matching_revision:runningMatchingRevision,
     organizer_digests_enabled:organizerDigestsEnabled()};
 }
 export async function runWorker(signal:AbortSignal) {
   providerMode();databaseConfig();
   runningRetryRevision=OPENAI_RETRY_REVISION;
+  runningMatchingRevision=MATCHING_REVISION;
   try{
   while(!signal.aborted){
     const started=Date.now();
@@ -60,5 +64,5 @@ export async function runWorker(signal:AbortSignal) {
     // Never busy-loop in an unhealthy deployment.
     if(Date.now()-started<10)await setTimeout(10);
   }
-  }finally{runningRetryRevision=null;}
+  }finally{runningRetryRevision=null;runningMatchingRevision=null;}
 }

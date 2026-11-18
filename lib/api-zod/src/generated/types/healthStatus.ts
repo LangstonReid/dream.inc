@@ -9,6 +9,22 @@ import type { HealthStatusProvider } from './healthStatusProvider';
 import type { WorkerStatus } from './workerStatus';
 
 export interface HealthStatus {
+  /** Nonsecret revision of the bundled OpenAI retry policy. */
+  retry_revision?: string;
+  /**
+     * Revision of this process's running worker, null if not running here.
+     * @nullable
+     */
+  worker_retry_revision?: string | null;
+  /** Nonsecret bundled Phase 1 matching revision, not proof of hosted migrations. */
+  matching_revision?: string;
+  /**
+     * Matching revision of this process's running worker, null if not running here.
+     * @nullable
+     */
+  worker_matching_revision?: string | null;
+  /** Explicit default-off D checkpoint gate. */
+  organizer_digests_enabled?: boolean;
   status: string;
   provider: HealthStatusProvider;
   worker?: WorkerStatus;

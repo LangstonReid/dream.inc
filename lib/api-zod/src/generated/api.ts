@@ -42,9 +42,11 @@ export const healthCheckResponseWorkerFailedMin = 0;
 
 
 export const HealthCheckResponse = zod.object({
-  "retry_revision": zod.string().optional(),
-  "worker_retry_revision": zod.string().nullable().optional(),
-  "organizer_digests_enabled": zod.boolean().optional(),
+  "retry_revision": zod.string().optional().describe('Nonsecret revision of the bundled OpenAI retry policy.'),
+  "worker_retry_revision": zod.string().nullish().describe('Revision of this process\'s running worker, null if not running here.'),
+  "matching_revision": zod.string().optional().describe('Nonsecret bundled Phase 1 matching revision, not proof of hosted migrations.'),
+  "worker_matching_revision": zod.string().nullish().describe('Matching revision of this process\'s running worker, null if not running here.'),
+  "organizer_digests_enabled": zod.boolean().optional().describe('Explicit default-off D checkpoint gate.'),
   "status": zod.string(),
   "provider": zod.enum(['stub', 'openai']),
   "worker": zod.object({

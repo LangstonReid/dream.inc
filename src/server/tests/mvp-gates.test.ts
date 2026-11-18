@@ -26,7 +26,9 @@ test('MVP gates preserve hard exclusions, soften labels, cap K and bound paid pa
  const geo=rows.rows[0].give_version_id;
  const geoRow=f.rows.find(r=>r.version===geo)!;
  const geoNew=await db.query<any>('select relabel_entry($1,$2,$3) id',[geoRow.id,geo,{...(geoRow.labels as object),remote_ok:false,geo:{region:'elsewhere'},proof_strength:geoRow.side==='dream'?null:2}]);
- rows=await db.query<any>('select * from candidate_gives($1)',[dream.version]);
+ const localDream=await db.query<any>('select relabel_entry($1,$2,$3) id',
+   [dream.id,dream.version,{...(dream.labels as object),remote_ok:false,geo:{region:'home'},proof_strength:null}]);
+ rows=await db.query<any>('select * from candidate_gives($1)',[localDream.rows[0].id]);
  assert.ok(rows.rows.every(r=>r.give_version_id!==geoNew.rows[0].id));
  await db.query("insert into qa_paid_passes(scope_id,campaign,pass_number) values($1,'test',1)",[f.scope]);
  await db.query("select reserve_spend($1,'label','gpt-5-mini-2025-08-07',39)",[f.scope]);

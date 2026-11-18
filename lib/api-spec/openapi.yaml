@@ -100,6 +100,12 @@ components:
         worker_retry_revision:
           type: ["string", "null"]
           description: Revision of this process's running worker, null if not running here.
+        matching_revision:
+          type: string
+          description: Nonsecret bundled Phase 1 matching revision, not proof of hosted migrations.
+        worker_matching_revision:
+          type: ["string", "null"]
+          description: Matching revision of this process's running worker, null if not running here.
         organizer_digests_enabled:
           type: boolean
           description: Explicit default-off D checkpoint gate.

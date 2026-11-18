@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CLASSIFIER_PROMPT,parseClassification,classifierSchemaForSide,classifierSchemaForInput,classifierJsonSchema,explicitModality} from '../labeling/classifier.js';
 import {emptyLabels,validateTaxonomy,fingerprint,sideChips} from '../labeling/normalize.js';
-import {structuredBody} from '../ai/openai.js';
+import {structuredBody,MIRROR_SCORING_INSTRUCTION} from '../ai/openai.js';
 import {testDatabase} from '../data/test-database.js';
 import {createFixture} from '../data/synthetic-fixtures.js';
 import type {LabelInput} from '../labeling/types.js';
@@ -19,9 +19,9 @@ test('WHO chips label recipients on Gives without overriding inferred provider c
  assert.equal(dream.provider_tags,undefined);assert.equal(dream.who_for_tags,undefined);
  assert.deepEqual(dream.self_tags,['role-founder']);
 });
-test('classifier prompt is side-aware without changing the scorer prompt or parameters',()=>{
+test('classifier stays side-aware; only the owner-authorized mirror paragraph extends the original scorer',()=>{
  const score=structuredBody('score',{dream:'fixture'},{type:'object'},8192);
- assert.equal(score.messages[0].content,oldScorer);
+  assert.equal(score.messages[0].content,`${oldScorer}\n${MIRROR_SCORING_INSTRUCTION}`);
  assert.equal(score.model,'gpt-5-mini-2025-08-07');
  assert.equal(score.reasoning_effort,'minimal');assert.equal(score.max_completion_tokens,8192);
  const label=structuredBody('label',{}, {},8192);

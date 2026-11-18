@@ -6,7 +6,9 @@ import {spawnSync} from 'node:child_process';
 import {hostedQuery} from './hosted-query.js';
 
 const target='pxmldbfpxrcstyguedsh';
-const allowed=new Set(['20261117002400','20261117002500','20261117002600']);
+const allowed=new Set(process.argv.includes('--phase-1')
+  ? ['20261118002700','20261118002800']
+  : ['20261117002400','20261117002500','20261117002600']);
 async function main(){
   const connection=process.env.SUPABASE_DATABASE_URL;
   if(!connection)throw Error('Missing database configuration');

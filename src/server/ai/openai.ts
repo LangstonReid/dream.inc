@@ -9,6 +9,12 @@ import {OPENAI_MAX_ATTEMPTS,ProviderRetryError,retryDelay,sanitized429Body,openA
 import {scoredCandidatesSchema,validateScoreBatch,ScoreValidationError,SCORING_FORMAT_RETRY_INSTRUCTION} from './scoring-validation.js';
 
 type JsonSchema=Record<string,unknown>;
+export const MIRROR_SCORING_INSTRUCTION=`A candidate marked counterpart_kind="another person's ask" is a Dream, not an offer. Score it high only if fulfilling one ask would fulfil the other through complementary roles, for example one person hiring a designer and the other a designer seeking a job. Score 0 to 10 if both ask for the same thing from a third party, such as both seeking pilot customers or both seeking an investor. Shared topic, vocabulary, audience or third-party need alone is not mutual help. Keep the existing five dimensions and their weights unchanged.`;
+export function scoringCandidatePayload(candidate:Candidate,token:string){
+  const mirror=candidate.parts.mirror===true||candidate.parts.counter_side==='dream';
+  return {token,text:candidate.text,prescore:candidate.prescore,
+    counterpart_side:mirror?'dream':'give',counterpart_kind:mirror?"another person's ask":'an offer'};
+}
 function labelPayload(input:LabelInput){
   // Aliases are resolved on the server; repeating them in the model input
   // adds tokens without changing the approved IDs available in the schema.
@@ -19,7 +25,8 @@ function labelPayload(input:LabelInput){
 }
 export function structuredBody(kind:'label'|'score'|'why',input:unknown,schema:JsonSchema,max:number,formatRetry=false){
   return {model:kind==='label'?LABEL_MODEL:SCORING_MODEL,reasoning_effort:'minimal',
-    messages:[{role:'system',content:kind==='label'?CLASSIFIER_PROMPT:untrusted},
+    messages:[{role:'system',content:kind==='label'?CLASSIFIER_PROMPT:
+      kind==='score'?`${untrusted}\n${MIRROR_SCORING_INSTRUCTION}`:untrusted},
       ...(kind==='score'&&formatRetry?[{role:'system',content:SCORING_FORMAT_RETRY_INSTRUCTION}]:[]),
       {role:'user',content:JSON.stringify(input)}],
     response_format:{type:'json_schema',json_schema:{name:`dream_${kind}`,strict:true,schema}},max_completion_tokens:max};
@@ -138,7 +145,7 @@ export class OpenAIProvider implements AIProvider {
     const tokens=new Map(candidates.map((c,i)=>[`c${i}`,c.candidateId]));
     const {zodToJsonSchema}=await import('zod-to-json-schema');
     const wrapper=z.object({scores:scoredCandidatesSchema}).strict();
-    const raw=await this.structured('score',{dream,candidates:candidates.map((c,i)=>({token:`c${i}`,text:c.text,prescore:c.prescore}))},
+    const raw=await this.structured('score',{dream,candidates:candidates.map((c,i)=>scoringCandidatePayload(c,`c${i}`))},
       zodToJsonSchema(wrapper,{$refStrategy:'none'}) as JsonSchema,8192,options?.formatRetry);
     const parsed=wrapper.safeParse(raw);
     if(!parsed.success)throw new ScoreValidationError();

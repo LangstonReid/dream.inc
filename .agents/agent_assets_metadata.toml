@@ -140,3 +140,17 @@ mtime_ms = 1794970078912
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/5e6dcfa5-9016-46d9-9acf-d959afdd4f21/8564bbe8-a5f7-491d-9a98-d9b6cc349a0b"
 storage_version_token = "1794970208880339"
 content_type = "text/csv"
+
+[[outputs]]
+id = "N07M4gy9J-EGLKDgfLZMv"
+uri = "file://docs/mvp-checkpoints/CP-1.md"
+type = "text"
+title = "CP-1: Phase 1 checkpoint"
+description = "Prompt diffs, revised audit, test results, hosted migrations and outstanding live-worker verification."
+logical_id = "ecfb7c00-c232-4d41-a4af-1f48e47699a3"
+content_hash = "sha256:17b77d2ca1c2173b55b29b251760ca0622ecc673a42c8fe1a7eb79ac6f0936f7"
+size = 54976
+mtime_ms = 1794977941529
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/ecfb7c00-c232-4d41-a4af-1f48e47699a3/134f663b-c8b5-49fe-99ff-05a7e6ad7a16"
+storage_version_token = "1794977960469417"
+content_type = "text/markdown"
