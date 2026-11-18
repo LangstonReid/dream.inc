@@ -25,8 +25,8 @@ test('CP-B consent, immutable versions, privacy, capacity and action boundary (o
     const makeMatch=async(dreamer:string,giver:string,position=1)=>{
       const d=f.rows.find(r=>r.person===dreamer&&r.side==='dream'&&r.position===position)!;
       const g=f.rows.find(r=>r.person===giver&&r.side==='give'&&r.position===position)!;
-      await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,reason,scorer_version)
-        values($1,$2,$3,90,90,'A specific shared reason',1)`,[f.scope,d.version,g.version]);
+      await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,dims,reason,scorer_version)
+        values($1,$2,$3,90,90,'{"direct":9,"indirect":9,"velocity":9,"context":9,"actionability":9}','A specific shared reason',1)`,[f.scope,d.version,g.version]);
       await db.query('select recompute_scope_pairs($1)',[f.scope]);
       const args=[host,f.scope,dreamer,giver];
       const id=(await db.query<{id:string}>("select pair_action($1,$2,$3,$4,'accept') id",args)).rows[0].id;

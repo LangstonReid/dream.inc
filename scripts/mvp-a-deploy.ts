@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {hostedQuery} from './hosted-query.js';
 
 const target='pxmldbfpxrcstyguedsh';
-const allowed=new Set(process.argv.includes('--phase-2') ? ['20261118002900'] : process.argv.includes('--phase-1')
+const allowed=new Set(process.argv.includes('--phase-3') ? ['20261117002200','20261117002300','20261118003100'] : process.argv.includes('--corrective-caps') ? ['20261118003100'] : process.argv.includes('--free-correction') ? ['20261118003000'] : process.argv.includes('--phase-2') ? ['20261118002900'] : process.argv.includes('--phase-1')
   ? ['20261118002700','20261118002800']
   : ['20261117002400','20261117002500','20261117002600']);
 async function main(){
@@ -32,7 +32,7 @@ async function main(){
     }
     const execute=(confirm:boolean)=>{
       const result=spawnSync('pnpm',['exec','supabase','db','push','--workdir',dir,
-        '--db-url',connection,...(confirm?['--yes']:['--dry-run'])],
+        '--db-url',connection,...(process.argv.includes('--phase-3')?['--include-all']:[]),...(confirm?['--yes']:['--dry-run'])],
         {encoding:'utf8',timeout:180000,maxBuffer:2_000_000});
       const redact=(s:string)=>s.replaceAll(connection,'[database connection]')
         .replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi,'[database connection]');

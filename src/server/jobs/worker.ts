@@ -1,11 +1,11 @@
 import {setTimeout} from 'node:timers/promises';
-import {providerMode,databaseConfig,organizerDigestsEnabled} from '../config.js';
+import {providerMode,databaseConfig} from '../config.js';
 import {claimJob,finishJob,renewJob} from '../data/jobs.js';
 import {ProviderRetryError,OPENAI_RETRY_REVISION} from '../ai/retry.js';
 import {processJob} from '../matching/pipeline.js';
 import {dispatchNotifications} from '../notifications.js';
-import {dispatchScheduledDigests} from '../organizer-digests.js';
-export const MATCHING_REVISION='phase1-mirror-geo-audience-v1-20261118';
+import {dispatchScheduledDigests,digestSchedulePolicy} from '../organizer-digests.js';
+export const MATCHING_REVISION='score-total-k30-v1-20261118';
 
 interface TickDependencies {
   claimJob: typeof claimJob;
@@ -19,7 +19,8 @@ interface TickDependencies {
 }
 const dependencies:TickDependencies={
   claimJob,finishJob,renewJob,processJob,dispatchNotifications,dispatchDigests:dispatchScheduledDigests,
-  digestsEnabled:organizerDigestsEnabled,
+  // Authorized Phase 3 schedule is read-only, irrespective of delivery flags.
+  digestsEnabled:()=>digestSchedulePolicy().enabled,
   logNotificationFailure(error){
     const category=error instanceof Error?error.name:'Unknown error';
     process.stderr.write(`[worker] notification dispatch failed (${category}); scoring will continue\n`);
@@ -41,7 +42,7 @@ export async function tick(deps:TickDependencies=dependencies){
   }
   try{await deps.dispatchNotifications();}
   catch(error){deps.logNotificationFailure(error);}
-  try{if((deps.digestsEnabled??organizerDigestsEnabled)())await deps.dispatchDigests?.();}
+  try{if((deps.digestsEnabled??(()=>digestSchedulePolicy().enabled))())await deps.dispatchDigests?.();}
   catch(error){deps.logNotificationFailure(error);}
   return !!job;
 }
@@ -50,7 +51,7 @@ let runningMatchingRevision:string|null=null;
 export function retryRuntimeHealth(){
   return {retry_revision:OPENAI_RETRY_REVISION,worker_retry_revision:runningRetryRevision,
     matching_revision:MATCHING_REVISION,worker_matching_revision:runningMatchingRevision,
-    organizer_digests_enabled:organizerDigestsEnabled()};
+    organizer_digests_enabled:digestSchedulePolicy().externalDeliveryEnabled};
 }
 export async function runWorker(signal:AbortSignal) {
   providerMode();databaseConfig();

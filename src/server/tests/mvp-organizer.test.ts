@@ -18,8 +18,8 @@ test('CP-D organizer persisted statuses, saved bands, floor and authorization (o
     for(const [i,b] of others.entries()){
       const d=f.rows.find(r=>r.person===a&&r.side==='dream'&&r.position===1)!;
       const g=f.rows.find(r=>r.person===b&&r.side==='give'&&r.position===1)!;
-      await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,reason,scorer_version)
-        values($1,$2,$3,$4,$4,'A shared community interest',1)`,[f.scope,d.version,g.version,scores[i]]);
+      await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,dims,reason,scorer_version)
+        values($1,$2,$3,$4::numeric::int,$4::numeric::int,jsonb_build_object('direct',$4::numeric/10,'indirect',$4::numeric/10,'velocity',$4::numeric/10,'context',$4::numeric/10,'actionability',$4::numeric/10),'A shared community interest',1)`,[f.scope,d.version,g.version,scores[i]]);
     }
     await db.query('select recompute_scope_pairs($1)',[f.scope]);
     const read=async(band=75,actor=host)=>(await db.query<{card:Card}>(

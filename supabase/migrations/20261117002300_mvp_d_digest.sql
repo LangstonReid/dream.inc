@@ -108,6 +108,8 @@ begin
       from pair_scores ps join people a on a.id=ps.person_a join people b on b.id=ps.person_b
       where ps.scope_id=e.scope_id and ps.status in ('new','seen') and ps.headline_score>=e.band
         and ps.computed_at>e.through_at and ps.computed_at<=e.due_at
+        and not exists(select 1 from matches m where m.scope_id=ps.scope_id
+          and m.person_a=ps.person_a and m.person_b=ps.person_b)
         and (select count(*) from scope_memberships m where m.scope_id=e.scope_id
           and m.person_id in (ps.person_a,ps.person_b) and m.left_at is null)=2
         and not exists(select 1 from organizer_digest_items i where i.event_id=e.event_id

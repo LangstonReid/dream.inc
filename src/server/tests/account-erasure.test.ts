@@ -10,8 +10,8 @@ test('account deletion erases history and derivatives while keeping an anonymous
     const person=f.people[1],other=f.people[2];
     const d=f.rows.find(r=>r.person===person&&r.side==='dream')!;
     const g=f.rows.find(r=>r.person===other&&r.side==='give')!;
-    await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,scorer_version)
-      values($1,$2,$3,90,90,1)`,[f.scope,d.version,g.version]);
+    await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,dims,scorer_version)
+      values($1,$2,$3,90,90,'{"direct":9,"indirect":9,"velocity":9,"context":9,"actionability":9}',1)`,[f.scope,d.version,g.version]);
     await db.query('select recompute_scope_pairs($1)',[f.scope]);
     const match=(await db.query<{id:string}>("select pair_action($1,$2,$3,$4,'accept') id",[f.people[0],f.scope,person,other])).rows[0].id;
     await db.query('update matches set intro_text=$1,outcome_note=$1 where id=$2',['Identifying text',match]);

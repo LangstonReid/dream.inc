@@ -8,3 +8,14 @@ Owner amendment:
 - Everything else stands, including the 50-cent Founder dinner pass cap, second-pass approval requirement, and 300-cent aggregate QA organization budget.
 
 Run phases in order and report each checkpoint before advancing. Phase 1 permits no paid calls. Phase 2 cannot begin until CP-1 is verified, including the published worker. Publishing requires the owner's action.
+
+## Subsequent corrective amendments
+
+- Server total is round(sum of five dimensions times 2), bounded to 0–100. Preserve provider totals for audit only, never ranking. Backfill current saved scores without paid calls.
+- Replace em dashes with commas before reason storage and repair existing reasons.
+- Add the written prototype/draft/deck-review work example; set work/conversation modality compatibility to 0.7 in both directions.
+- Candidate K is 30 below 100 completed members and 15 at or above 100.
+- Relabel only the 12 audited feedback Dreams, capped at 5 cents; reuse embeddings and existing scores. New unscored candidate tuples have a separate 25-cent scoring cap. Stop and report if either cap would be exceeded; aggregate QA cap remains unchanged.
+- CP-2 gates solely on at least 30 Give-only person pairs at 50+. Report labels, do not gate on them.
+- Reports contain numbers, top ten pairs with texts and reasons, cents, and incomplete work; no entry-level audit unless requested.
+- After CP-2 passes, continue Phase 3 and Phase 4 without another approval, reporting CP-3 and CP-4 together. Inbox confirmation still requires owner participation. Stop if CP-2 fails after the corrections.

@@ -59,6 +59,6 @@ test('D dispatch is off by default and requires explicit authorization; health i
   assert.equal(health.retry_revision,OPENAI_RETRY_REVISION);
   assert.equal(health.worker_retry_revision,null);
   assert.deepEqual(Object.keys(health).sort(),['matching_revision','organizer_digests_enabled','retry_revision','worker_matching_revision','worker_retry_revision']);
-  assert.equal(health.matching_revision,'phase1-mirror-geo-audience-v1-20261118');
+  assert.equal(health.matching_revision,'score-total-k30-v1-20261118');
   assert.equal(health.worker_matching_revision,null);
 });

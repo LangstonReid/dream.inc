@@ -5,7 +5,7 @@ description: User-selected role-specific model policy and prohibition on enablin
 
 Use mini-class models for Stage B's five-dimension judgments and, under the November 17 MVP introduction-loop specification, typed-slot classification. Keep separately configured roles even when the selected models are the same.
 
-**Why:** The user initially chose mini for judgments and nano for classification, then explicitly authorized switching labels to mini after nano's factuality failures. The finish specification permits targeted complementary-mirror scoring instructions and stricter formatting retries, but still prohibits changing dimension weights.
+**Why:** The user initially chose mini for judgments and nano for classification, then explicitly authorized switching labels to mini after nano's factuality failures. Later corrections authorize complementary-mirror instructions, formatting retries, and an equal-weight server total: round(sum of five dimensions times 2), bounded to 0–100. Provider totals are audit-only, never used for ranking.
 
 **How to apply:** Honor the separate roles when preparing provider changes. The selected GPT-5 snapshots are documented for retirement on December 11, 2026; obtain approval for replacements rather than silently changing the quality/cost choice. Never change provider settings or make new paid calls without authorization. Explicitly requested QA conversion, relabeling and rescoring authorize that QA work within its existing budget, not unrelated paid operations.
 

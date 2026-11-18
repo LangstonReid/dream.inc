@@ -60,7 +60,7 @@ test('offline migration: durable one-batch retry, atomic full reasons, stale lea
     await write(valid,unicodeValid);
     const saved=(await db.query<{reason:string;llm_score:number;reason_hex:string}>(
       "select reason,llm_score,encode(convert_to(reason,'UTF8'),'hex') reason_hex from match_scores where dream_version_id=$1 order by give_version_id",[d2])).rows;
-    assert.equal(saved.length,2);assert.ok(saved.every(s=>s.llm_score===75));
+    assert.equal(saved.length,2);assert.ok(saved.every(s=>s.llm_score===100),'legacy0..100 components use the exact formula and clamp, not provider75');
     // WASM's per-field TextDecoder can consume a leading BOM on retrieval;
     // compare bytes inside PostgreSQL to verify the actual stored value.
     assert.ok(saved.some(s=>s.reason_hex===Buffer.from(unicodeValid[1].reason).toString('hex')),

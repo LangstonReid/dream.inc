@@ -13,7 +13,7 @@ test('editing, acceptance, capacity, deletion, leases, budgets and history are t
     // Force a strong capacity-backed compatible pair for deterministic tests.
     const d=f.rows.find(r=>r.person===f.people[1]&&r.side==='dream')!;
     const g=f.rows.find(r=>r.person===f.people[2]&&r.side==='give')!;
-    await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,scorer_version) values($1,$2,$3,90,90,1)`,[f.scope,d.version,g.version]);
+    await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,llm_score,dims,scorer_version) values($1,$2,$3,90,90,'{"direct":9,"indirect":9,"velocity":9,"context":9,"actionability":9}',1)`,[f.scope,d.version,g.version]);
     await db.query('select recompute_scope_pairs($1)',[f.scope]);
     const args=[f.people[0],f.scope,f.people[1],f.people[2]];
     const accepted=await db.query<{id:string}>("select pair_action($1,$2,$3,$4,'accept') id",args);

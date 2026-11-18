@@ -82,7 +82,7 @@ async function main(){
  const dreams=checked(await db().from('entries').select('current_version_id').eq('scope_id',scope).eq('side','dream').eq('state','active').order('id'))??[];
  for(let i=state.scored;i<dreams.length;i++){
    if(operations>=limit){state.deferredAt=new Date().toISOString();return;}
-  await scoreDream(scope,dreams[i].current_version_id,15);
+  await scoreDream(scope,dreams[i].current_version_id);
    operations++;
   state.scored=i+1;await writeFile(path,JSON.stringify(state,null,2));
    console.log(`Processed ${state.scored}/72 dream lists; validation retries are separately durable.`);

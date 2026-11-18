@@ -5,10 +5,10 @@ import type {Job} from '../data/jobs.js';
 import {relabelEntry} from '../data/relabel.js';
 import {runScoreBatch,resumeScoreBatches} from './score-batches.js';
 
-export async function scoreDream(scope:string,version:string,k=15) {
-  const rows=await candidates(version,k);
+export async function scoreDream(scope:string,version:string) {
+  const rows=await candidates(version);
   await persistPrescores(scope,version,rows);
-  const todo=await unscored(version,rows.slice(0,k).map(r=>r.give_version_id));
+  const todo=await unscored(version,rows.map(r=>r.give_version_id));
   const texts=await versionTexts([version,...todo.map(t=>t.give_version_id)]);
   const lookup=new Map(texts.map(t=>[t.id,t.accepted_text]));
   const provider=providerForScope(scope);

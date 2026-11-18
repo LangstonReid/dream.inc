@@ -48,7 +48,7 @@ export async function scoreFixture(db:PGlite,scope:string){
   // Production uses the same RPCs through Supabase, not this local harness.
   await db.query(`insert into match_scores(scope_id,dream_version_id,give_version_id,prescore,prescore_parts,llm_score,dims,reason,scorer_version)
     select $1,d.current_version_id,c.give_version_id,c.prescore,c.parts,c.prescore,
-      jsonb_build_object('direct',c.prescore*.4,'indirect',c.prescore*.1,'velocity',c.prescore*.1,'context',c.prescore*.2,'actionability',c.prescore*.2),'stub',1
+      jsonb_build_object('direct',c.prescore/10.0,'indirect',c.prescore/10.0,'velocity',c.prescore/10.0,'context',c.prescore/10.0,'actionability',c.prescore/10.0),'stub',1
     from entries d cross join lateral candidate_gives(d.current_version_id,15) c
     where d.scope_id=$1 and d.side='dream' and d.state='active'
     on conflict do nothing`,[scope]);

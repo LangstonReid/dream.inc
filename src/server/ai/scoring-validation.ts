@@ -26,7 +26,7 @@ export function validateScoreBatch(value:unknown,expectedIds:string[]):ScoredCan
   const ids=parsed.data.map(s=>s.candidateId);
   if(ids.length!==expectedIds.length||new Set(ids).size!==ids.length||
       ids.some(id=>!expectedIds.includes(id)))throw new ScoreValidationError('candidate_tokens');
-  return parsed.data;
+  return parsed.data.map(row=>({...row,reason:row.reason.replaceAll('\u2014','-')}));
 }
 
 export const SCORING_FORMAT_RETRY_INSTRUCTION='Formatting correction only. Return exactly one score for every supplied candidate token, with no missing, duplicate or invented tokens. Reasons must be nonempty and at most 12 whitespace-delimited words. Return the exact required JSON object and numeric types. Keep the same scoring judgment and criteria; do not change scores merely to satisfy formatting.';

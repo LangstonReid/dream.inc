@@ -3,13 +3,28 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {testDatabase} from '../data/test-database.js';
 import {createFixture} from '../data/synthetic-fixtures.js';
-import {dryRunOrganizerDigests,dispatchOrganizerDigests,organizerDigestMail,type DigestDependencies} from '../organizer-digests.js';
+import {createDryRunDigestSchedule,digestSchedulePolicy,dryRunOrganizerDigests,dispatchOrganizerDigests,organizerDigestMail,type DigestDependencies} from '../organizer-digests.js';
 import type {DigestDraft,DigestJob,DigestConfigurationIssue} from '../data/organizer-digests.js';
 import {notificationSenderConfigured} from '../notification-settings.js';
 import {tick} from '../jobs/worker.js';
 import type {Job} from '../data/jobs.js';
 
 const settings=()=>({from:'notice@dream.inc',matchesUrl:'https://dream.example.invalid/matches'});
+test('enabled schedule is hard-wired dry-run only, throttled, and dedupes organizer/event/local date',async()=>{
+  assert.deepEqual(digestSchedulePolicy(),{enabled:true,mode:'dry-run',externalDeliveryEnabled:false,pollIntervalMs:30000});
+  await assert.rejects(dispatchOrganizerDigests(undefined as unknown as DigestDependencies),/delivery is disabled/);
+  let now=Date.parse('2026-03-08T13:00:00Z'),previews=0,logs=0;
+  const schedule=createDryRunDigestSchedule({
+    now:()=>now,
+    preview:async at=>{previews++;return {mode:'dry-run',externalDeliveryEnabled:false,at,issues:[],
+      drafts:[{eventId:'event',organizerId:'organizer',localDate:'2026-03-08',dueAt:at,timezone:'America/New_York',pairCount:1,subject:'1 new matches in Offline fixture',text:'Offline fixture'}]};},
+    log:summary=>{logs++;assert.equal(summary.mode,'dry-run');},
+  });
+  await schedule();await schedule();
+  assert.equal(previews,1);assert.equal(logs,1);
+  now+=30000;await schedule();
+  assert.equal(previews,2);assert.equal(logs,1,'No repeated same-day draft log');
+});
 test('digest runs after scoring and transactional mail, and a thrown digest error cannot stop the next scoring claim',async()=>{
   const order:string[]=[];
   const job:Job={id:'offline-job',kind:'score_entry',entry_id:'entry',scope_id:'scope',attempts:1,lease_token:'lease'};
@@ -44,7 +59,7 @@ test('event-local digest scheduling, read-only dry run, durable reservation, wat
     const f=await createFixture(db,8);
     const eventId=randomUUID();
     await db.query(`insert into events(id,legacy_id,organization_id,owner_id,token,name,presentation)
-      values($1,'offline-gardens',$2,$3,'offline-gardens','Garden Gathering','{"strictness":60,"host":"Morgan"}')`,
+      values($1,'offline-founder-dinner',$2,$3,'offline-founder-dinner','Founder dinner (offline fixture)','{"strictness":60,"host":"Morgan"}')`,
       [eventId,f.org,f.people[0]]);
     await db.query("update scopes set event_id=$1,kind='event' where id=$2",[eventId,f.scope]);
     await db.query("update scope_memberships set role='organizer' where scope_id=$1 and person_id=$2",[f.scope,f.people[7]]);
@@ -90,8 +105,8 @@ test('event-local digest scheduling, read-only dry run, durable reservation, wat
     const before=await count('organizer_digest_outbox');
     const dry=await dryRunOrganizerDigests('2026-03-08T13:00:00Z',{preview,issues,settings});
     assert.equal(dry.drafts.length,2);assert.equal(dry.issues.length,0);
-    assert.ok(dry.drafts.every(d=>d.subject==='2 new matches in Garden Gathering'&&d.pairCount===2));
-    assert.match(dry.drafts[0].text!,/View Matches: https:\/\/dream\.example\.invalid\/org\/events\/offline-gardens\?tab=matches/);
+    assert.ok(dry.drafts.every(d=>d.subject==='2 new matches in Founder dinner (offline fixture)'&&d.pairCount===2));
+    assert.match(dry.drafts[0].text!,/View Matches: https:\/\/dream\.example\.invalid\/org\/events\/offline-founder-dinner\?tab=matches/);
     assert.equal(await count('organizer_digest_outbox'),before,'Dry run reserves nothing');
     assert.equal(await count('message_log'),0,'Dry run logs no send');
     assert.equal(await count('organizer_digest_watermarks'),0,'Dry run advances no watermark');
@@ -113,7 +128,7 @@ test('event-local digest scheduling, read-only dry run, durable reservation, wat
     const sent:{key:string;mail:string}[]=[];
     const failedId=claimed[0].id;
     const deps:DigestDependencies={
-      issues,discover:async()=>0,claim:async()=>{if(firstBatch){firstBatch=false;return claimed;}return claim();},
+      offlineOnly:true,issues,discover:async()=>0,claim:async()=>{if(firstBatch){firstBatch=false;return claimed;}return claim();},
       begin,finish:async(job,status,provider)=>{
         if(job.id!==failedId&&status==='submitted'){
           await db.query("select record_notification_event('digest-before-response',$1,'email.delivered','2026-03-08T13:05:00Z')",[provider]);

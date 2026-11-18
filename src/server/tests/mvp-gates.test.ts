@@ -10,7 +10,7 @@ test('MVP gates preserve hard exclusions, soften labels, cap K and bound paid pa
  // Deliberately remove compatibility. Candidates must remain eligible.
  await db.exec('delete from modality_compat; delete from category_adjacency;');
  let rows=await db.query<any>('select * from candidate_gives($1,100)',[dream.version]);
- assert.equal(rows.rows.length,15);
+ assert.equal(rows.rows.length,21,'room K30 admits all21 other-person Gives');
  assert.ok(rows.rows.every(r=>r.parts.fit===0));
  assert.ok(rows.rows.every(r=>r.give_person_id!==dream.person));
  const selected=rows.rows[0].give_version_id;

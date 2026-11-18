@@ -1,7 +1,7 @@
 import { checked,db,rpc,requireMember } from './client.js';
 import { SCORER_VERSION } from '../config.js';
 export interface CandidateRow {give_version_id:string;give_person_id:string;prescore:number;parts:Record<string,unknown>}
-export async function candidates(version:string,k=15) {return rpc<CandidateRow[]>('candidate_gives',{p_dream_version_id:version,p_k:k});}
+export async function candidates(version:string) {return rpc<CandidateRow[]>('candidate_gives',{p_dream_version_id:version,p_k:null});}
 export async function persistPrescores(scope:string,dream:string,rows:CandidateRow[]) {
   // ignoreDuplicates is essential: a cached paid score must never become null.
   if(rows.length)checked(await db().from('match_scores').upsert(rows.map(r=>({scope_id:scope,dream_version_id:dream,give_version_id:r.give_version_id,

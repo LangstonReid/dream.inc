@@ -168,3 +168,17 @@ mtime_ms = 1794985567748
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/3db771a5-38ff-4e8a-8462-0adc725cb0c5/a59d0c48-6936-4280-beff-f924432705fa"
 storage_version_token = "1794985612080676"
 content_type = "text/html"
+
+[[outputs]]
+id = "HMqlEYfQ_0IFb7CXeIs2J"
+uri = "file://generated-artifacts/cp-2-free-report.html"
+type = "html"
+title = "Corrected CP-2 results"
+description = "Before/after counts, top 10 pairs with both texts and reasons, and zero-cost recomputation evidence."
+logical_id = "8ebc444d-fba2-4bfd-99a8-d5a2310a756a"
+content_hash = "sha256:44d7fd86069de6cd437ea54bc437c7ffcee0b2ed941229198d11ab98dc9bb107"
+size = 10699
+mtime_ms = 1794987745277
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/8ebc444d-fba2-4bfd-99a8-d5a2310a756a/fe60bfba-ab3e-4497-97e7-c1097b4d0543"
+storage_version_token = "1794987887058895"
+content_type = "text/html"
