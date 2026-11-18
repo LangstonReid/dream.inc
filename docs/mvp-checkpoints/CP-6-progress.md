@@ -15,7 +15,8 @@ This is an implementation progress record, **not a passing CP-6 or CP-7 report**
 - No event name containing Thanksgiving was found in the initial hosted check. No budget target was guessed.
 - The existing organization schema already defaults to 500 cents.
 - The owner supplied both real participants and fresh signup inboxes, named **Real PoD Pizza Dinner**, and approved always-on hosting. Personal inbox details are intentionally omitted from this public report.
-- Read-only preflight found neither supplied signup address in Supabase Auth and found no existing event with the exact real-trial name. A single normal organizer signup was then submitted through the live UI; it reached **Check your email**, without a visible error. The email-code confirmation and inbox receipt remain unverified. No session was minted and no account was automatically confirmed.
+- Read-only preflight found neither supplied signup address in Supabase Auth and found no existing event with the exact real-trial name. A single normal organizer signup was then submitted through the live UI; it reached **Check your email**, without a visible error. Confirmation was initially pending; the subsequent handoff result is recorded below. No session was minted and no account was automatically confirmed.
+- After the owner's email-verification handoff, a fresh browser observation confirmed the intended new organizer's identity, a signed-in sidebar and the preserved `/org/events/new` destination. This closes the fresh organizer's confirmation/return check, not event creation or the attendee signup check. The empty event form was inspected without inventing a host invitation, date or location.
 - Reserved VM is now the schema-validated project target. The current successful published deployment is still Autoscale; a new owner publish remains necessary.
 - Migration 036 was applied selectively through Supabase CLI. It creates no trial immediately; normal creation of the one named real event atomically installs its separate 100-cent cap before entry capture. Actual spend plus unresolved reservations count toward that cap, event renaming cannot evade it, and organization/QA guards remain in force.
 - Five focused budget/worker tests passed, covering the new trial, existing Founder dinner cap, single-introduction cap, actual-cost settlement and the entryless no-provider sentinel. Backend compilation, copy policy and client-bundle secret isolation also passed. No provider calls were made by this work.
@@ -23,7 +24,7 @@ This is an implementation progress record, **not a passing CP-6 or CP-7 report**
 ## Pending owner and deployment evidence
 - Publish the configured Reserved VM target; five-minute no-user-traffic job proof with the preview worker stopped.
 - External monitor on `/api/healthz`, owner-confirmed test alert to the approved address.
-- Normal confirmation of the pending organizer signup, event creation, fresh attendee signup, and completed persistence evidence.
+- Confirm which organizer/organization should own the real event, then event creation, fresh attendee signup, and completed persistence evidence.
 - Real trial organization established through normal organizer creation, the participants' own approved entries and organizer screenshot. The separate cap is prepared and applied, but no real event or trial has been created yet.
 - Identifying the Thanksgiving organization before setting its 1000-cent budget.
 
