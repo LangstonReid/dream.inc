@@ -54,3 +54,31 @@ test('unpaid offline contract dry-run validates all request shapes and response 
     if(previous===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previous;
   }
 });
+
+test('bounded label recovery changes only the output ceiling and still reserves its full maximum',async()=>{
+ const previous=process.env.OPENAI_API_KEY;
+ process.env.OPENAI_API_KEY='offline-not-a-key';
+ const bodies:any[]=[],reservations:number[]=[];
+ const http=new OpenAIHTTP({
+  reserveSpend:async(_scope,_kind,_model,cents)=>{reservations.push(cents);return 'offline-reservation';},
+  recordSpend:async()=> 'offline-actual',releaseSpend:async()=>{},
+  fetch:async(_url,init)=>{
+   const body=JSON.parse(String(init?.body));bodies.push(body);
+   return Response.json({choices:[{message:{content:JSON.stringify({...emptyLabels(),proof_strength:null,
+    who_tags:['educator'],self_tags:['student'],no_signal:{who_tags:null,self_tags:null,provider_tags:null,who_for_tags:null}})}}],
+    usage:{prompt_tokens:100,completion_tokens:40}});
+  },
+ });
+ const input={side:'dream' as const,slots:{what:{value:'Learn SQL',source:'typed' as const}},
+  chips:{},taxonomy:[{id:'educator',kind:'role' as const,canonical:'educator',synonyms:[]},
+   {id:'student',kind:'role' as const,canonical:'student',synonyms:[]}]};
+ try{
+  await new OpenAIProvider('offline',http).labelEntry(input);
+  await new OpenAIProvider('offline',http,{labelMaxOutput:4096}).labelEntry(input);
+  assert.equal(bodies[0].max_completion_tokens,8192);assert.equal(bodies[1].max_completion_tokens,4096);
+  const {max_completion_tokens:a,...original}=bodies[0],{max_completion_tokens:b,...recovery}=bodies[1];
+  assert.deepEqual(original,recovery);
+  assert.ok(reservations[0]>reservations[1]&&reservations[1]>0);
+  assert.ok(Math.abs(reservations[0]-reservations[1]-.8192)<.001);
+ }finally{if(previous===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previous;}
+});

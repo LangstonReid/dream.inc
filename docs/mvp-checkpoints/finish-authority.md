@@ -11,6 +11,10 @@ Run phases in order and report each checkpoint before advancing. Phase 1 permits
 
 ## Subsequent corrective amendments
 
+- Owner approved bounded recovery on November 18: retain the 5-cent relabel and separate 25-cent new-tuple caps; the remaining labels may use a smaller output-token ceiling without prompt/schema changes. Resume only after proving the prior rejection did not advance the entry or create spending.
+- Owner authorized a separate 3-cent allowance for the already accepted Owen/Amara introduction explanation only. Do not reopen the original Founder pass or charge this to corrective label/scoring allowances.
+- Founder dinner's confirmed timezone is `America/Los_Angeles` (owner entered “America/Los Angeles”). Digest remains dry-run only.
+
 - Server total is round(sum of five dimensions times 2), bounded to 0–100. Preserve provider totals for audit only, never ranking. Backfill current saved scores without paid calls.
 - Replace em dashes with commas before reason storage and repair existing reasons.
 - Add the written prototype/draft/deck-review work example; set work/conversation modality compatibility to 0.7 in both directions.

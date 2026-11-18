@@ -4,15 +4,16 @@ import {providerForScope} from '../ai/index.js';
 import {sideChips,emptyLabels,fingerprint,proofStrength,validateTaxonomy} from '../labeling/normalize.js';
 import {labelSchema,type Slots} from '../labeling/types.js';
 import {LABEL_VERSION} from '../config.js';
+import type {AIProvider} from '../ai/types.js';
 
-export async function relabelEntry(entry:{id:string;current_version_id:string;scope_id:string;side:'dream'|'give';entry_versions:any}){
+export async function relabelEntry(entry:{id:string;current_version_id:string;scope_id:string;side:'dream'|'give';entry_versions:any},provider?:AIProvider){
  const v=entry.entry_versions,slots=v.slots as Slots,ref=await referenceData();
  const previous=checked(await db().from('entry_labels').select('category,category_source')
   .eq('entry_version_id',v.id).single());
  if(!previous)throw new Error('Missing current labels');
  const category=previous.category_source==='user'?previous.category:undefined;
  const chips={...sideChips(entry.side,v.template_id,slots,ref.chips),proof_strength:entry.side==='dream'?null:proofStrength(slots.proof?.value??'')};
- const classified=await providerForScope(entry.scope_id).labelEntry({
+ const classified=await (provider??providerForScope(entry.scope_id)).labelEntry({
   side:entry.side,accepted_text:v.accepted_text,slots,chips,taxonomy:ref.terms,category,
  });
  const labels=labelSchema.parse({...emptyLabels(),...classified,...chips,

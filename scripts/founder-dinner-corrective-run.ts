@@ -37,6 +37,19 @@ async function main(){
  }
  const path=`generated-artifacts/cp-2-corrective-${stage}.json`,authorizationId=founderId(`corrective-${stage}`),cap=stage==='label12'?5:25;
  let state:any;try{state=JSON.parse(await readFile(path,'utf8'));}catch(e:any){if(e.code!=='ENOENT')throw e;}
+ if(process.argv.includes('--resume-budget-rejection')){
+  if(stage!=='label12'||state?.error!=='budget: independent corrective cap'||!state.failedAt||
+   !state.inFlight?.oldVersion||state.inFlight.newVersion||Object.keys(state.done).length!==9)
+   throw Error('Only the reviewed ninth-label budget rejection can be resumed');
+  const current=checked(await db().from('entries').select('current_version_id').eq('id',state.inFlight.entry).eq('scope_id',scope).single());
+  if(current?.current_version_id!==state.inFlight.oldVersion)throw Error('Rejected target changed; do not resume');
+  const later=await hostedQuery(`select l.id from qa_corrective_reservations q join ai_spend_ledger l on l.id=q.reservation_id
+   where q.authorization_id='${founderId('corrective-label12')}' and l.created_at>=${"'"+new Date(state.failedAt).toISOString()+"'"}::timestamptz`);
+  if(later.length)throw Error('Spending after rejection requires manual reconciliation');
+  state.recoveries=[...(state.recoveries??[]),{at:new Date().toISOString(),rejectedAt:state.failedAt,
+   priorCommitted:state.committed,labelMaxOutput:4096}];
+  delete state.inFlight;delete state.failedAt;delete state.error;
+ }
  if(state?.inFlight||state?.failedAt||state?.finishedAt)throw Error('Stopped, uncertain or completed checkpoint; no automatic paid repeat');
  let permit=checked(await db().from('qa_corrective_authorizations').select('*').eq('id',authorizationId).maybeSingle());
  if(!permit)permit=checked(await db().from('qa_corrective_authorizations').insert({id:authorizationId,scope_id:scope,stage,cap_cents:cap}).select('*').single());
@@ -51,6 +64,8 @@ async function main(){
  try{
   if(stage==='label12'){
    const {relabelEntry}=await import('../src/server/data/relabel.js');
+   const {OpenAIProvider}=await import('../src/server/ai/openai.js');
+   const recoveryProvider=state.recoveries?.length?new OpenAIProvider(scope,undefined,{labelMaxOutput:4096}):undefined;
    for(const target of plan.targets){
     const e=checked(await db().from('entries').select('*,entry_versions!entries_current_version(*)').eq('id',target.id).eq('scope_id',scope).single());
     if(state.done[target.id]){
@@ -61,7 +76,7 @@ async function main(){
     if(e.current_version_id!==target.current_version_id||e.entry_versions.accepted_text!==target.accepted_text||e.side!=='dream')throw Error('Target changed; no paid call');
     const oldScores=checked(await db().from('match_scores').select('*').eq('scope_id',scope).eq('dream_version_id',e.current_version_id).eq('status','current').not('llm_score','is',null))??[];
     state.inFlight={entry:target.id,oldVersion:e.current_version_id};await save();
-    const version=await relabelEntry(e);
+    const version=await relabelEntry(e,recoveryProvider);
     state.inFlight.newVersion=version;await save();
     if(!/^[0-9a-f-]{36}$/.test(version))throw Error('Invalid resulting version');
     const vectors=await hostedQuery(`select kind,embedding_space space,
@@ -89,8 +104,11 @@ async function main(){
    const {scoreDream}=await import('../src/server/matching/pipeline.js');
    const {resumeScoreBatches}=await import('../src/server/matching/score-batches.js');
    const retry=await resumeScoreBatches(scope,undefined,limit);operations+=retry.operations;
-   const dreams=checked(await db().from('entries').select('id,current_version_id').eq('scope_id',scope).eq('side','dream').eq('state','active').order('id'))??[];
-   if(dreams.length!==72)throw Error('Expected72 Dreams');
+   const dreams=checked(await db().from('entries').select('id,current_version_id').eq('scope_id',scope).eq('side','dream').eq('state','active')
+    .in('id',plan.targets.map((t:any)=>t.id)).order('id'))??[];
+   if(dreams.length!==12)throw Error('Expected only the exact12 reviewed Dreams');
+   const completedLabels=JSON.parse(await readFile('generated-artifacts/cp-2-corrective-label12.json','utf8'));
+   if(dreams.some(d=>completedLabels.done[d.id]?.version!==d.current_version_id))throw Error('Relabeled target version changed');
    for(const dream of dreams){
     if(state.done[dream.id]){
      if(state.done[dream.id]!==dream.current_version_id)throw Error('Processed Dream changed');

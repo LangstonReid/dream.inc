@@ -1,4 +1,24 @@
-# CP-3 and CP-4: partial verification, blocked
+# CP-3 and CP-4: bounded recovery checkpoint
+
+## Current result after approved recovery
+
+This section supersedes the historical pre-recovery findings below.
+
+- All 12 relabels completed within **3.06115 / 5 cents**. Seven returned `work`; five still returned `conversation` against the reviewed expectation. This is reported, not used as a CP-2 gate. The final three used a 4096-token ceiling; the prompt, schema and model were unchanged.
+- New-tuple scoring was restricted to those exact 12 Dreams, with cached judgments retained. Completed within **2.169975 / 25 cents**.
+- The one selected introduction explanation completed within **0.017 / 3 cents**, using the new exact-match authorization. The original scoring pass remained closed.
+- Total corrective work including that explanation: **5.248125 cents**.
+- Pair counts: **171 at 50+, 164 at 60+, 141 at 75+, 65 reciprocal**, 230 total summaries.
+- Aggregate QA actual **121.988222 cents**, historical unknown reservations **6.397770 cents**, committed **128.385992 cents**, remaining **171.614008 cents** under the aggregate 300-cent cap. No historical unknown liability was released.
+- Both initial introduction emails have webhook-confirmed `delivered` message-log rows, one attempt each. This replaces the earlier no-email blocker; owner inbox confirmation and attendee consent are separate remaining observations.
+- Founder dinner now uses the owner-confirmed `America/Los_Angeles` timezone. Hosted dry run at the 9am boundary produced two organizer previews, each containing 157 pairs at the then-current band 60. No Founder configuration issue remained and no real digest was sent.
+- The live organizer browser saved band 50, then 75, then restored 60, each with the success toast. Observed active/waiting counts were **171/170**, **141/140**, **164/163** respectively; no floor additions. The one decided card was retained at every band. Source screenshots: `p88fny`, `9hddj6`, `mlaguo`; setting confirmations: `onqlps`, `x4sn3e`, `414mws`.
+- Workspace typecheck, all **67 backend tests**, copy policy, server boundary, production-style build and configured-key bundle isolation passed. The API workflow restarted cleanly after the source changes.
+- Current top-ten texts, dimensions, reasons and delivery evidence: `generated-artifacts/CP3-CP4-corrective-audit.html` and companion JSON. Current digest evidence: `generated-artifacts/CP3-hosted-digest.json`.
+
+**CP-3 implementation and band/digest verification passed. CP-4 remains open:** the real two-inbox consent, privacy, mutual introduction, capacity-once and repeat-yes observations have not yet been completed. Before consent, both acceptance timestamps and unlock/capacity-counted timestamps were null; the selected Give had `capacity_used=0`.
+
+### Historical pre-recovery checkpoint
 
 ## Published worker
 
