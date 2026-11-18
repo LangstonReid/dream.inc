@@ -98,3 +98,17 @@ mtime_ms = 1794931072876
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/7b6c51a5-c4dd-4e8b-8d05-d110cedd0ea5/f031535a-d81b-423f-b8b5-d895bc7b496b"
 storage_version_token = "1794931132921963"
 content_type = "image/png"
+
+[[outputs]]
+id = "Hjh19PdXmk7Ah4jKa6hDL"
+uri = "file://docs/mvp-checkpoints/CP-A.md"
+type = "text"
+title = "CP-A checkpoint report"
+description = "Current results, spend, quality failures, evidence, and historical checkpoint notes."
+logical_id = "fc3196a3-33dc-4678-84d1-f8c9b43f318a"
+content_hash = "sha256:4876627293fcfd32babe8354c29229a093d147b2efc021f391b85db468acde6f"
+size = 29230
+mtime_ms = 1794964360213
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/fc3196a3-33dc-4678-84d1-f8c9b43f318a/af21db54-a1c4-489f-b52b-26fc48190273"
+storage_version_token = "1794964493822436"
+content_type = "text/markdown"

@@ -1,4 +1,119 @@
-# CP-A: partial A3, provider quota rejection confirmed
+# CP-A: A3 stopped on invalid scoring output; semantic acceptance failed
+
+## Latest execution: November 18, 2026
+
+**Do not advance to D.** The original paid pass was resumed after checking the published health response and deployed 60-cent cap. Its remaining labels completed, but scoring stopped at **01:03:44 UTC** on invalid provider output. The full 144-entry semantic review also fails acceptance independently of that interruption. No replacement pass was created.
+
+### 1. Published configuration and complete label inventory
+
+- Live `https://live.dream.inc/api/healthz` returned provider `openai`, both revision fields `openai-retry-v2-20261117`, and digest gate **false**.
+- Preserved pass `38efb545-d95c-4159-b6ee-d58bbc577ada`, original start `2026-11-17T14:31:50.227841Z`, organization actual baseline **28.312118 cents**, pass cap **60 cents**, organization cap **300 cents**.
+- **144 active entries, 24 people, 144/144 current mini/version-4 labels.** This pass newly relabeled **143 entries**; one already had the target labeler/version before its counter began. The restored-credit resume completed **40 label calls**, moving the pass counter from 103 to 143. No entry is missing from the 144-entry inventory.
+- Execution used small resumable bounds of 1, 3, 10, 13 and 15 operations, each closing authorization and saving progress. No unbounded full-pass synchronous run, lingering background process or timeout kill was needed.
+
+### 2. Stage A recall and hard exclusions
+
+- Isolated gate change on the same pre-relabel labels/embeddings: **140 before, 555 after**, already top-15 capped.
+- Final mini-labeled snapshot: **808 directed candidates**, **maximum K=15**, **16 zero-candidate Dreams**. The 808 figure also reflects changed labels; it is not an isolated gate-effect measurement.
+- All 808 returned candidates passed read-only checks: **0 same-person, 0 inactive, 0 exhausted-capacity, 0 geo-rule violations**.
+
+### 3. Role factuality: 31 / 144
+
+Every entry's WHAT, WHO, SELF, PROOF, applicable person arrays and modality was manually reviewed. Role includes Dream helper/self and Give provider. Unsupported professions, ownership/volunteering status, and provider-recipient swaps count as errors; supported broader aliases are allowed. This is not an exact tag-string equality test.
+
+Role errors remain in **31 entries (21.53%)**. Examples include managers labeled owners, recipients labeled providers, and translators labeled volunteers without evidence.
+
+### 4. Audience factuality: 18 / 144
+
+Audience means the Give recipient established by WHAT plus WHO, not the resource being offered or a person inferred from the topic.
+
+Audience errors remain in **18 entries (12.50%)**. Examples include volunteer teams labeled as their own recipient, documentary collaborators replaced by gardeners/nonprofit founders, and ceramics recipients labeled beginner runners.
+
+### 5. Modality, structural checks and full semantic verdict
+
+- Modality errors: **16 / 144 (11.11%)**. Purchases/partnerships, teaching sessions and translation deliverables remain misclassified.
+- Deduplicated union: **54 erroneous entries / 144 (37.50%)**. The fewer-than-10 requirement **fails**. Even the 16 modality errors alone exceed it.
+- All **144 entries have explicit reviewed dispositions**, including passes, in `generated-artifacts/cp-a-final-audit.json`. Reviewed snapshot SHA-256: `351e8911ad99ea4d3a267e017dd36c09e8d9e159d65b2ed68a88616b6fad28ae`.
+- **0 structural issues** in applicable-array population, opposite-side empty arrays, proof null/range rules and taxonomy-ID/kind membership. Valid shapes do not prove factual accuracy.
+- Supplemental findings, excluded from the requested three-field rate: compliance tags for composting (rows 35/63), seed-funding for a seed-library film (70), unsupported oral history (92), and current seed-stage inferred from seeking an investor introduction (49/93).
+
+### 6. Partial Stage B thresholds and exact stop reason
+
+- **53 / 72 ordered Dream lists processed**: 39 with saved scored candidates and 14 with empty candidate lists requiring no provider call. Nineteen lists remain uncompleted.
+- **561 directed scores saved**. Another **15 current rows are prescore-only** from the failed next list and are excluded below.
+- Read-only reconstruction from saved `llm_score` values, using existing reciprocal/headline rules and **no prescore fallback**: **234 person pairs; 7 at 50+, 5 at 60+, 4 at 75+; 0 reciprocal pairs**. The seven 50+ pairs involve **9 people**.
+- These are **partial**, not certified final 72-list thresholds. Stale pair-table rows were not presented as fresh results, and the at-least-30-pairs acceptance is not established.
+- The next list was Cameron Davis's Dream 3, entry `d20a9c3f-1af7-42ab-ac5d-11e54d09c5cd`. Its returned ninth output item's `reason` violated the existing **12-word maximum** (`scores[8].reason`). Validation rejected the response before scores from that batch were saved. The raw reason/candidate token was not retained and is not invented here.
+- The invalid response nevertheless had real usage: **734 prompt tokens, 713 completion tokens, 0 cached; 0.160950 cents**, settled and included below.
+- Per the stop-on-provider-failure instruction, no further paid request followed. No truncation, relaxed validator, automatic extra paid retry, scorer-prompt edit or weight change was made.
+
+### 7. Exact spend, retained liability and next gate
+
+| Measure | Cents |
+|---|---:|
+| Restored-credit resume actual spend | **16.321920** |
+| Entire original pass actual spend | **41.463330** |
+| All unresolved reservations, unchanged | **6.397770** |
+| Conservative original-pass commitment | **47.861100** |
+| Remaining under this pass's 60-cent cap | **12.138900** |
+| Organization all-time actual | **69.775448** |
+| Organization actual plus all open reservations | **76.173218** |
+| Remaining under unchanged 300-cent organization cap | **223.826782** |
+
+The restored-credit resume recorded **40 label responses and 40 score responses** with actual usage; one score response was invalid and 39 accepted. All three original unresolved reservation IDs and **6.397770 cents** remain intact. No uncertain request was marked rejected or settled with fabricated zero tokens.
+
+The runner closed authorization in its finalizer. QA remains **paused**, with **0 running scoring jobs**. Digest dispatch remains off. No email, D migration, D/E advancement, new pass, deletion, model change, scorer-prompt/weight change, push or task-completion claim occurred.
+
+Evidence:
+
+- `generated-artifacts/cp-a-pass-1.json`: original identity, 143 relabels, 53 processed lists and failure.
+- `generated-artifacts/cp-a-label-audit.json`: all 144 current records and source evidence.
+- `generated-artifacts/cp-a-final-audit.json`: all reviewed dispositions, per-field errors, hard-gate/structural checks, partial scores and spend.
+- `generated-artifacts/cp-a-semantic-errors.md`: **every remaining error individually listed**, with name, side, position, immutable entry ID and separate field explanations.
+- `scripts/mvp-a-audit.ts`: reproducible **read-only** report, hash-guarded against reusing semantic judgments after labels change.
+- `generated-artifacts/CP-A-audit-typecheck.txt`: scripts typecheck passed.
+
+#### Exhaustive error index
+
+Rows refer to the hash-pinned audit ordered by name, side and position; the expanded Markdown and JSON identify every row by immutable entry ID. Multiple rows in one cell have the same remaining error.
+
+| Field | Entry rows | Remaining error |
+|---|---|---|
+| Provider role | 5, 108, 114, 124 | Recipient cleanup organizer leaks into the volunteer coordinator's provider identity. |
+| Provider role | 12, 22, 41, 54, 143 | Managing a studio is not ownership. |
+| Provider role | 12 | Recipient ceramics-instructor identity leaks into a studio manager's identity. |
+| Self role | 15 | Unsupported community-gardener self-identity. |
+| Provider role | 16, 28, 77 | Pricing projects does not establish recipient freelancer/designer identity as provider identity. |
+| Helper role | 19, 38, 51 | Translator request does not establish unpaid volunteering status. |
+| Provider role | 48, 65, 83, 94 | Community translation experience does not establish volunteering status. |
+| Helper role | 27 | Coordinator responsibility replaced by volunteer. |
+| Helper role | 134 | Student alone omits the stated coordinator responsibility. |
+| Provider role | 40, 142 | Museum educator does not establish event-organizer identity. |
+| Provider role | 59 | Pricing answers about a prototype proposal do not establish prototype-reviewer identity. |
+| Provider role | 64 | Data consultancy does not establish the narrower data-scientist profession. |
+| Provider role | 82 | Design consultancy does not establish freelance employment status. |
+| Provider role | 89 | Audio-guide prototype review does not establish audio production. |
+| Provider role | 106, 112 | Student-founder recipient identity leaks into the usability tester's identity. |
+| Provider role | 126 | Pricing an accessibility proposal does not establish specialist/freelance-designer identities. |
+| Audience | 5, 108, 114, 124 | Student volunteers are the resource, not the intended cleanup-organizer recipient. |
+| Audience | 12 | Expected ceramics instructor, not beginner runner/student. |
+| Audience | 35, 70, 131 | Expected documentary filmmaker, not gardeners/nonprofit founders inferred from film topics. |
+| Audience | 54 | Beginner pottery does not imply beginner runners. |
+| Audience | 94 | A volunteer handbook does not establish the coordinator recipient as a volunteer. |
+| Audience | 96 | Volunteer-portal topic does not establish a volunteer-coordinator audience beyond the stated nonprofit founder. |
+| Audience | 101, 138 | A SQL lesson does not establish beginner-analyst specialization beyond the stated student. |
+| Audience | 112 | Advisor/educator replaces the stated student-founder recipient. |
+| Audience | 120, 142 | Visitor demographics do not establish a bilingual-volunteer recipient beyond the stated education founder. |
+| Audience | 132 | Scholarship-access founder does not establish scholarship-advisor identity. |
+| Audience | 137 | Educator/student are unsupported additions to the language-learning-founder audience. |
+| Modality | 3, 73 | Paid-pilot purchase is commitment, not money. |
+| Modality | 4, 90, 107, 113 | Reading-club partnership is commitment, not access. |
+| Modality | 19 | Translation is work, not conversation. |
+| Modality | 38 | Translation is work, not intro. |
+| Modality | 45, 62, 80, 91 | Teaching a SQL session is work, not conversation. |
+| Modality | 63, 81, 92, 115 | Documentary partnership is commitment, not ongoing mentoring/meetings. |
+
+**Next:** coordinator review of these failed examples and the reason-length rejection. Do not advance to D or silently start another paid pass. Further paid correction must be explicitly coordinated; the remaining 12.138900 cents is not a fresh allowance.
 
 ## Authorized extension rollout: November 17, 2026, 22:54 UTC
 
