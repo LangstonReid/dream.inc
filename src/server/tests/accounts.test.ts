@@ -13,9 +13,9 @@ test('independent authenticated API sessions persist profiles and enforce owner 
   process.env.AI_PROVIDER='stub';
   const sql=await testDatabase();
   try{
-    const first=await createFixture(sql,2),second=await createFixture(sql,2);
+    const first=await createFixture(sql,3),second=await createFixture(sql,2);
     await sql.exec('insert into auth.users(id,email) select id,email from people;update people set auth_user_id=id');
-    const [host,member]=first.people,[otherHost]=second.people;
+    const [host,member,repeatMember]=first.people,[otherHost]=second.people;
     const event={id:'account-session-event',name:'Session test community',token:'session-test-community',active:true};
     await sql.query('select capture_save_event($1,$2::jsonb)',[host,JSON.stringify(event)]);
     const savedEvent=(await sql.query<{id:string}>('select id from events where legacy_id=$1',[event.id])).rows[0].id;
@@ -24,6 +24,7 @@ test('independent authenticated API sessions persist profiles and enforce owner 
 
     const identities=new Map([
       ['host-session',host],['member-session',member],['other-session',otherHost],
+      ['repeat-member-session',repeatMember],
       ['unconfirmed-session',member],
     ]);
     const allowedRPCs:Record<string,string[]>={
@@ -108,6 +109,34 @@ test('independent authenticated API sessions persist profiles and enforce owner 
     assert.equal((await call('member-session','decline-intro',{id:introduction})).status,200);
     assert.equal((await call('member-session','accept-intro',{id:introduction})).status,200);
     assert.equal((await sql.query<{unlocked_at:string|null}>('select unlocked_at from matches where id=$1',[introduction])).rows[0].unlocked_at,null);
+    // Exercise the real authenticated HTTP action on an unlocked match, not
+    // just its database function. Transport stays inside this isolated DB.
+    const repeatGive=first.rows.find(r=>r.person===repeatMember&&r.side==='give')!;
+    const repeatId=(await sql.query<{id:string}>(`insert into matches(scope_id,person_a,person_b,
+      matched_dream_version_id,matched_give_version_id,accepted_by_organizer_id,intro_text)
+      values($1,least($2::uuid,$3::uuid),greatest($2::uuid,$3::uuid),$4,$5,$2,'A saved introduction.')
+      returning id`,[first.scope,host,repeatMember,dream.version,repeatGive.version])).rows[0].id;
+    assert.equal((await call('host-session','accept-intro',{id:repeatId})).status,200);
+    const accepted=await call('repeat-member-session','accept-intro',{id:repeatId});
+    assert.equal(accepted.status,200);
+    await sql.query('select discover_introduction_notifications()');
+    const repeatState=async()=>({
+      match:(await sql.query('select * from matches where id=$1',[repeatId])).rows[0],
+      capacity:(await sql.query('select capacity_used from entries where id=$1',[repeatGive.id])).rows[0],
+      notifications:(await sql.query('select * from notification_outbox where match_id=$1 order by id',[repeatId])).rows,
+      logs:(await sql.query('select * from message_log where match_id=$1 order by id',[repeatId])).rows,
+      jobs:(await sql.query('select * from scoring_jobs where scope_id=$1 order by id',[first.scope])).rows,
+    });
+    const beforeRepeat=await repeatState();
+    assert.ok(beforeRepeat.match.unlocked_at);
+    assert.deepEqual(beforeRepeat.capacity,{capacity_used:1});
+    assert.equal(beforeRepeat.notifications.filter((n:any)=>n.kind==='introduced').length,2);
+    for(const session of ['host-session','repeat-member-session']){
+      const repeated=await call(session,'accept-intro',{id:repeatId});
+      assert.deepEqual(repeated,accepted,'repeat HTTP accept returns the same response');
+      await sql.query('select discover_introduction_notifications()');
+      assert.deepEqual(await repeatState(),beforeRepeat,'no changed state, extra email, job or capacity');
+    }
     // A signed-in client cannot directly invoke server-only actor RPCs.
     await sql.exec('set role authenticated');
     await assert.rejects(sql.query('select capture_snapshot($1)',[host]),/permission denied/i);

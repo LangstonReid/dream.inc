@@ -37,7 +37,8 @@ async function main(){
   <style>body{font:16px/1.55 system-ui;max-width:1000px;margin:48px auto;padding:0 24px;color:#19203b}article{border-top:1px solid #ddd;padding:20px 0}pre{white-space:pre-wrap;background:#f6f7f8;padding:16px}h1,h2{line-height:1.2}</style>
   <h1>Dream: corrective checkpoint</h1><p>${esc(result.at)}. Read-only evidence; no provider calls.</p>
   <p><b>CP-3:</b> organizer band and digest-preview checks passed.
-  <b>CP-4:</b> awaiting normal attendee sign-in and real consent observations; delivery is not consent.</p>
+  <b>CP-4:</b> see the combined checkpoint report for owner-provided attendee observations and the authenticated repeat-accept regression.
+  Consent, capacity and webhook delivery evidence from this read are included below; delivery alone is not consent.</p>
   <h2>Pair counts</h2><pre>${esc(JSON.stringify(counts,null,2))}</pre>
   <h2>Caps and spend, cents</h2><pre>${esc(JSON.stringify({authorizations,spend},null,2))}</pre>
   <h2>Top10 saved pairs</h2>${top.map((p:any,i:number)=>`<article><h3>${i+1}. ${esc(p.person_a)} / ${esc(p.person_b)}: ${esc(p.headline_score)}</h3>

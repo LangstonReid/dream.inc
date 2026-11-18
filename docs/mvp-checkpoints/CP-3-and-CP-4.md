@@ -1,5 +1,45 @@
 # CP-3 and CP-4: bounded recovery checkpoint
 
+## CP-4 closure, November 18, 2026
+
+**CP-3 passed. CP-4 passed.** This closure supersedes the earlier open-checkpoint descriptions below.
+
+### Attendee observations, supplied by the owner
+
+The owner verified Owen's waiting state after Amara's yes: first name and reason only, with no surname, email or links. After Owen agreed, both attendees saw Introduced with contacts. The owner additionally confirmed the Introduced state offers no second yes button. These are owner observations, not testing-agent screenshots; no missing screenshots have been fabricated.
+
+### Hosted evidence
+
+Fresh read-only evidence for match `7d7701fe-f981-4838-b1f6-56883a6068c8`:
+
+- Amara agreed at `2026-11-18T17:42:31.202433Z`.
+- Owen agreed at `2026-11-18T17:44:25.071447Z`.
+- Both `unlocked_at` and `capacity_counted_at` are `2026-11-18T17:44:25.071447Z`.
+- The matched Give's `capacity_used` is **1**. Its current paused state reflects exhausted contribution capacity, not loss of the completed introduction.
+- Both initial introduction emails remain webhook-delivered with one attempt each.
+- Both mutual-introduction emails are webhook-delivered with one attempt each:
+
+| Type | Provider ID | Webhook delivery timestamp |
+| --- | --- | --- |
+| introduced | `01a1efc2-8f1d-70e0-b538-5ace5743bcba` | `2026-11-18T17:44:28.732Z` |
+| introduced | `01a1efc2-9601-7090-b4db-b1891c73ce66` | `2026-11-18T17:44:30.284Z` |
+
+### Repeat-accept verification
+
+The isolated authenticated API regression exercises the real `handleCapture` handler and migrated database functions, replacing only the Supabase HTTP transport. After mutual consent and notification discovery, repeated `accept-intro` requests from **both** participants return HTTP 200 with the identical response. The stored match, unlock and capacity timestamps, capacity **1**, notification rows, message-log rows and scoring-job rows remain unchanged after repeated notification discovery. No hosted session was minted and no live email or paid request was needed for this check.
+
+Command: `pnpm --filter @workspace/dream-backend exec tsx --test --test-concurrency=1 tests/accounts.test.ts tests/mvp-consent.test.ts`
+
+Result: **2 passed, 0 failed**, covering the authenticated API repeat and the consent/privacy/capacity lifecycle. The earlier full 67-test, typecheck, build, copy and bundle checks are recorded below; the new focused assertions extend that API regression.
+
+### Sidebar name investigation
+
+The two fixture people's relational display names remain Owen Hart and Amara Okafor. Both linked authentication accounts contain first/last-name metadata Langston Reid, while their saved account-profile first/last-name fields are absent. The live attendee sidebar reads the current signed-in account's profile name, falling back to that same account's authentication metadata. It does not read the event owner's name in live mode.
+
+Therefore the reported label is a **QA identity-source naming inconsistency**, not organizer identity leakage. No authentication identity or fixture person was renamed during this read-only investigation.
+
+No AI cents were spent closing CP-4. Cleanup was not run and the provider remains openai. Remaining launch-readiness and messaging work is covered by Task #31, not claimed complete here.
+
 ## Current result after approved recovery
 
 This section supersedes the historical pre-recovery findings below.
