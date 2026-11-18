@@ -73,3 +73,35 @@ All generated evidence paths above are ignored local artifacts, not public appli
 5. The existing page-level Matches tab badge reads from the preview-store selector and shows 0 in the fixture, while the real live tab's Active chip and rendered cards correctly show 162/158/138. This pre-existing page-level count integration is noted, not silently relabeled as real evidence or changed outside this verification scope.
 6. Digest scheduling/configuration and dry-run output belong to the digest agent's CP-3 contribution. This report does not certify D3 or whole CP-3. Coordinator combines the Phase 3 report with CP-4 as directed.
 7. Owner inbox participation, live mutual consent, delivery webhook rows, capacity-once assertions, full regression/build, bundle-secret check and GitHub push remain CP-4 responsibilities. No CP-4 step is claimed here.
+
+## Owner-authorized Founder account linkage follow-up
+
+This subsection supersedes gaps 1 through 3 above where noted. The owner authorized linking only the Founder QA event to the specified existing organizer account.
+
+### Maintenance process and proof
+
+- Read the database and environment-secret skills. This project uses external Supabase, so the documented Supabase CLI maintenance path, not Replit managed-database production SQL, applies.
+- Added `scripts/founder-organizer-maintenance.ts`, a checked-in bounded DML maintenance command. Account email is supplied via `FOUNDER_OWNER_EMAIL`; no personal address, password, session or token is committed in a migration or script.
+- Default mode is SELECT-only. Initial inspection proved **one existing auth account, one confirmed account, and one already-linked relational person**. No auth user or person was created and no auth/session API was called.
+- Explicit `--apply --confirm-founder-only` executed one atomic Supabase CLI DML block. It requires the exact paused `founder-dinner-v1` event scope, event legacy ID, organization association, and expected unlinked synthetic previous owner. It refuses an unexpected existing real owner.
+- Changed only the Founder QA event owner to that existing person, set its presentation strictness to **60**, completed missing display metadata, and upserted an active **organizer membership in this one event scope**. The added organizer is not marked onboarded, so completed attendee count stays 24.
+- Preserved every organization and every other-scope membership, checked transactionally with row-content comparisons. Founder entry rows and pair rows were also compared transactionally and remained identical. No organization ownership was transferred, including the QA organization; no real organization membership or admin role was changed.
+- Post-write SELECT proof: `owner_is_target=true`, `organizer_membership=true`, `capture_event_visible=true`, `presentation_ready=true`, `strictness=60`, `paused=true`; **144 entries, 209 pair rows, 24 completed memberships**, unchanged.
+- Digest timezone remains **null**, deliberately. Setting UTC is not needed for the Matches tab and could make a newly real organizer inbox eligible for scheduled email. No digest schedule or send was enabled by this maintenance.
+- During follow-up inspection the 022 organizer projection was present, installed under coordinator control, not by this script. A SELECT against the actual hosted `organizer_match_cards` service projection for the linked owner returned **158 Suggested, zero floor additions** at saved band 60. This is actual hosted read-projection evidence, not a browser authentication claim.
+- The first attempted apply was rejected by the CLI because it does not accept multiple prepared statements. No SQL executed in that rejected call. The final single atomic DML block succeeded.
+- Standalone TypeScript check of the maintenance command and `git diff --check` both passed.
+
+Invocation, with the owner-approved existing account supplied securely in the environment:
+
+```sh
+pnpm exec tsx scripts/founder-organizer-maintenance.ts
+pnpm exec tsx scripts/founder-organizer-maintenance.ts --apply --confirm-founder-only
+```
+
+### Remaining browser and live prerequisites
+
+- The owner must sign in normally to that existing account on the deployed app and open `/org/events/founder-dinner-qa-event?tab=matches`. No password was requested, no bearer/session token was copied, and no authentication bypass was added.
+- The anonymous capture browser still correctly shows the sign-in gate. Follow-up screenshot: `generated-artifacts/cp3-organizer/linked-founder-anonymous.jpg`. Real signed-in browser verification still requires the owner's normal session or approved interactive handoff.
+- The live worker remains on the older revision according to the coordinator. This maintenance did not publish, unpause matching, enable paid stages or assert the corrected revision is live.
+- No email, provider call, scoring, seed operation, inbox confirmation or CP-4 consent step ran. Incremental spend remains **0 cents**.
