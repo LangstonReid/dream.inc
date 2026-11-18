@@ -1,8 +1,9 @@
 import {providerForScope} from '../ai/index.js';
-import {candidates,persistPrescores,unscored,versionTexts,writeScores,recomputePairs,scopeDreams,entryForJob,matchForIntro,saveIntro,pendingIntros} from '../data/matching.js';
+import {candidates,persistPrescores,unscored,versionTexts,recomputePairs,scopeDreams,entryForJob,matchForIntro,saveIntro,pendingIntros} from '../data/matching.js';
 import {hydrateVersion} from '../data/hydration.js';
 import type {Job} from '../data/jobs.js';
 import {relabelEntry} from '../data/relabel.js';
+import {runScoreBatch,resumeScoreBatches} from './score-batches.js';
 
 export async function scoreDream(scope:string,version:string,k=15) {
   const rows=await candidates(version,k);
@@ -13,12 +14,16 @@ export async function scoreDream(scope:string,version:string,k=15) {
   const provider=providerForScope(scope);
   for(let i=0;i<todo.length;i+=15){
     const batch=todo.slice(i,i+15).map(r=>({candidateId:r.give_version_id,text:String(lookup.get(r.give_version_id)??''),prescore:r.prescore,parts:r.prescore_parts}));
-    const scores=await provider.scoreCandidates(String(lookup.get(version)??''),batch);
-    await writeScores(version,scores);
+    await runScoreBatch(scope,version,String(lookup.get(version)??''),batch,provider);
   }
 }
 export async function processJob(job:Job) {
   const e=job.entry_id?await entryForJob(job.entry_id):null;
+  if(job.kind==='retry_score_batches'){
+    if(e)try{await resumeScoreBatches(job.scope_id,undefined,Infinity,e.id);}
+    finally{await recomputePairs(job.scope_id);}
+    return;
+  }
   if(job.kind==='relabel_entry'){
     if(e&&e.state!=='deleted')await relabelEntry(e);
     return;

@@ -1,6 +1,5 @@
 import { checked,db,rpc,requireMember } from './client.js';
 import { SCORER_VERSION } from '../config.js';
-import type { ScoredCandidate } from '../ai/types.js';
 export interface CandidateRow {give_version_id:string;give_person_id:string;prescore:number;parts:Record<string,unknown>}
 export async function candidates(version:string,k=15) {return rpc<CandidateRow[]>('candidate_gives',{p_dream_version_id:version,p_k:k});}
 export async function persistPrescores(scope:string,dream:string,rows:CandidateRow[]) {
@@ -13,10 +12,6 @@ export async function unscored(dream:string,ids:string[]) {
   if(!ids.length)return [];
   return checked(await db().from('match_scores').select('id,give_version_id,prescore,prescore_parts')
     .eq('dream_version_id',dream).eq('scorer_version',SCORER_VERSION).eq('status','current').is('llm_score',null).in('give_version_id',ids))??[];
-}
-export async function writeScores(dream:string,rows:ScoredCandidate[]) {
-  for(const row of rows)checked(await db().from('match_scores').update({llm_score:row.total,dims:row.dims,reason:row.reason})
-    .eq('dream_version_id',dream).eq('give_version_id',row.candidateId).eq('scorer_version',SCORER_VERSION).eq('status','current').is('llm_score',null));
 }
 export async function versionTexts(ids:string[]) {
   if(!ids.length)return [];

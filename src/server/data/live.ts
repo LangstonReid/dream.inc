@@ -1,6 +1,7 @@
 import {checked,db,requireMember,rpc} from './client.js';
 import {getOrganizerMatches} from './matching.js';
 import {matchingMinMembers} from '../config.js';
+import {displayReason} from '../matching/reason-display.js';
 
 export async function resolveScope(key:string){
   if(/^[0-9a-f-]{36}$/i.test(key)){
@@ -24,7 +25,7 @@ export async function organizerMatches(actor:string,key:string,band:number){
   const identity=new Map(people.map(p=>[p.id,p.auth_user_id??p.id]));
   const scoreIds=(result.pairs??[]).flatMap(p=>[p.best_ab_score_id,p.best_ba_score_id]).filter(Boolean);
   const scores=scoreIds.length?checked(await db().from('match_scores').select('id,reason').in('id',scoreIds))??[]:[];
-  const reasons=new Map(scores.map(s=>[s.id,s.reason??'']));
+  const reasons=new Map(scores.map(s=>[s.id,displayReason(s.reason)]));
   return {scope:scope.id,completed:completed.count??0,minimumMembers:matchingMinMembers(),pending:result.pending,names,
     pairs:(completed.count??0)<matchingMinMembers()?[]:(result.pairs??[]).map(p=>({...p,aId:identity.get(p.person_a)??p.person_a,bId:identity.get(p.person_b)??p.person_b,
       reason:reasons.get(p.best_ab>=p.best_ba?p.best_ab_score_id:p.best_ba_score_id)??''}))};
@@ -37,7 +38,8 @@ export async function publicRoomPreview(key:string){
   previews.set(key,{until:Date.now()+60000,rows});return rows;
 }
 export async function attendeeMatches(actor:string){
-  return rpc('attendee_intro_matches',{p_actor:actor});
+  const rows=await rpc<Array<Record<string,unknown>&{explanation:string}>>('attendee_intro_matches',{p_actor:actor});
+  return rows.map(row=>({...row,explanation:displayReason(row.explanation)}));
 }
 export async function respondToMatch(actor:string,id:string,accept:boolean){
   await rpc('respond_to_match',{p_actor:actor,p_match:id,p_accept:accept});

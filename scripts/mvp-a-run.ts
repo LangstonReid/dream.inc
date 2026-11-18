@@ -7,6 +7,8 @@ import {hostedQuery} from './hosted-query.js';
 import {LABEL_MODEL} from '../src/server/ai/models.js';
 import {LABEL_VERSION} from '../src/server/config.js';
 import {ProviderRetryError} from '../src/server/ai/retry.js';
+import {resumeScoreBatches} from '../src/server/matching/score-batches.js';
+import {scoreBatchStatus} from '../src/server/data/score-batches.js';
 const scope='6a46bae6-f99c-4ae2-a6c2-3fece8e824d9';
 const path='generated-artifacts/cp-a-pass-1.json';
 async function main(){
@@ -32,6 +34,9 @@ async function main(){
  }
  const s=checked(await db().from('scopes').select('id,labels,organization_id').eq('id',scope).single());
  if(s?.labels?.fixture!=='dream-qa-v1'||s.organization_id!=='536a2929-8fc5-4d58-a0ab-147359fb69f6')throw new Error('Fixture scope mismatch');
+  // Fail closed before opening the pass or making paid preparation calls if
+  // the durable validation migration has not been deployed.
+  await scoreBatchStatus(scope);
  checked(await db().from('scopes').update({matching_paused:true}).eq('id',scope));
  const running=checked(await db().from('scoring_jobs').select('id').eq('scope_id',scope).eq('status','running'));
  if(running?.length)throw new Error('Wait for currently running jobs');
@@ -65,6 +70,7 @@ async function main(){
  if(entries.length!==144)throw new Error('Expected exactly 144 QA entries');
  for(const entry of entries){
   const label=checked(await db().from('entry_labels').select('labeler,label_version').eq('entry_version_id',entry.current_version_id).single());
+  if(!label)throw new Error('Expected existing QA labels before same-pass resume');
   if(label.labeler===LABEL_MODEL&&label.label_version===LABEL_VERSION)continue;
    if(operations>=limit){state.deferredAt=new Date().toISOString();return;}
   await relabelEntry(entry);
@@ -72,15 +78,19 @@ async function main(){
   state.relabeled++;await writeFile(path,JSON.stringify(state,null,2));
   console.log(`Relabeled ${state.relabeled}/144; copied existing embeddings.`);
  }
+  operations+=(await resumeScoreBatches(scope,undefined,limit-operations)).operations;
  const dreams=checked(await db().from('entries').select('current_version_id').eq('scope_id',scope).eq('side','dream').eq('state','active').order('id'))??[];
  for(let i=state.scored;i<dreams.length;i++){
    if(operations>=limit){state.deferredAt=new Date().toISOString();return;}
   await scoreDream(scope,dreams[i].current_version_id,15);
    operations++;
   state.scored=i+1;await writeFile(path,JSON.stringify(state,null,2));
-  console.log(`Scored ${state.scored}/72 dream lists.`);
+   console.log(`Processed ${state.scored}/72 dream lists; validation retries are separately durable.`);
  }
+  const retried=await resumeScoreBatches(scope,undefined,limit-operations);
+  operations+=retried.operations;
  await recomputePairs(scope);
+  if(retried.remaining){state.deferredAt=new Date().toISOString();return;}
  state.finishedAt=new Date().toISOString();
  }catch(e){
   if(e instanceof ProviderRetryError){
@@ -91,6 +101,8 @@ async function main(){
  throw e;
  }finally{
  checked(await db().from('qa_paid_passes').update({closed_at:new Date().toISOString()}).eq('id',state.passId));
+  state.scoreBatches=await scoreBatchStatus(scope);
+  state.validationSkippedBatches=state.scoreBatches.filter((b:{status:string})=>b.status==='skipped').map((b:{id:string})=>b.id);
  await writeFile(path,JSON.stringify(state,null,2));
  const labels=await hostedQuery(`select e.id,e.side,e.position,p.display_name,v.accepted_text,v.slots,l.*
  from entries e join people p on p.id=e.person_id join entry_versions v on v.id=e.current_version_id

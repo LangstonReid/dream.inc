@@ -5,6 +5,6 @@ export interface AIProvider {
   readonly embeddingSpace:string;
   labelEntry(input:LabelInput):Promise<LabelRow>;
   embed(texts:string[]):Promise<number[][]>;
-  scoreCandidates(dream:string,candidates:Candidate[]):Promise<ScoredCandidate[]>;
+  scoreCandidates(dream:string,candidates:Candidate[],options?:{formatRetry?:boolean}):Promise<ScoredCandidate[]>;
   writeIntro(match:{dream:string;give:string}):Promise<string>;
 }

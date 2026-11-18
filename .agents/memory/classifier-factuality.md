@@ -14,3 +14,9 @@ Keep Dream-only SELF evidence out of Give-provider classification inputs.
 **Why:** A legacy fixture's recipient identity in SELF contaminated provider identity despite a prompt specifying WHAT plus PROOF as the only provider evidence.
 
 **How to apply:** Route only applicable facts to each classification task; audit fixture metadata for contradictory roles. Prompt instructions alone do not reliably neutralize misleading input fields.
+
+Separate blocking matching errors from cosmetic tag differences, and allow supported functional roles in semantic audits.
+
+**Why:** A later review withdrew findings where recruiting cleanup teams supported an organizer role, and distinguished tag nuance from errors that change matching eligibility. Treating every disputed tag as a definite blocking error overstated the failure count.
+
+**How to apply:** Report finding counts and unique-entry counts separately, preserve withdrawn judgments transparently, and compare claimed roles to actual capabilities rather than requiring identical wording.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { rpc } from './client.js';
 import {notificationSenderConfigured} from '../notification-settings.js';
+import {displayReason} from '../matching/reason-display.js';
 
 const matchId = z.string().uuid();
 export const communicationInput = z.discriminatedUnion('operation', [
@@ -16,5 +17,8 @@ export const communicationInput = z.discriminatedUnion('operation', [
 export async function communicate(actor:string,input:unknown) {
   const {operation,...payload}=communicationInput.parse(input);
   const data=await rpc<Record<string,unknown>>('communicate',{p_actor:actor,p_action:operation,p_payload:payload});
-  return operation==='inbox'?{...data,emailConfigured:notificationSenderConfigured(),smsAvailable:false}:data;
+  // Do not truncate human moderation reports or conversation messages.
+  return operation==='inbox'?{...data,threads:(data.threads as Array<Record<string,unknown>&{reason:string}>??[])
+    .map(thread=>({...thread,reason:displayReason(thread.reason)})),
+    emailConfigured:notificationSenderConfigured(),smsAvailable:false}:data;
 }

@@ -112,3 +112,31 @@ mtime_ms = 1794964360213
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/fc3196a3-33dc-4678-84d1-f8c9b43f318a/af21db54-a1c4-489f-b52b-26fc48190273"
 storage_version_token = "1794964493822436"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "sBnryK5o7oZjQpRQa7N6x"
+uri = "file://generated-artifacts/a3-diagnostics.html"
+type = "html"
+title = "A3: three read-only diagnostics"
+description = "All 54 entries and severity judgments, score distributions and top-ten texts, and all 72 coverage witnesses."
+logical_id = "25d4b27a-7fb2-4ae9-a749-7082476aa2d5"
+content_hash = "sha256:c37bda038430b3e50ceca7d74198265cac32c07c82a6f13e98d48f3ba2d30bb0"
+size = 631148
+mtime_ms = 1794970083848
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/25d4b27a-7fb2-4ae9-a749-7082476aa2d5/50338cd4-fa5e-430f-85b5-6c9713eacf02"
+storage_version_token = "1794970208452302"
+content_type = "text/html"
+
+[[outputs]]
+id = "eYD2dygOP0EjjOk9-_pU9"
+uri = "file://generated-artifacts/a3-diagnostics-cohort-findings.csv"
+type = "table"
+title = "All label findings"
+description = "Downloadable original-cohort findings with actual values, expectations, and severity."
+logical_id = "5e6dcfa5-9016-46d9-9acf-d959afdd4f21"
+content_hash = "sha256:c80db62d1289d2a036cb1ae6c70c1efb308eaff0fa8fb7f450ade273916ac55c"
+size = 83991
+mtime_ms = 1794970078912
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/5e6dcfa5-9016-46d9-9acf-d959afdd4f21/8564bbe8-a5f7-491d-9a98-d9b6cc349a0b"
+storage_version_token = "1794970208880339"
+content_type = "text/csv"

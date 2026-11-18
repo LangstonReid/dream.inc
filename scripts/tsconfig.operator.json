@@ -7,5 +7,5 @@
     "moduleResolution": "NodeNext",
     "noEmit": true
   },
-  "include": ["switch-provider.ts","hosted-query.ts","cleanup-benchmarks.ts","qa-data.ts","seed-qa.ts","remove-qa.ts","qa-status.ts","await-qa-queue.ts","revise-qa.ts","render-qa-report.ts"]
+  "include": ["switch-provider.ts","hosted-query.ts","cleanup-benchmarks.ts","qa-data.ts","founder-dinner-data.ts","founder-dinner-data.test.ts","seed-qa.ts","remove-qa.ts","qa-status.ts","await-qa-queue.ts","revise-qa.ts","render-qa-report.ts"]
 }
