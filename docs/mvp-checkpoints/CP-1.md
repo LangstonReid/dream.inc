@@ -1,6 +1,6 @@
 # CP-1: Phase 1 matching fixes, no paid calls
 
-Status: offline implementation verified and hosted migrations applied; deployed worker confirmation BLOCKED pending owner Publish. Do not begin Phase 2.
+Status: PASSED. After the owner published, live health confirmed both matching revision fields as `phase1-mirror-geo-audience-v1-20261118`, status `ok`, provider `openai`, digests disabled, zero running and zero failed jobs. Hosted migrations and offline tests were already verified. Phase 2 is authorized under its 50-cent pass cap. The earlier deployment notes below are historical.
 
 ## Coordinator deployment update, 2026-11-18 04:58 UTC
 

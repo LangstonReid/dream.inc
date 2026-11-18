@@ -154,3 +154,17 @@ mtime_ms = 1794977941529
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/ecfb7c00-c232-4d41-a4af-1f48e47699a3/134f663b-c8b5-49fe-99ff-05a7e6ad7a16"
 storage_version_token = "1794977960469417"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "CHoJFbFJjHnr0WrR-Z_TU"
+uri = "file://generated-artifacts/cp-2-report.html"
+type = "html"
+title = "CP-2 Founder dinner results"
+description = "Complete audit, top 10 and bottom 5 pairs with texts, dimensions and reasons, plus spending."
+logical_id = "3db771a5-38ff-4e8a-8462-0adc725cb0c5"
+content_hash = "sha256:3e5b56722648b00a9003962aa373f13498267a6abd4a59c37c6e7100576d82a6"
+size = 228606
+mtime_ms = 1794985567748
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/3db771a5-38ff-4e8a-8462-0adc725cb0c5/a59d0c48-6936-4280-beff-f924432705fa"
+storage_version_token = "1794985612080676"
+content_type = "text/html"
