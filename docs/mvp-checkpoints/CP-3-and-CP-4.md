@@ -32,6 +32,12 @@ Command: `pnpm --filter @workspace/dream-backend exec tsx --test --test-concurre
 
 Result: **2 passed, 0 failed**, covering the authenticated API repeat and the consent/privacy/capacity lifecycle. The earlier full 67-test, typecheck, build, copy and bundle checks are recorded below; the new focused assertions extend that API regression.
 
+### Additional reason-privacy protection
+
+Completion checking identified that contact information embedded in a free-text reason could bypass field-level privacy. Forward migration `20261118003300_private_attendee_reasons.sql` now sanitizes both pending Matches explanations (including fallback score reasons) and inbox reasons, removing participant surnames, email addresses, HTTP/www links and phone-like numbers before consent. After unlock, authorized participants retain the original reason. Stored history is not rewritten.
+
+Expanded lifecycle regressions embed private details in saved reasons and verify both participants' pending and one-sided-consent projections, score fallbacks and post-unlock restoration. The full **67-test backend suite**, workspace typecheck, copy check and configured-key bundle isolation passed after this change. The migration was dry-run and then applied to hosted Supabase through the CLI. A hosted read verified the existing unlocked QA match still appears in both Matches and inbox, with capacity still **1**. No app republish or paid provider call was required for this database-side correction.
+
 ### Sidebar name investigation
 
 The two fixture people's relational display names remain Owen Hart and Amara Okafor. Both linked authentication accounts contain first/last-name metadata Langston Reid, while their saved account-profile first/last-name fields are absent. The live attendee sidebar reads the current signed-in account's profile name, falling back to that same account's authentication metadata. It does not read the event owner's name in live mode.
