@@ -36,13 +36,16 @@ async function main(){
  await writeFile('generated-artifacts/CP3-CP4-corrective-audit.html',`<!doctype html><meta charset="utf-8"><title>Dream checkpoint</title>
   <style>body{font:16px/1.55 system-ui;max-width:1000px;margin:48px auto;padding:0 24px;color:#19203b}article{border-top:1px solid #ddd;padding:20px 0}pre{white-space:pre-wrap;background:#f6f7f8;padding:16px}h1,h2{line-height:1.2}</style>
   <h1>Dream: corrective checkpoint</h1><p>${esc(result.at)}. Read-only evidence; no provider calls.</p>
+  <p><b>CP-3:</b> organizer band and digest-preview checks passed.
+  <b>CP-4:</b> awaiting normal attendee sign-in and real consent observations; delivery is not consent.</p>
   <h2>Pair counts</h2><pre>${esc(JSON.stringify(counts,null,2))}</pre>
   <h2>Caps and spend, cents</h2><pre>${esc(JSON.stringify({authorizations,spend},null,2))}</pre>
   <h2>Top10 saved pairs</h2>${top.map((p:any,i:number)=>`<article><h3>${i+1}. ${esc(p.person_a)} / ${esc(p.person_b)}: ${esc(p.headline_score)}</h3>
    <p>Reciprocal: ${esc(p.reciprocal)}. Directed total: ${esc(p.llm_score)}.</p>
    <p><b>Dream (${esc(p.dream_category)}):</b> ${esc(p.dream)}</p><p><b>Give (${esc(p.give_category)}):</b> ${esc(p.give)}</p>
    <p><b>Reason:</b> ${esc(p.reason)}</p><pre>${esc(JSON.stringify(p.dims))}</pre></article>`).join('')}
-  <h2>Introduction delivery records</h2><pre>${esc(JSON.stringify(messages,null,2))}</pre>`);
+  <h2>Introduction delivery records</h2><pre>${esc(JSON.stringify(messages,null,2))}</pre>
+  <h2>Consent and capacity</h2><pre>${esc(JSON.stringify(consent,null,2))}</pre>`);
  console.log(JSON.stringify({counts,authorizations,spend,labelModalities:result.labelModalities,messages,consent}));
 }
 main().catch(e=>{console.error(e instanceof Error?e.message:'Audit failed');process.exitCode=1;});

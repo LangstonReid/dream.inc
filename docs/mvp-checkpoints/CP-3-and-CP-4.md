@@ -10,13 +10,21 @@ This section supersedes the historical pre-recovery findings below.
 - Total corrective work including that explanation: **5.248125 cents**.
 - Pair counts: **171 at 50+, 164 at 60+, 141 at 75+, 65 reciprocal**, 230 total summaries.
 - Aggregate QA actual **121.988222 cents**, historical unknown reservations **6.397770 cents**, committed **128.385992 cents**, remaining **171.614008 cents** under the aggregate 300-cent cap. No historical unknown liability was released.
-- Both initial introduction emails have webhook-confirmed `delivered` message-log rows, one attempt each. This replaces the earlier no-email blocker; owner inbox confirmation and attendee consent are separate remaining observations.
+- Both initial introduction emails have webhook-confirmed `delivered` message-log rows, one attempt each. The owner subsequently confirmed **both inboxes received** the first introduction email. Attendee consent remains a separate observation.
 - Founder dinner now uses the owner-confirmed `America/Los_Angeles` timezone. Hosted dry run at the 9am boundary produced two organizer previews, each containing 157 pairs at the then-current band 60. No Founder configuration issue remained and no real digest was sent.
 - The live organizer browser saved band 50, then 75, then restored 60, each with the success toast. Observed active/waiting counts were **171/170**, **141/140**, **164/163** respectively; no floor additions. The one decided card was retained at every band. Source screenshots: `p88fny`, `9hddj6`, `mlaguo`; setting confirmations: `onqlps`, `x4sn3e`, `414mws`.
 - Workspace typecheck, all **67 backend tests**, copy policy, server boundary, production-style build and configured-key bundle isolation passed. The API workflow restarted cleanly after the source changes.
 - Current top-ten texts, dimensions, reasons and delivery evidence: `generated-artifacts/CP3-CP4-corrective-audit.html` and companion JSON. Current digest evidence: `generated-artifacts/CP3-hosted-digest.json`.
 
 **CP-3 implementation and band/digest verification passed. CP-4 remains open:** the real two-inbox consent, privacy, mutual introduction, capacity-once and repeat-yes observations have not yet been completed. Before consent, both acceptance timestamps and unlock/capacity-counted timestamps were null; the selected Give had `capacity_used=0`.
+
+### Current CP-4 blocker
+
+The attendee takeover returned control without an authenticated attendee session. The separate attendee context remained at the sign-in screen, while the organizer context was authenticated. A different approach prepared the original primary tab by signing out normally and opening the attendee sign-in route; the subsequent takeover was not approved. No further takeover was requested.
+
+No attendee consent, profile edit, auth bypass, session minting or second organizer acceptance occurred. The owner confirmed receipt in both first-email inboxes after the sign-in handoff stopped. CP-4 must resume with normal sign-in to the QA_INBOX_A account in the test browser, followed by the first yes/privacy check, normal QA_INBOX_B sign-in and second yes, owner confirmation of the mutual-introduction emails, and the idempotency/capacity checks. The organizer is currently signed out in the primary test context.
+
+Recovery source and evidence were pushed to `next` at commit `053a762`. The worker's published default behavior did not need to change for the operator-only smaller-label option; the hosted migration and separately bounded operator calls executed successfully.
 
 ### Historical pre-recovery checkpoint
 

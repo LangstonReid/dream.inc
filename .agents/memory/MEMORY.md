@@ -11,3 +11,4 @@
 - [SQL test runtime](sql-test-runtime.md) — Run SQL tests serially and keep PGlite lifecycles in separate test processes to avoid Node 24 WASM crashes.
 - [OpenAI schema references](openai-schema-references.md) — Structured-output references must target top-level definitions; share large tag enums there.
 - [Classifier factuality](classifier-factuality.md) — Valid taxonomy IDs can still be false; isolate role evidence and pass semantic examples before full paid reruns.
+- [Testing handoff contexts](testing-handoff-contexts.md) — Verify the intended account after handback; a separate attendee context may remain signed out.
