@@ -11,13 +11,17 @@ Accept only a pair whose displayed Dream and Give fit. Suggested changes to Intr
 ## Check the worker
 The production origin is `https://live.dream.inc`, last verified from deployment metadata on November 18, 2026. Check `/api/healthz`. A 503 requires attention. After the launch-health rollout, readiness reports running jobs over ten minutes, more than three recent failures, missing email webhook activity while mail was submitted, and organizations at 90% of their budget including open reservations. Historic failures without a recorded transition time cannot be accurately assigned to an hour.
 
-**Hosting:** the current deployment was verified as Autoscale. Reserved VM is the recommended always-on choice, pending owner approval and publishing. Do not claim unattended processing is proven until a no-provider sentinel job completes during five minutes with no user traffic. Real organizer digests remain dry-run only.
+**Hosting:** the owner approved always-on hosting. The project configuration was schema-validated with the Reserved VM target; the last successful published deployment remains Autoscale until the owner publishes the change. Check that Publishing shows Reserved VM before proceeding. Do not claim unattended processing is proven until a no-provider sentinel job completes during five minutes with no user traffic. Stop the preview API worker during that proof: it shares the hosted queue and must not be mistaken for the live worker. Real organizer digests remain dry-run only.
 
 ## If work appears stuck
 Check provider/worker revisions, queue state, run-after time, scope pause, the 20-member floor and committed budget. Preserve unknown spending reservations; never release them solely because they are old. Provider throttling keeps its durable retry. Do not reset a job lease, reopen a paid pass or bulk retry a QA scope without explicit authority. Capture the health response and use the existing scoped maintenance commands only after reviewing their guards.
 
 ## Budgets and alerts
 New organizations default to 500 cents. The real trial is separately limited to 100 cents; the Thanksgiving organization is authorized for a 1000-cent organization budget once its identity is known. A budget is not permission to run an uncapped pass. No Thanksgiving event was found by name in the initial hosted check; no unrelated organization was changed.
+
+Migration 036, already applied, installs the real-trial allowance atomically when a normally authenticated organizer creates the exact event **Real PoD Pizza Dinner**. It allows only one such trial, counts all actual spend plus unresolved reservations for its scope, and preserves organization and QA budget guards. Renaming the event cannot bypass its cap. No trial opens merely by applying the migration. A closed trial refuses further paid reservations; closing never erases old liabilities. Inspect without changing anything:
+
+`pnpm exec tsx scripts/real-event-trial-status.ts`
 
 Configure an external HTTP monitor on the public `/api/healthz` URL, treating non-200 as down, with alerts to the owner-confirmed alert inbox. Root-page availability alone is not evidence that queue/budget/webhook checks are monitored. Record one received test alert before claiming readiness.
 
