@@ -28,9 +28,10 @@ This is an implementation progress record, **not a passing CP-6 or CP-7 report**
 - The owner reopened browser verification after the earlier browser expired, completed normal sign-in, and returned to `/org/events/new`. Fresh observation verified the intended existing organizer identity before any event creation.
 - **Real PoD Pizza Dinner** was created once through that organizer's normal form and persisted after reload, hosted by Langston Reid, with date and location left unspecified. Its invite is `https://live.dream.inc/i/real-pod-pizza-dinner`; People and Matches both remain zero. No invitation was sent.
 - Read-only trial status confirmed the event's separate 100-cent cap was attached automatically: zero committed cents, 100 remaining, zero completed members and no queued, running, done or failed jobs. No provider calls were made.
+- After the owner's publish confirmation, deployment metadata verified a successful public Reserved VM deployment. The live health endpoint now includes readiness: healthy, zero stuck jobs, zero recent failed jobs, webhook not stale and zero low-budget organizations. Provider remains `openai`, matching revision `score-total-k30-v1-20261118`, and organizer digest delivery remains disabled. This verifies the published hosting/update, not the five-minute idle proof.
 
 ## Pending owner and deployment evidence
-- Publish the configured Reserved VM target; five-minute no-user-traffic job proof with the preview worker stopped.
+- Five-minute no-user-traffic job proof with the preview worker stopped. Reserved VM publication and live health are now verified.
 - External monitor on `/api/healthz`, owner-confirmed test alert to the approved address.
 - Fresh attendee signup and confirmation-return persistence evidence.
 - The real participants' own approved entries and completed real-trial evidence. The event and its separate cap now exist; no participant profiles have been added.
