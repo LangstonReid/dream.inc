@@ -22,7 +22,9 @@ This section supersedes the historical pre-recovery findings below.
 
 The attendee takeover returned control without an authenticated attendee session. The separate attendee context remained at the sign-in screen, while the organizer context was authenticated. A different approach prepared the original primary tab by signing out normally and opening the attendee sign-in route; the subsequent takeover was not approved. No further takeover was requested.
 
-No attendee consent, profile edit, auth bypass, session minting or second organizer acceptance occurred. The owner confirmed receipt in both first-email inboxes after the sign-in handoff stopped. CP-4 must resume with normal sign-in to the QA_INBOX_A account in the test browser, followed by the first yes/privacy check, normal QA_INBOX_B sign-in and second yes, owner confirmation of the mutual-introduction emails, and the idempotency/capacity checks. The organizer is currently signed out in the primary test context.
+The testing agent performed no attendee consent, profile edit, auth bypass, session minting or second organizer acceptance. The owner confirmed receipt in both first-email inboxes after the sign-in handoff stopped.
+
+A subsequent hosted read found **Amara/B consented at 2026-11-18T17:42:31Z**, outside the testing agent's reported actions. Owen/A had not consented, `unlocked_at` and `capacity_counted_at` remained null, and the selected Give's `capacity_used` remained 0. The owner was asked to hold the second yes for the one-sided privacy check. Browser confirmation of this waiting state is still required; a database timestamp does not establish that UI contact privacy was observed. CP-4 then needs Owen/A's normal sign-in and second yes, owner receipt of both mutual-introduction emails, and the idempotency/capacity checks.
 
 Recovery source and evidence were pushed to `next` at commit `053a762`. The worker's published default behavior did not need to change for the operator-only smaller-label option; the hosted migration and separately bounded operator calls executed successfully.
 
