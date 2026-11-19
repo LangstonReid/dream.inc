@@ -5,7 +5,7 @@ This describes the current verified state. A working fixture demonstration does 
 ## Launch gates still open
 
 - The successful production deployment is verified as Reserved VM with healthy launch readiness. A delayed no-provider job completed after five idle minutes with the preview worker stopped and owner-confirmed closed tabs. This proves unattended job processing, not real-event paid matching or monitoring alert delivery.
-- The new queue, webhook and budget health checks are prepared. The last verified live application response does not yet expose them. An external monitor and an actually received test alert are still required.
+- Live health exposes the queue, webhook and budget readiness checks. UptimeRobot monitors the correct health endpoint every five minutes, and the owner confirmed a test email arrived. An actual outage/recovery notification was not induced or observed.
 - Fresh organizer email confirmation returned to the correct signed-in destination, and a controlled empty event persisted after reload. The selected real owner completed normal sign-in and created Real PoD Pizza Dinner, whose empty state persisted with its automatic 100-cent trial cap. Fresh attendee draft/confirmation persistence and the full real-event trial remain unverified.
 - Real PoD Pizza Dinner has a separately enforced 100-cent allowance when created normally. The trial is not complete merely because that guard was deployed.
 - Matching requires 20 completed members. A three-person trial should show the floor message, not populated public suggestions.

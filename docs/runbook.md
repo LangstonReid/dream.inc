@@ -23,7 +23,7 @@ Migration 036, already applied, installs the real-trial allowance atomically whe
 
 `pnpm exec tsx scripts/real-event-trial-status.ts`
 
-Configure an external HTTP monitor on the public `/api/healthz` URL, treating non-200 as down, with alerts to the owner-confirmed alert inbox. Root-page availability alone is not evidence that queue/budget/webhook checks are monitored. Record one received test alert before claiming readiness.
+UptimeRobot's Dream worker health HTTP/S monitor targets `https://live.dream.inc/api/healthz`, with five-minute checks and an email notification contact. The owner confirmed receipt of its test notification. Keep non-200 responses treated as failures; root-page availability alone does not cover queue/budget/webhook health. Recheck the URL and notification contact after any monitoring change. The test notification did not induce a real outage.
 
 To raise an explicitly authorized real organization's budget, first run the dry run below with its exact identity and current budget. After checking the printed target, repeat with `--confirm`. This changes only the organization limit, not a trial/pass cap; it does not spend money or release reservations. Do not use it on QA organizations.
 
@@ -33,4 +33,4 @@ To raise an explicitly authorized real organization's budget, first run the dry 
 Use Publishing to restore the last known-good application deployment, then verify health and matching revision. Supabase schema migrations are separate from application publishing: never assume restoring an app undoes a migration. Prefer a reviewed forward database correction; do not delete labels, versions, ledger or delivery history. Keep both QA fixtures until the owner separately authorizes removal. The original `pnpm qa:remove --confirm` only targets Dream QA; it is not a validated Founder dinner cleanup command.
 
 ## Current launch acceptance
-CP-4's observed introduction loop and repeated-accept regression are recorded in the combined checkpoint report. The always-on idle proof has passed; an external test alert and fresh real-event signup/onboarding evidence are still required. Live messaging is a later phase and is not covered by this runbook's current acceptance.
+CP-4's observed introduction loop and repeated-accept regression are recorded in the combined checkpoint report. The always-on idle proof and external monitor test-email receipt have passed; fresh real-event signup/onboarding evidence is still required. Live messaging is a later phase and is not covered by this runbook's current acceptance.
