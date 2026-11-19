@@ -1,6 +1,6 @@
 # Phase 8 implementation and evidence
 
-**Status: implemented and regression-tested, with two-way authenticated message persistence verified. No-refresh delivery and the opted-in ten-minute inbox test remain unverified. Not a passing CP-8 or final MVP handback.**
+**Status: implemented and regression-tested. Two-way authenticated message persistence is verified, and the owner confirmed both messages appeared without refreshing. The opted-in ten-minute inbox test remains pending.**
 
 ## Later read-only verification: two participants sent messages
 
@@ -12,7 +12,9 @@ At **2026-11-19T06:50:35Z**, a fresh database check established that the owner h
 - Both participants currently have **message email opt-in disabled**. The message-nudge outbox and notification log are empty; no nudge was expected for these sends.
 - AI spend remained unchanged. No additional message or preference change was submitted by the agent.
 
-This supersedes the earlier absence of message evidence below. It confirms two-way authenticated message persistence, **not** the browser-to-browser delivery time, no-refresh behavior or a ten-minute email receipt. The remote browser notebook subsequently expired, so it could not independently inspect the owner's sign-in or watch delivery. CP-8 remains pending: confirm no-refresh delivery, then opt the recipient into message email before a fresh unread message and genuine ten-minute wait. Do not retroactively queue the earlier opted-out messages.
+The owner subsequently confirmed that both messages appeared without refreshing. The two-way browser exchange is therefore owner-verified and corroborated by two distinct saved senders and read positions. The remote browser notebook expired, so there is no independent websocket timing trace.
+
+At **2026-11-19T07:12:32Z**, Amara still had message emails disabled, with two messages, no message-nudge jobs and no nudge delivery records. CP-8 remains pending: opt Amara into message email, send a fresh message from Owen, leave it unread through the genuine ten-minute delay, then verify inbox receipt and thread return. Do not retroactively queue the earlier opted-out messages.
 
 ## Owner confirmations and remaining launch evidence
 
@@ -55,7 +57,7 @@ The first broad run exposed two historical budget tests that skipped digest migr
 
 Isolated SQL tests cover consent gating, third-person API/RLS denial, idempotent sending, HTML stripping, unread/mark-read, pagination, not-before-ten-minutes dispatch, read suppression, three-message batching, hourly cooldown, rate 31 and real account-deletion redaction with retained history. Time adjustments occur only inside the isolated test database, never in the live QA acceptance test.
 
-## Browser evidence and blocker
+## Initial browser evidence before the owner test
 
 The first QA session authenticated normally and was freshly verified against the intended Owen/Amara match. Say hello navigated to:
 
@@ -65,9 +67,9 @@ The existing thread rendered its matched texts, composer, email preferences and 
 
 The shared browser handoff continued to target the original primary context instead of the isolated second context. The first legitimately authenticated browser state was preserved internally in another context, without printing tokens, minting a session or using an administrator login. The original primary tab was then prepared for the second normal sign-in. That handoff **timed out**. A handback or timeout is not proof of authentication.
 
-**Not performed:** the actual Hi Amara send, a second-client websocket insertion, real ten-minute nudge dispatch/inbox receipt, email-link unread clearance, live reply and final screenshots/logs for those actions. No test message or optional email consent was submitted while the second identity was unverified. There is no real nudge email body to report yet.
+The owner then completed the two-way exchange described above. Still unverified: real ten-minute nudge dispatch and inbox receipt, email-link unread clearance, and screenshots/logs for those actions. There is no actual nudge email body to report yet.
 
-To finish, normally authenticate QA_INBOX_B in the original shared primary tab, verify its intended pair, then run the existing two-client journey. Keep the recipient unfocused/unread for a genuine ten minutes; never edit read times or queue times to manufacture acceptance evidence. Owner inbox participation is still needed for actual receipt and the email-link return.
+For the remaining inbox test, keep Amara unfocused and the fresh message unread for a genuine ten minutes; never edit read times or queue times for acceptance. Owner inbox participation is needed for actual receipt and the email-link return.
 
 ## Current numbers and spending
 
