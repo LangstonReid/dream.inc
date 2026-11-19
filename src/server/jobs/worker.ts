@@ -5,6 +5,7 @@ import {ProviderRetryError,OPENAI_RETRY_REVISION} from '../ai/retry.js';
 import {processJob} from '../matching/pipeline.js';
 import {dispatchNotifications} from '../notifications.js';
 import {dispatchScheduledDigests,digestSchedulePolicy} from '../organizer-digests.js';
+import {dispatchMembershipConfirmations} from '../membership-confirmations.js';
 export const MATCHING_REVISION='score-total-k30-v1-20261118';
 
 interface TickDependencies {
@@ -13,12 +14,13 @@ interface TickDependencies {
   renewJob?: typeof renewJob;
   processJob: typeof processJob;
   dispatchNotifications: typeof dispatchNotifications;
+  dispatchConfirmations?:()=>Promise<void>;
   dispatchDigests?:()=>Promise<void>;
   digestsEnabled?:()=>boolean;
   logNotificationFailure: (error: unknown) => void;
 }
 const dependencies:TickDependencies={
-  claimJob,finishJob,renewJob,processJob,dispatchNotifications,dispatchDigests:dispatchScheduledDigests,
+  claimJob,finishJob,renewJob,processJob,dispatchNotifications,dispatchConfirmations:dispatchMembershipConfirmations,dispatchDigests:dispatchScheduledDigests,
   // Authorized Phase 3 schedule is read-only, irrespective of delivery flags.
   digestsEnabled:()=>digestSchedulePolicy().enabled,
   logNotificationFailure(error){
@@ -41,6 +43,8 @@ export async function tick(deps:TickDependencies=dependencies){
     finally{if(heartbeat)clearInterval(heartbeat);}
   }
   try{await deps.dispatchNotifications();}
+  catch(error){deps.logNotificationFailure(error);}
+  try{await deps.dispatchConfirmations?.();}
   catch(error){deps.logNotificationFailure(error);}
   try{if((deps.digestsEnabled??(()=>digestSchedulePolicy().enabled))())await deps.dispatchDigests?.();}
   catch(error){deps.logNotificationFailure(error);}
