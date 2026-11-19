@@ -1,6 +1,18 @@
 # Phase 8 implementation and evidence
 
-**Status: implemented and regression-tested; CP-8 acceptance remains blocked on the second normal QA sign-in. Not a passing CP-8 or final MVP handback.**
+**Status: implemented and regression-tested, with two-way authenticated message persistence verified. No-refresh delivery and the opted-in ten-minute inbox test remain unverified. Not a passing CP-8 or final MVP handback.**
+
+## Later read-only verification: two participants sent messages
+
+At **2026-11-19T06:50:35Z**, a fresh database check established that the owner had used both sides of the QA conversation:
+
+- Owen Hart sent **Hey!** at 05:20:08Z.
+- Amara Okafor sent **Yo!** at 05:32:01Z.
+- Each message is stored under its respective, different participant identity. Both participants have saved read positions.
+- Both participants currently have **message email opt-in disabled**. The message-nudge outbox and notification log are empty; no nudge was expected for these sends.
+- AI spend remained unchanged. No additional message or preference change was submitted by the agent.
+
+This supersedes the earlier absence of message evidence below. It confirms two-way authenticated message persistence, **not** the browser-to-browser delivery time, no-refresh behavior or a ten-minute email receipt. The remote browser notebook subsequently expired, so it could not independently inspect the owner's sign-in or watch delivery. CP-8 remains pending: confirm no-refresh delivery, then opt the recipient into message email before a fresh unread message and genuine ten-minute wait. Do not retroactively queue the earlier opted-out messages.
 
 ## Owner confirmations and remaining launch evidence
 
