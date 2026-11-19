@@ -12,7 +12,9 @@ import {saveEntry} from './data/entries.js';
 import {slotSchema} from './labeling/types.js';
 import {communicate} from './data/communications.js';
 import {dispatchNotifications} from './notifications.js';
-export interface APIRequest {method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown}
+import {captureFailureDiagnostic} from './capture-errors.js';
+export interface APIRequest {method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown;
+  log?:{error:(fields:Record<string,unknown>,message:string)=>void}}
 export interface APIResponse {status:(n:number)=>APIResponse;json:(v:unknown)=>unknown;setHeader:(n:string,v:string)=>unknown}
 const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond','accept-intro','decline-intro','communications']),payload:z.unknown().optional()}).strict();
 export async function handleCapture(req:APIRequest,res:APIResponse){
@@ -84,6 +86,9 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     if(body.action==='communications')await dispatchNotifications().catch(()=>undefined);
     return res.status(200).json({data});
   }catch(error){
+    const parsed=request.safeParse(req.body);
+    req.log?.error({event:'capture_failure',action:parsed.success?parsed.data.action:'invalid',
+      ...captureFailureDiagnostic(error)},'Capture request failed');
     const message=error instanceof Error?error.message:'Request failed';
     const auth=message==='Sign in required',denied=message==='Access denied';
     const safeCommunicationErrors=new Set(['Both members must consent before messaging','Message retry does not match original',

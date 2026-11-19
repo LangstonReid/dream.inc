@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {checked,db,rpc} from './client.js';
 import {prepareEntry} from './entries.js';
 import type {Slots} from '../labeling/types.js';
+import {CaptureStageError} from '../capture-errors.js';
 export const itemSchema=z.object({id:z.string(),text:z.string().trim().min(3).max(2000),category:z.string().optional()}).passthrough();
 const profileSchema=z.object({
   northStar:z.string().max(4000).optional(),dreams:z.array(itemSchema).length(3,'Pick your 3 Dreams'),gives:z.array(itemSchema).length(3,'Pick your 3 Gives'),
@@ -47,10 +48,14 @@ export async function saveMembership(actor:string,input:unknown) {
     for(let i=0;i<items.length;i++){
       const item=items[i];
       const slots:Slots={what:{value:item.text,source:'typed'}};
-      prepared.push({...await prepareEntry(scope,side,i+1,slots,'legacy',item.text,item.text,item.category),ui:item});
+      try{
+        prepared.push({...await prepareEntry(scope,side,i+1,slots,'legacy',item.text,item.text,item.category),ui:item});
+      }catch(error){throw new CaptureStageError('prepare_entry',error,side,i+1);}
     }
   }
-  return rpc('capture_commit_membership',{p_actor:actor,p_event:m.eventId,p_metadata:{mode:m.mode,profile:settings},p_prepared:prepared});
+  try{
+    return await rpc('capture_commit_membership',{p_actor:actor,p_event:m.eventId,p_metadata:{mode:m.mode,profile:settings},p_prepared:prepared});
+  }catch(error){throw new CaptureStageError('commit_membership',error);}
 }
 export async function invite(key:string) {
   z.string().min(1).max(100).parse(key);

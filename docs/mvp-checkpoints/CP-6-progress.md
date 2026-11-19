@@ -35,6 +35,7 @@ This is an implementation progress record, **not a passing CP-6 or CP-7 report**
 - The owner supplied the received email text: subject **TEST: Monitor is DOWN: Dream worker health**, checked URL `https://live.dream.inc/api/healthz`, example root cause Connection Timeout, incident started at N/A, region Europe. The TEST subject and N/A incident distinguish this delivered simulation from an observed production incident. Private mailbox details are omitted.
 
 ## Pending real-event evidence
+- A real final-page save error was reported. Production investigation confirmed one `/api/capture` HTTP 503 at `2026-11-19T02:57:57.007Z`, but the route did not record the underlying exception or action. Read-only database checks found one completed attendee with three active Dreams and three active Gives, and that attendee's capture snapshot remained readable. This does not identify the reporter or prove their flow passed. The trial's committed amount was 4.950345 cents, with 95.049655 remaining; this diagnostic work made no paid calls and released no reservations. Privacy-safe stage/error-code logging is prepared and tested, but needs publishing before it can diagnose another occurrence. The save bug is not declared fixed.
 - Fresh attendee signup and confirmation-return persistence evidence.
 - The real participants' own approved entries and completed real-trial evidence. The event and its separate cap now exist; no participant profiles have been added.
 - Identifying the Thanksgiving organization before setting its 1000-cent budget.

@@ -7,8 +7,14 @@ export function db():SupabaseClient {
   if(!singleton){const {url,key}=databaseConfig();singleton=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});}
   return singleton;
 }
-export function checked<T>(result:{data:T;error:{message:string}|null}):T {
-  if(result.error)throw new Error(result.error.message);
+export function checked<T>(result:{data:T;error:{message:string;code?:string}|null}):T {
+  if(result.error){
+    const error=new Error(result.error.message);
+    const code='code' in result.error?result.error.code:undefined;
+    if(typeof code==='string'&&/^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(code))
+      Object.assign(error,{code});
+    throw error;
+  }
   return result.data;
 }
 export async function rpc<T>(name:string,args:Record<string,unknown>={}):Promise<T> {
