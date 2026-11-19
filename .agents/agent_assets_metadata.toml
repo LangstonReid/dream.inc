@@ -196,3 +196,17 @@ mtime_ms = 1795022884394
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/e2e02550-5477-477c-835b-742ec2acb319/3831eb20-088d-4b32-bb2a-788430c2c307"
 storage_version_token = "1795022979918661"
 content_type = "text/html"
+
+[[outputs]]
+id = "ytV-v5edCt_lr0GOgHznd"
+uri = "file://docs/mvp-checkpoints/CP-8-progress.md"
+type = "text"
+title = "Phase 8 implementation and evidence report"
+description = "Implemented messaging, 102 passing regression cases, costs, delivery records and the remaining two-account acceptance blocker. Not a passing CP-8 report."
+logical_id = "c1199a8d-6115-4915-a9ca-e033c0d9f3fc"
+content_hash = "sha256:1d5605bef869318c0ec742252d0e8b528f8e827dae0173a961a773e4b68e332c"
+size = 10233
+mtime_ms = 1795065239777
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/c1199a8d-6115-4915-a9ca-e033c0d9f3fc/c6cc1fd6-a150-44bf-a4fc-4812b8d24360"
+storage_version_token = "1795065309186392"
+content_type = "text/markdown"
