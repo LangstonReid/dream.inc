@@ -10,6 +10,7 @@ import type { DreamEvent } from '@/data/types';
 import type { LocalAccount } from '@/lib/attendee/types';
 import { DreamCheckinBanner } from './dream-checkin';
 import { liveEnabled } from '@/lib/live/client';
+import {useUnreadTotal} from '@/lib/live/communications';
 
 const TABS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/matches', label: 'Matches', icon: Sparkle },
@@ -89,7 +90,8 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const account = currentAccount(state);
-  const unread = (account ? getThreads(state).filter((t) => account.threadIds.includes(t.id)) : getThreads(state)).filter((t) => t.unread).length;
+  const liveUnread=useUnreadTotal(liveEnabled?account?.id:undefined);
+  const unread = liveEnabled?liveUnread:(account ? getThreads(state).filter((t) => account.threadIds.includes(t.id)) : getThreads(state)).filter((t) => t.unread).length;
   const active = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const name = account ? `${account.firstName} ${account.lastName}` : 'Guest preview';
   const count = account?.memberships.length ?? 0;

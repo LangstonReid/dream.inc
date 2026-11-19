@@ -2,6 +2,7 @@ import { ReplitConnectors } from '@replit/connectors-sdk';
 import {beginNotification,claimNotifications,discoverNotifications,finishNotification,introductionContext,notificationRecipient,type Notice} from './data/outbox.js';
 import {introductionEmail,type IntroductionContext,type EmailContent} from './notification-templates.js';
 import {notificationSettings} from './notification-settings.js';
+import {prepareMessageNudge} from './message-nudges.js';
 export {notificationSettings} from './notification-settings.js';
 
 // Retained for optional conversation alerts. Introduction mail uses the three
@@ -32,10 +33,12 @@ export interface NotificationDependencies {
   transport:NotificationTransport;
   settings:()=>{from:string;matchesUrl:string};
   logFailure:()=>void;
+  message?:(notice:Notice,settings:{from:string;matchesUrl:string})=>Promise<NotificationMail|null>;
 }
 const dependencies:NotificationDependencies={
   discover:discoverNotifications,claim:claimNotifications,begin:beginNotification,context:introductionContext,
   recipient:notificationRecipient,finish:finishNotification,transport:resendTransport,settings:notificationSettings,
+  message:prepareMessageNudge,
   logFailure:()=>{process.stderr.write('[notifications] delivery processing failed; durable retry retained\n');},
 };
 // Extension boundary for D: inject a separate discover/handler for digest. Do
@@ -45,6 +48,13 @@ export async function dispatchNotifications(deps:NotificationDependencies=depend
   const notices=await deps.claim();
   for(const n of notices){
     try{
+      if(n.kind==='message'&&deps.message){
+        const mail=await deps.message(n,deps.settings());
+        if(!mail||!await deps.begin(n))continue;
+        const providerId=await deps.transport(mail,`dream-notification-${n.id}`);
+        await deps.finish(n,'submitted',null,providerId);
+        continue;
+      }
       if(!await deps.begin(n))continue;
       let to:string|null,context:IntroductionContext|null=null;
       if(n.kind==='message')to=await deps.recipient(n);

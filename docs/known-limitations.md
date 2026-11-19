@@ -13,7 +13,7 @@ This describes the current verified state. A working fixture demonstration does 
 
 ## Do not promise these as completed production features
 
-- **In-app messaging:** existing components and a communications foundation are not acceptance evidence. Live threads, realtime delivery, unread tracking, delayed nudges and the two-inbox messaging test remain a separate required phase.
+- **In-app messaging:** live threads, realtime subscriptions, unread tracking, delayed nudges, rate limits and deletion redaction are implemented and regression-tested. The first authenticated thread shows Live; the second QA sign-in timed out, so the actual two-client exchange and ten-minute inbox acceptance have not passed. Publishing the updated worker is also still required. See `mvp-checkpoints/CP-8-progress.md`.
 - **Impact reports and verified outcomes:** a profile counter or organizer view is not independent proof that a dream was achieved or that an introduction caused an outcome.
 - **Billing:** no verified production checkout, subscription lifecycle or customer invoicing is included in this pilot.
 - **White-label email domains:** organizer branding controls do not provision an organizer-owned sending domain. Mail uses the configured, verified Dream transport.

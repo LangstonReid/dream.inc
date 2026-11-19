@@ -1,7 +1,10 @@
 import {checked,db,rpc} from './client.js';
 import {privateIntroductionReason,type IntroductionContext} from '../notification-templates.js';
 export interface Notice {id:string;person_id:string;match_id:string;kind:'message'|'introduction'|'introduced'|'reminder';locked_at:string;attempts?:number}
-export const claimNotifications=()=>rpc<Notice[]>('claim_notifications');
+export const claimNotifications=async()=>[
+  ...await rpc<Notice[]>('claim_notifications'),
+  ...await rpc<Notice[]>('claim_message_notifications'),
+];
 export const discoverNotifications=()=>rpc<void>('discover_introduction_notifications');
 export const beginNotification=(n:Notice)=>rpc<boolean>('begin_notification',{p_id:n.id,p_locked_at:n.locked_at});
 export async function finishNotification(n:Notice,status:string,failure:string|null,providerId?:string) {

@@ -1,9 +1,10 @@
-import {checked,db,rpc} from './data/client.js';
+import {rpc} from './data/client.js';
+import {confirmationRecipient,type ConfirmationRecipient} from './data/membership-confirmations.js';
 import {notificationSettings} from './notification-settings.js';
 import {resendTransport,type NotificationMail,type NotificationTransport} from './notifications.js';
 
 interface Confirmation {id:string;scope_id:string;person_id:string;locked_at:string;mail:NotificationMail|null}
-interface Recipient {to:string;firstName:string;eventName:string}
+type Recipient=ConfirmationRecipient;
 const escape=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function membershipConfirmationMail(person:Recipient,settings:ReturnType<typeof notificationSettings>):NotificationMail {
   const name=person.firstName.trim().split(/\s+/)[0]||'there';
@@ -13,14 +14,7 @@ export function membershipConfirmationMail(person:Recipient,settings:ReturnType<
   return {from:`Dream <${settings.from}>`,to:[person.to],subject:`You’re in: ${event}`,text,
     html:`<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div><p><a href="${escape(profile)}">View your profile</a></p>`};
 }
-async function recipient(n:Confirmation):Promise<Recipient|null> {
-  const person=checked(await db().from('people').select('email,first_name,auth_user_id').eq('id',n.person_id).single());
-  const scope=checked(await db().from('scopes').select('event_id').eq('id',n.scope_id).single());
-  if(!person?.auth_user_id||!scope?.event_id)return null;
-  const event=checked(await db().from('events').select('name').eq('id',scope.event_id).single());
-  if(!event?.name)return null;
-  return {to:person.email,firstName:person.first_name,eventName:event.name};
-}
+const recipient=confirmationRecipient;
 interface Dependencies {
   claim:(id?:string)=>Promise<Confirmation[]>;recipient:typeof recipient;
   begin:(n:Confirmation,mail:NotificationMail)=>Promise<NotificationMail|null>;

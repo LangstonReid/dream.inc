@@ -49,20 +49,21 @@ test('separate members see the same introduction and persisted messages only aft
     await db.query("update notification_outbox set status='failed',attempts=1 where id=$1",[notice]);
     await assert.rejects(call(outsider,'retry_notification',{notificationId:notice}),/cannot be retried/);
     await call(a,'retry_notification',{notificationId:notice});
-    const firstClaim=(await db.query<{id:string}>('select id from claim_notifications()')).rows;
+    await db.exec("update notification_outbox set run_after=now()-interval '1 second' where kind='message'");
+    const firstClaim=(await db.query<{id:string}>('select id from claim_message_notifications()')).rows;
     assert.ok(firstClaim.length>0);
-    assert.equal((await db.query('select id from claim_notifications()')).rows.length,0,'Active delivery leases cannot be claimed twice');
-    for(let i=0;i<18;i++)await call(a,'send',{...send,clientId:randomUUID(),text:`Rate-limit check ${i}`});
-    await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Message limit/);
+    assert.equal((await db.query('select id from claim_message_notifications()')).rows.length,0,'Active delivery leases cannot be claimed twice');
+    for(let i=0;i<28;i++)await call(a,'send',{...send,clientId:randomUUID(),text:`Rate-limit check ${i}`});
+    await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/30 messages/);
     await call(a,'send',send); // Valid retry is allowed even at the rate limit.
     await db.query('select respond_to_match($1,$2,false)',[b,m]);
-    await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Both members/);
+    await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Access denied/);
     assert.equal((await call(a,'inbox')).threads.length,0,'Withdrawal hides the thread from the counterpart');
     assert.equal((await call(b,'inbox')).threads[0].messages.length,0,'Withdrawal locks message history for the decliner');
     assert.equal((await call(b,'inbox')).threads[0].status,'You passed');
     await db.query('select respond_to_match($1,$2,true)',[b,m]);
     await call(b,'report',{matchId:m,reason:'Unwanted contact. Please review.'});
-    await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Both members/);
+    await assert.rejects(call(a,'send',{...send,clientId:randomUUID()}),/Access denied/);
     await assert.rejects(db.query('select respond_to_match($1,$2,true)',[a,m]),/Access denied/);
     const reports=await call(host,'reports');assert.equal(reports.length,1);
     assert.equal((await call(outsider,'reports')).length,0);
@@ -75,7 +76,7 @@ test('separate members see the same introduction and persisted messages only aft
     assert.equal((await call(a,'inbox')).threads.length,0,'A departed participant cannot leave an active conversation behind');
     await assert.rejects(call(b,'block',{matchId:m}),/Access denied/);
     await db.exec('set role authenticated');
-    await assert.rejects(db.query('select * from conversation_messages'),/permission denied/);
+    assert.equal((await db.query('select * from conversation_messages')).rows.length,0,'Participant RLS denies unauthenticated identity');
     await assert.rejects(db.query('select * from communication_reports'),/permission denied/);
     await assert.rejects(db.query('select communicate($1,\'inbox\')',[a]),/permission denied/);
   }finally{await db.exec('reset role');await db.close();}

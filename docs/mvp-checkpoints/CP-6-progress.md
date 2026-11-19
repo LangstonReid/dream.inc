@@ -1,5 +1,9 @@
 # Phase 6 progress
 
+## Latest owner update
+
+The owner confirmed all three real participants finished, attendee email confirmation preserved answers and invite destination, and the intermittent final-page save error was resolved. These are owner-supplied observations. A later read-only snapshot found two completed memberships (six Dreams and six Gives) in the named real-trial scope, so three stored attendee memberships are not yet independently verified. See `CP-8-progress.md` for the current implementation, regression and acceptance blockers. Historical pending notes below describe the evidence available when recorded; they do not override the owner's newer confirmations.
+
 This is an implementation progress record, **not a passing CP-6 or CP-7 report**.
 
 ## Verified so far

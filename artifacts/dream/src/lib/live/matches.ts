@@ -36,7 +36,7 @@ export function useLiveRoomMatches(eventId:string,band:number){
   const matches:OrganizerMatch[]=current.pairs.map(p=>organizerCard(p,eventId));
   return {...current,error,matches,refresh,act};
 }
-export interface Accepted {id:string;eventId:string;personId:string;name:string;mine:string;theirs:string;direction:'help-you'|'help-other';explanation:string;createdAt:string;accepted:boolean;declined:boolean;unlocked:boolean;email:string|null;links:Record<string,string>;host:string;score:number}
+export interface Accepted {id:string;conversationId?:string|null;eventId:string;personId:string;name:string;mine:string;theirs:string;direction:'help-you'|'help-other';explanation:string;createdAt:string;accepted:boolean;declined:boolean;unlocked:boolean;email:string|null;links:Record<string,string>;host:string;score:number}
 export function useLiveAttendeeMatches(accountId?:string){
   const [rows,setRows]=useState<Accepted[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(liveEnabled);
   const generation=useRef(0);
@@ -57,7 +57,7 @@ export function useLiveAttendeeMatches(accountId?:string){
         giveCategory:'Advice',eventIds:[row.eventId],status:'network',joinedAt:row.createdAt};
       const context:MatchContext={eventId:row.eventId,match:{id:row.id,person,direction:row.direction,strength:row.score>=75?'Strong':'Good',
         score:row.score/10,mine:row.mine,theirs:row.theirs,topic:'general',explanation:row.explanation,createdAt:row.createdAt,
-        intro:{accepted:row.accepted,declined:row.declined,unlocked:row.unlocked,email:row.email,links:row.links,mailto:introMailto(row)}}};
+        intro:{accepted:row.accepted,declined:row.declined,unlocked:row.unlocked,email:row.email,links:row.links,mailto:introMailto(row),conversationId:row.conversationId}}};
       // Live routes identify the durable match, never a person who might have
       // several distinct introductions and matched versions.
       grouped.set(row.id,[context]);

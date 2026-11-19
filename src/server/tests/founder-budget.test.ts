@@ -4,7 +4,8 @@ import {testDatabase} from '../data/test-database.js';
 import {createFixture} from '../data/synthetic-fixtures.js';
 
 test('Founder dinner has one scoped50 pass and an atomic aggregate300 QA cap including all unknown liability',async()=>{
- const db=await testDatabase({skipMigrations:['20261117002200_mvp_d_organizer_status.sql','20261117002300_mvp_d_digest.sql']});
+  const db=await testDatabase({skipMigrations:['20261117002200_mvp_d_organizer_status.sql','20261117002300_mvp_d_digest.sql',
+    '20261119003700_membership_confirmation.sql','20261119003800_live_messaging.sql']});
  try{
   const f=await createFixture(db,2);
   const org='cca6663c-60fc-47d9-ab35-05b5c2ded94d',scope='23340cda-344b-46b5-a6c4-f07a28b33dac';

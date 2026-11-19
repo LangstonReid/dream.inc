@@ -27,4 +27,8 @@ export const CaptureInputAction = {
   'accept-intro': 'accept-intro',
   'decline-intro': 'decline-intro',
   communications: 'communications',
+  conversations: 'conversations',
+  messages: 'messages',
+  send: 'send',
+  'mark-read': 'mark-read',
 } as const;

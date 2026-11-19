@@ -67,6 +67,7 @@ export default function Privacy() {
               <p>Email <a className="tlink" href={`mailto:${privacyEmail}?subject=${encodeURIComponent('Delete my Dream data')}`}>{privacyEmail}</a> at any time to request deletion of your account and associated personal data. You can also request access, a correction or a copy of your data.</p>
               <p>Include the email address you use for Dream and the name of your organization so we can locate your records. Never send your password. We may ask you to verify ownership before acting on a request.</p>
               <p>We will delete or anonymize the personal data covered by a verified request, subject to applicable legal retention requirements, and explain any information we must retain. Clearing copies stored locally in your browser remains in your control.</p>
+              <p>If you delete your account, your message text is replaced with “Message removed.” The conversation remains for the other member, without your profile details.</p>
             </section>
             <section aria-labelledby="privacy-contact">
               <h2 id="privacy-contact">Questions and updates</h2>

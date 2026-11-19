@@ -56,7 +56,7 @@ function MatchRow({ am, active, accepted, names, respond }: { am: AccountMatch; 
       {m.intro?.unlocked && <p className="mt-2 text-[14px] text-ink-2">{m.intro.email}{Object.entries(m.intro.links).map(([key,url])=><span key={key}> · <a href={profileHref(url)} target="_blank" rel="noreferrer">{url}</a></span>)}</p>}
       {m.intro && !m.intro.declined && <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         {m.intro.unlocked
-          ? <a className="btn btn-accent h-[52px] flex-1 text-[15px]" href={m.intro.mailto??undefined}>Say hello</a>
+          ? <Link className="btn btn-accent h-[52px] flex-1 text-[15px]" to={`/messages/${m.intro.conversationId??m.id}`}>Say hello</Link>
           : <><button className="btn btn-accent h-[52px] flex-1 text-[15px]" disabled={m.intro.accepted} onClick={()=>answer(true)}>{m.intro.accepted?'Waiting for your yes':'Yes, introduce us'}</button><button className="btn btn-outline h-[52px] flex-1" onClick={()=>answer(false)}>Not now</button></>}
       </div>}
     </li>
@@ -86,7 +86,7 @@ function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: Mat
   const done = hasOutcome(membership, outcome.kind, outcome.personId, outcome.dreamText);
 
   const accept = () => {
-    if(live&&m.intro?.mailto){window.location.href=m.intro.mailto;return;}
+    if(live&&m.intro?.unlocked){nav(`/messages/${m.intro.conversationId??m.id}`);return;}
     if(live&&(m.intro?.declined||m.intro?.accepted))return;
     if(live){void live.respond(true).catch(e=>toast({title:'Could not save your response',description:e.message,variant:'destructive'}));return;}
     // One conversation per person: reuse an existing thread from any event so no messages are lost.

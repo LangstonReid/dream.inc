@@ -10,6 +10,7 @@ import {OPENAI_RETRY_REVISION} from '../ai/retry.js';
 test('only the owner-authorized original pass can reach sixty cents; default forty and organization three hundred remain',async()=>{
   const db=await testDatabase({skipMigrations:[
     '20261117002200_mvp_d_organizer_status.sql','20261117002300_mvp_d_digest.sql',
+    '20261119003700_membership_confirmation.sql','20261119003800_live_messaging.sql',
   ]});
   try{
     assert.equal((await db.query<{name:string|null}>("select to_regclass('public.organizer_digest_outbox')::text name")).rows[0].name,null);

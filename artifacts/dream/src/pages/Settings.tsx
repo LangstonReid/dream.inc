@@ -149,9 +149,10 @@ export default function Settings() {
           </div>
         </Section>}
 
-        <Section title="Notifications" sub={liveEnabled ? 'Preferences are saved to your account. Match and message notifications are not enabled yet.' : 'Preferences are saved, but this preview does not send email.'}>
+        <Section title="Notifications" sub={liveEnabled ? 'Manage optional message emails in Messages. Required introduction notices are sent when your host introduces you.' : 'Preferences are saved, but this preview does not send email.'}>
           <Switch label="Email me on a new match" on={account.notify.newMatch} onChange={(v) => patch((a) => ({ ...a, notify: { ...a.notify, newMatch: v } }))} />
-          <Switch label="Email me on a new message" sub="Only if you have not opened the app in 15 minutes" on={account.notify.newMessage} onChange={(v) => patch((a) => ({ ...a, notify: { ...a.notify, newMessage: v } }))} />
+          {liveEnabled?<Link to="/messages" className="tlink block py-3">Message email preferences: unread for 10 minutes, at most once an hour</Link>:
+            <Switch label="Email me on a new message" sub="When a message remains unread for 10 minutes" on={account.notify.newMessage} onChange={(v) => patch((a) => ({ ...a, notify: { ...a.notify, newMessage: v } }))} />}
         </Section>
 
         <Section title="Event memberships">

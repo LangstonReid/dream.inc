@@ -1,10 +1,13 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {captureRequest} from './data';
+import {watchConversations} from './messaging-realtime';
 export interface LiveThread {
   id:string;personId:string;name:string;eventId:string;eventName:string;reason:string;
   accepted:boolean;unlocked:boolean;blocked:boolean;declined:boolean;
   messages:{id:string;from:'me'|'them';text:string;at:string}[];
   notifications:{id:string;kind:string;status:string;failure:string|null}[];
+  matchId?:string;conversation?:boolean;lastMessageAt?:string;lastPreview?:string;unread?:number;
+  host?:string;dream?:string;give?:string;
 }
 export interface Inbox {threads:LiveThread[];preferences:{introductions:boolean;messages:boolean};emailConfigured:boolean;smsAvailable:false}
 const empty:Inbox={threads:[],preferences:{introductions:false,messages:false},emailConfigured:false,smsAvailable:false};
@@ -16,15 +19,21 @@ export function useCommunications(accountId?:string) {
     if(!accountId)return;
     const n=++generation.current;
     try{
-      const result=await captureRequest<Inbox>('communications',{operation:'inbox'},accountId);
+      const [result,threads]=await Promise.all([
+        captureRequest<Inbox>('communications',{operation:'inbox'},accountId),
+        captureRequest<LiveThread[]>('conversations',{},accountId),
+      ]);
+      const matchIds=new Set(threads.map(t=>t.matchId));
+      result.threads=[...threads.map(t=>({...t,conversation:true})),
+        ...result.threads.filter(t=>!matchIds.has(t.id)).map(t=>({...t,matchId:t.id}))];
       if(n===generation.current&&owner.current===accountId){setData(result);if(!mutationError.current)setError('');}
     }catch(e){if(n===generation.current&&owner.current===accountId)setError(e instanceof Error?e.message:'Could not load conversations');}
     finally{if(n===generation.current&&owner.current===accountId)setLoading(false);}
   },[accountId]);
   useEffect(()=>{
     setData(empty);setLoading(true);setError('');mutationError.current=false;
-    void refresh();const timer=window.setInterval(()=>void refresh(),5000);
-    return()=>{window.clearInterval(timer);generation.current++;};
+    void refresh();const stop=watchConversations(()=>void refresh());
+    return()=>{stop();generation.current++;};
   },[refresh]);
   const act=async(payload:Record<string,unknown>,response?:{id:string;accept:boolean})=>{
     if(mutation.current) return false;
@@ -37,4 +46,17 @@ export function useCommunications(accountId?:string) {
     finally{mutation.current=false;if(owner.current===accountId)setBusy(false);}
   };
   return {data,error,loading,busy,act,refresh};
+}
+
+export function useUnreadTotal(accountId?:string){
+  const [count,setCount]=useState(0);
+  useEffect(()=>{
+    setCount(0);if(!accountId)return;
+    let active=true,request=0;
+    const refresh=()=>{const n=++request;void captureRequest<LiveThread[]>('conversations',{},accountId)
+      .then(rows=>{if(active&&n===request)setCount(rows.reduce((sum,row)=>sum+(row.unread??0),0));}).catch(()=>undefined);};
+    refresh();const stop=watchConversations(refresh);
+    return()=>{active=false;stop();};
+  },[accountId]);
+  return count;
 }

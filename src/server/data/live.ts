@@ -39,7 +39,10 @@ export async function publicRoomPreview(key:string){
 }
 export async function attendeeMatches(actor:string){
   const rows=await rpc<Array<Record<string,unknown>&{explanation:string}>>('attendee_intro_matches',{p_actor:actor});
-  return rows.map(row=>({...row,explanation:displayReason(row.explanation)}));
+  const ids=rows.filter(row=>row.unlocked).map(row=>String(row.id));
+  const conversations=ids.length?checked(await db().from('conversations').select('id,match_id').in('match_id',ids))??[]:[];
+  return rows.map(row=>({...row,conversationId:row.unlocked?conversations.find(c=>c.match_id===row.id)?.id??null:null,
+    explanation:displayReason(row.explanation)}));
 }
 export async function respondToMatch(actor:string,id:string,accept:boolean){
   await rpc('respond_to_match',{p_actor:actor,p_match:id,p_accept:accept});

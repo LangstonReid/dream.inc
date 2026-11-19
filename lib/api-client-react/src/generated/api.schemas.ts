@@ -26,6 +26,10 @@ export const CaptureInputAction = {
   'accept-intro': 'accept-intro',
   'decline-intro': 'decline-intro',
   communications: 'communications',
+  conversations: 'conversations',
+  messages: 'messages',
+  send: 'send',
+  'mark-read': 'mark-read',
 } as const;
 
 export interface CaptureInput {
@@ -39,6 +43,11 @@ export interface CaptureInput {
      * check the authenticated caller's active scope and consent.
      * accept-intro and decline-intro accept only an object with id, a match UUID.
      * The caller's person ID is derived from the verified access token.
+     * conversations returns the participant's unlocked conversation summaries.
+     * messages accepts conversationId and optional message UUID cursor, returning
+     * newest 50 messages and nextCursor. send accepts conversationId, clientId
+     * and plain text (1–2000 characters). mark-read accepts conversationId and
+     * the last displayed messageId; timestamps and sender are server-owned.
      */
   payload?: unknown;
 }

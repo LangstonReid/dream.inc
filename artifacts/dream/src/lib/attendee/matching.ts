@@ -25,6 +25,7 @@ export interface LocalMatch {
     email: string | null;
     links: Record<string, string>;
     mailto: string | null;
+    conversationId?:string|null;
   };
 }
 
