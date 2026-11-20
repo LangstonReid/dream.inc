@@ -22,7 +22,7 @@ function restoreMembership(data: Membership): Membership {
 }
 interface Snapshot {
   events: {id:string;owner_id:string;data:DreamEvent;active:boolean;token:string}[];
-  members: {user_id:string;event_id:string;data:Membership;first_name:string;last_name:string;email:string}[];
+  members: {user_id:string | null;event_id:string;data:Membership;first_name:string;last_name:string;email:string}[];
   profile: Partial<LocalAccount>;
   preferences: Pick<StoreState,'organizationBrandDefaults'|'eventBrandingEnabled'|'eventBrandOverrides'|'brandHistory'|'brandFeatureInterests'>;
 }
@@ -56,11 +56,12 @@ export async function loadCapture(user: User | null, base: StoreState): Promise<
     memberships: rows.filter(r => r.user_id === user.id).map(r => restoreMembership(r.data)),
     activeEventId: profile.activeEventId ?? rows.find(r => r.user_id === user.id)?.event_id ?? '', threadIds: [],
   };
+  const listId = (r: Snapshot['members'][number]) => r.user_id ?? `captured:${r.event_id}:${r.email}`;
   const people: Person[] = rows.map(r => {
     const p = r.data.profile;
     const dream = (p.dreams ?? []).map((d: { text: string }) => d.text).join(' · ');
     const give = (p.gives ?? []).map((g: { text: string }) => g.text).join(' · ');
-    return { id: r.user_id, name: `${r.first_name} ${r.last_name}`, bio: p.northStar ?? '',
+    return { id: listId(r), name: `${r.first_name} ${r.last_name}`, bio: p.northStar ?? '',
       trying: dream, help: '', dream, dreamShort: dream, theme: p.dreams?.[0]?.category ?? 'general',
       give, giveShort: give, giveCategory: 'Skills', eventIds: [r.event_id], status: 'network', joinedAt: r.data.completedAt };
   });
@@ -75,7 +76,7 @@ export async function loadCapture(user: User | null, base: StoreState): Promise<
     createdEvents: (eventsResult.data ?? []).map(e => ({ ...e.data, id: e.id, active: e.active, token: e.token })),
     attendee: { sessionId: user.id, accounts: { [user.id]: account } },
     capture: { userId: user.id, ownedEventIds: (eventsResult.data ?? []).filter(e => e.owner_id === user.id).map(e => e.id), people,
-      records: rows.map(r => ({ userId: r.user_id, membership: restoreMembership(r.data) })) },
+      records: rows.map(r => ({ userId: listId(r), membership: restoreMembership(r.data) })) },
   };
 }
 function accountData(a: LocalAccount) {
