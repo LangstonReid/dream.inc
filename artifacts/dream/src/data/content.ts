@@ -4,13 +4,13 @@ import { events } from './events';
 import type { GiveCategory, ManualMatch, PlanId } from './types';
 
 export const steps = [
-  { n: '01', title: 'Guests write one Dream and one Give', body: 'Two sentences each. What they are trying to do right now, and what they can offer someone else in the room. It takes about three minutes.' },
-  { n: '02', title: 'Dream reads the room and pairs people who fit', body: 'Every Dream is checked against every Give at your event. You see each pair and the reason before anyone is introduced.' },
-  { n: '03', title: "Both sides get an introduction they'll actually answer", body: 'Each person learns why the other is worth meeting. The first message is already written. Most intros get a reply the same day.' },
+  { n: '01', title: 'Guests write three Dreams and three Gives', body: 'They share what they are working toward and what they can offer someone else in the room. It takes about four minutes.' },
+  { n: '02', title: 'Dream finds people who could help each other', body: 'You see suggested pairs and why they fit before anyone is introduced.' },
+  { n: '03', title: 'Both guests get an introduction by email', body: 'Each person learns why the other is worth meeting. When both say yes, they can start a conversation.' },
 ];
 
 export const faqs = [
-  { q: 'What do my guests have to do?', a: 'Open the link you send them, write one Dream and one Give, and add a phone number if they want introductions by text. It takes about three minutes and there is no app to download.' },
+  { q: 'What do my guests have to do?', a: 'Open the link you send them, write three Dreams and three Gives, and confirm their email. It takes about four minutes and there is no app to download.' },
   { q: 'Do I see the matches before guests do?', a: 'Yes. Every match lands in your review queue with the reason and a score. You can accept them one by one, accept a batch, or skip any that do not feel right.' },
   { q: 'How many people do I need?', a: 'Matching opens once 20 people have finished onboarding. Below that, the room is too small to find pairs worth making. Most dinners pass 20 within two days of sending the link.' },
   { q: 'Can it carry my brand?', a: 'The invite and onboarding screens use your logo and your color. Guests see Dream only once they are inside the app.' },

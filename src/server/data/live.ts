@@ -3,22 +3,32 @@ import {getOrganizerMatches} from './matching.js';
 import {matchingMinMembers} from '../config.js';
 import {displayReason} from '../matching/reason-display.js';
 
-export async function resolveScope(key:string){
+export async function resolveScope(key:string,includeInactive=false){
   if(/^[0-9a-f-]{36}$/i.test(key)){
-    const scope=checked(await db().from('scopes').select('id,event_id,active').eq('id',key).maybeSingle());
-    if(scope?.active)return scope;
+    const scope=checked(await db().from('scopes').select('id,event_id,active,matching_paused').eq('id',key).maybeSingle());
+    if(scope&&(scope.active||includeInactive))return scope;
   }
-  const event=checked(await db().from('events').select('id').eq('legacy_id',key).eq('active',true).maybeSingle());
+  const eventQuery=db().from('events').select('id').eq('legacy_id',key);
+  const event=checked(await (includeInactive?eventQuery:eventQuery.eq('active',true)).maybeSingle());
   if(!event)throw Error('Community not found');
-  const scope=checked(await db().from('scopes').select('id,event_id,active').eq('event_id',event.id).eq('active',true).single());
+  const scopeQuery=db().from('scopes').select('id,event_id,active,matching_paused').eq('event_id',event.id);
+  const scope=checked(await (includeInactive?scopeQuery:scopeQuery.eq('active',true)).single());
   return scope!;
 }
 export async function organizerMatches(actor:string,key:string,band:number){
-  const scope=await resolveScope(key);
-  const result=await getOrganizerMatches(actor,scope.id,band);
-  const completed=await db().from('scope_memberships').select('person_id',{count:'exact',head:true})
-    .eq('scope_id',scope.id).is('left_at',null).not('onboarding_completed_at','is',null);
-  if(completed.error)throw Error('Could not count completed members');
+  const scope=await resolveScope(key,true);
+  // Archived events still have counts, but do not offer new matches for review.
+  if(!scope.active)await requireMember(actor,scope.id,true);
+  const result=scope.active?await getOrganizerMatches(actor,scope.id,band):{pairs:[],pending:0};
+  const [completed, accepted, unlocked]=await Promise.all([
+    db().from('scope_memberships').select('person_id',{count:'exact',head:true})
+      .eq('scope_id',scope.id).is('left_at',null).not('onboarding_completed_at','is',null),
+    db().from('matches').select('id',{count:'exact',head:true})
+      .eq('scope_id',scope.id).not('accepted_by_organizer_id','is',null),
+    db().from('matches').select('id',{count:'exact',head:true})
+      .eq('scope_id',scope.id).not('unlocked_at','is',null),
+  ]);
+  if(completed.error||accepted.error||unlocked.error)throw Error('Could not load event counts');
   const ids=[...new Set((result.pairs??[]).flatMap(p=>[p.person_a,p.person_b]))];
   const people=ids.length?checked(await db().from('people').select('id,auth_user_id,first_name,last_name').in('id',ids))??[]:[];
   const names=Object.fromEntries(people.map(p=>[p.auth_user_id??p.id,`${p.first_name} ${p.last_name}`.trim()]));
@@ -27,6 +37,7 @@ export async function organizerMatches(actor:string,key:string,band:number){
   const scores=scoreIds.length?checked(await db().from('match_scores').select('id,reason').in('id',scoreIds))??[]:[];
   const reasons=new Map(scores.map(s=>[s.id,displayReason(s.reason)]));
   return {scope:scope.id,completed:completed.count??0,minimumMembers:matchingMinMembers(),pending:result.pending,names,
+    matchingPaused:!scope.active||scope.matching_paused,matchesMade:accepted.count??0,introsAccepted:unlocked.count??0,
     pairs:(completed.count??0)<matchingMinMembers()?[]:(result.pairs??[]).map(p=>({...p,aId:identity.get(p.person_a)??p.person_a,bId:identity.get(p.person_b)??p.person_b,
       reason:reasons.get(p.best_ab>=p.best_ba?p.best_ab_score_id:p.best_ba_score_id)??''}))};
 }

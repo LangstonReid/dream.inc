@@ -59,11 +59,13 @@ export async function loadCapture(user: User | null, base: StoreState): Promise<
   const listId = (r: Snapshot['members'][number]) => r.user_id ?? `captured:${r.event_id}:${r.email}`;
   const people: Person[] = rows.map(r => {
     const p = r.data.profile;
-    const dream = (p.dreams ?? []).map((d: { text: string }) => d.text).join(' · ');
-    const give = (p.gives ?? []).map((g: { text: string }) => g.text).join(' · ');
+    const dreamEntries = (p.dreams ?? []).map(d => d.text);
+    const giveEntries = (p.gives ?? []).map(g => g.text);
+    const dream = dreamEntries.join(' · ');
+    const give = giveEntries.join(' · ');
     return { id: listId(r), name: `${r.first_name} ${r.last_name}`, bio: p.northStar ?? '',
       trying: dream, help: '', dream, dreamShort: dream, theme: p.dreams?.[0]?.category ?? 'general',
-      give, giveShort: give, giveCategory: 'Skills', eventIds: [r.event_id], status: 'network', joinedAt: r.data.completedAt };
+      give, giveShort: give, dreamEntries, giveEntries, giveCategory: 'Skills', eventIds: [r.event_id], status: 'network', joinedAt: r.data.completedAt };
   });
   return {
     ...base,

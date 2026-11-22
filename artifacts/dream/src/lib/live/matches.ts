@@ -6,33 +6,35 @@ import {captureRequest} from './data';
 import {liveEnabled} from './client';
 import {organizerCard,pairId,type OrganizerMatch,type Pair} from './organizer-matching';
 
-interface Room {scope:string;completed:number;minimumMembers:number;pending:number;names:Record<string,string>;pairs:Pair[]}
-const empty:Room={scope:'',completed:0,minimumMembers:20,pending:0,names:{},pairs:[]};
+interface Room {scope:string;completed:number;minimumMembers:number;pending:number;names:Record<string,string>;pairs:Pair[];matchingPaused:boolean;matchesMade:number;introsAccepted:number}
+const empty:Room={scope:'',completed:0,minimumMembers:20,pending:0,names:{},pairs:[],matchingPaused:false,matchesMade:0,introsAccepted:0};
 export function useLiveRoomMatches(eventId:string,band:number){
   const [room,setRoom]=useState<Room>(empty),[error,setError]=useState('');
   const generation=useRef(0);
   const loadedFor=useRef('');
+  const key=`${eventId}:${band}`;
   const refresh=useCallback(async()=>{
-    if(!liveEnabled)return;
+    if(!liveEnabled||!eventId)return;
     const current=++generation.current;
     try{
       const result=await captureRequest<Room>('matches',{eventId,band});
-      if(current===generation.current){loadedFor.current=eventId;setRoom(result);setError('');}
+      if(current===generation.current){loadedFor.current=key;setRoom(result);setError('');}
     }catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Could not load matches');}
-  },[eventId,band]);
+  },[eventId,band,key]);
   useEffect(()=>{
+    if(!liveEnabled||!eventId)return;
     setRoom(empty);void refresh();const timer=window.setInterval(()=>void refresh(),4000);
     return()=>{window.clearInterval(timer);generation.current++;};
-  },[refresh]);
+  },[eventId,refresh]);
   const act=async(ids:string[],action:'accept'|'skip'|'seen')=>{
-    if(loadedFor.current!==eventId)throw Error('Please wait for this community to load');
+    if(loadedFor.current!==key)throw Error('Please wait for this community to load');
     for(const id of ids){
       const p=room.pairs.find(p=>pairId(p)===id);if(!p)continue;
       await captureRequest(action,{scope:room.scope,a:p.person_a,b:p.person_b});
     }
     await refresh();
   };
-  const current=loadedFor.current===eventId?room:empty;
+  const current=loadedFor.current===key?room:empty;
   const matches:OrganizerMatch[]=current.pairs.map(p=>organizerCard(p,eventId));
   return {...current,error,matches,refresh,act};
 }

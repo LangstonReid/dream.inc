@@ -5,6 +5,8 @@ import { useStore, type Role } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { demoBase, demoMode, DEMO_START_PATH } from '@/lib/runtime-mode';
 
+const PUBLIC_DEMO_ENTRY_PATHS = new Set(['/', '/pricing', '/join', '/privacy']);
+
 const TOUR: {role:Role;label:string;pages:{label:string;to:string}[]}[]=[
   {role:'admin',label:'Super Admin',pages:[{label:'Platform overview',to:'/admin'},{label:'Matching desk',to:'/admin/matching'}]},
   {role:'organizer',label:'Organizer',pages:[
@@ -47,7 +49,7 @@ export function RoleSwitcher() {
     nav(group.pages[0].to);
     setOpen(false);
   };
-  if(!demoMode)return <a href={`${demoBase}${DEMO_START_PATH}`} className="fixed bottom-4 left-4 z-[100] rounded-full border border-line bg-ink px-4 py-3 text-sm text-paper shadow-lg" data-testid="button-open-demo">Explore demo</a>;
+  if(!demoMode)return PUBLIC_DEMO_ENTRY_PATHS.has(pathname.replace(/\/$/, '') || '/') ? <a href={`${demoBase}${DEMO_START_PATH}`} className="fixed bottom-4 left-4 z-[100] rounded-full border border-line bg-ink px-4 py-3 text-sm text-paper shadow-lg" data-testid="button-open-demo">Explore demo</a> : null;
   return <>
     <header className="fixed inset-x-0 top-0 z-[150] bg-[#a42d38] text-white shadow-lg" data-testid="demo-role-ribbon">
       <div className="mx-auto flex h-[120px] max-w-[1600px] flex-col justify-center gap-2 px-4 py-3 lg:h-[84px] lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-6">

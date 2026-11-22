@@ -19,6 +19,7 @@ import BrandingSettings from '@/components/organizer/BrandingSettings';
 import { liveEnabled } from '@/lib/live/client';
 import { useLiveRoomMatches } from '@/lib/live/matches';
 import type { OrganizerMatch } from '@/lib/live/organizer-matching';
+import { displayScore } from '@/lib/display-score';
 
 type Tab = 'people' | 'matches' | 'analytics' | 'settings';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
@@ -61,7 +62,24 @@ function EventJoinLink({ ev }: { ev: DreamEvent }) {
 }
 
 /* ---------------- People ---------------- */
-function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
+function NumberedEntries({ entries }: { entries: string[] }) {
+  return (
+    <ol className="space-y-2">
+      {entries.filter(text => text.trim()).map((text, i) => (
+        <li key={i} className="flex items-start gap-2">
+          <span aria-hidden="true" className="mt-0.5 shrink-0 font-mono text-[11px] text-ink-muted">{i + 1}</span>
+          <details className="group min-w-0">
+            <summary className="list-none cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent" title={text}>
+              <span className="line-clamp-2 break-words group-open:line-clamp-none">{text}</span>
+            </summary>
+          </details>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function People({ ev, ppl, matchesMade, introsAccepted }: { ev: DreamEvent; ppl: Person[]; matchesMade: number | string; introsAccepted: number | string }) {
   const [q, setQ] = useState('');
   const [st, setSt] = useState<PersonStatus | 'all'>('all');
   const list = ppl.filter((p) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.dream} ${p.give}`.toLowerCase().includes(q.toLowerCase())));
@@ -70,8 +88,8 @@ function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] })
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats">
         <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
         <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
-        <Stat label="Matches made" value={ms.filter((m) => m.status !== 'skipped').length} />
-        <Stat label="Intros accepted" value={ms.filter((m) => m.status === 'accepted').length} />
+        <Stat label="Matches made" value={matchesMade} />
+        <Stat label="Intros accepted" value={introsAccepted} />
       </div>
       {ppl.length === 0 ? (
         <EmptyState className="mt-6" sentence={`No ${ev.attendeeLabel} yet. Send the link and they will show up here.`} action={{ label: 'Copy the join link', onClick: () => navigator.clipboard?.writeText(joinUrl(ev.token)).catch(() => undefined) }} />
@@ -117,8 +135,8 @@ function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] })
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-ink-2">{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : p.dream}</td>
-                    <td className="px-5 py-4 text-ink-2">{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : p.give}</td>
+                    <td className="px-5 py-4 text-ink-2">{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.dreamEntries ?? [p.dream]} />}</td>
+                    <td className="px-5 py-4 text-ink-2">{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.giveEntries ?? [p.give]} />}</td>
                     <td className="px-5 py-4"><StatusBadge s={p.status} /></td>
                   </tr>
                 ))}
@@ -140,8 +158,8 @@ function People({ ev, ppl, ms }: { ev: DreamEvent; ppl: Person[]; ms: Match[] })
                 <div className="mt-3"><StatusBadge s={p.status} /></div>
                 {p.status !== 'invited' && (
                   <dl className="mt-4 flex flex-col gap-3 text-[14px]">
-                    <div><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2">{p.dream}</dd></div>
-                    <div><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2">{p.give}</dd></div>
+                    <div><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.dreamEntries ?? [p.dream]} /></dd></div>
+                    <div><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.giveEntries ?? [p.give]} /></dd></div>
                   </dl>
                 )}
               </li>
@@ -183,7 +201,7 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
         </div>
       </div>
       <div className="flex items-center gap-3 pl-8 lg:pl-0">
-        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score">{m.score}</span>
+        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score">{displayScore(m.score)}</span>
         {m.status === 'pending' && (
           <>
             {m.organizerStatus && <span className="badge">{m.organizerStatus}</span>}
@@ -208,9 +226,8 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
   );
 }
 
-function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; ms: Match[] }) {
+function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Person[]; ms: Match[]; live: ReturnType<typeof useLiveRoomMatches> }) {
   const { state, update } = useStore();
-  const live=useLiveRoomMatches(ev.id,ev.strictness);
   const ms=liveEnabled?live.matches:demoMatches;
   const [matchParams, setMatchParams] = useSearchParams();
   const personFilter = matchParams.get('person');
@@ -269,7 +286,7 @@ function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; m
     <button className="btn btn-ink" disabled={!canSuggest} onClick={() => setOpen(true)} data-testid="button-suggest-matches">Suggest matches</button>
   );
   if(liveEnabled&&!live.scope)return <EmptyState sentence={live.error||'Loading matches…'} />;
-  if(liveEnabled&&live.completed<live.minimumMembers)return <EmptyState sentence={`Matching opens at ${live.minimumMembers} members. ${live.completed} so far.`} />;
+  if(liveEnabled&&live.completed<live.minimumMembers)return <EmptyState sentence={live.matchingPaused ? 'Matching is paused for this event.' : `Matching opens at ${live.minimumMembers} members. ${live.completed} so far.`} />;
 
   return (
     <div>
@@ -286,7 +303,11 @@ function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; m
           <Chip active={sub === 'archived'} onClick={() => { setSub('archived'); setSel([]); }} testId="chip-matches-archived">Archived <span className="opacity-60">{archived.length}</span></Chip>
         </div>
         <div className="flex items-center gap-3">
-          <span className="caption">{liveEnabled?`Scoring ${live.pending} more`:<>{runsLeft} {runsLeft === 1 ? 'run' : 'runs'} left this week</>}</span>
+          {liveEnabled
+            ? live.matchingPaused
+              ? <span className="caption">Matching is paused for this event.</span>
+              : live.pending > 0 && <span className="caption">Scoring {live.pending} more</span>
+            : <span className="caption">{runsLeft} {runsLeft === 1 ? 'run' : 'runs'} left this week</span>}
           {inNet.length < 20 ? (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -344,7 +365,7 @@ function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; m
                         <p className="text-[13px] text-ink-muted">For: {buildReason(a, b)}</p>
                         {sg.score < ev.strictness && <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">below your strictness, added to reach 3</p>}
                       </div>
-                      <span className="font-mono text-[15px] tabular-nums text-ink">{sg.score}</span>
+                      <span className="font-mono text-[15px] tabular-nums text-ink">{displayScore(sg.score)}</span>
                     </li>
                   );
                 })}
@@ -373,7 +394,7 @@ function Matches({ ev, ppl, ms:demoMatches }: { ev: DreamEvent; ppl: Person[]; m
                       </div>
                     ))}
                   </div>
-                  <p className="mt-4 text-[14px] text-ink-2"><span className="font-medium text-ink">For:</span> {buildReason(a, b)}. Score <span className="font-mono">{sg.score}</span>.</p>
+                  <p className="mt-4 text-[14px] text-ink-2"><span className="font-medium text-ink">For:</span> {buildReason(a, b)}. Score <span className="font-mono">{displayScore(sg.score)}</span>.</p>
                   <div className="mt-5 flex justify-end gap-2">
                     <button className="btn btn-outline" onClick={() => next(false)} data-testid="button-review-skip">Skip</button>
                     <button className="btn btn-ink" onClick={() => next(true)} data-testid="button-review-accept">Accept</button>
@@ -473,6 +494,7 @@ export default function EventDetail() {
     : 'people';
   const ppl = useMemo(() => (ev ? eventPeople(ev.id, state) : []), [ev, state]);
   const ms = ev ? getMatches(state).filter((m) => m.eventId === ev.id) : [];
+  const live = useLiveRoomMatches(ev?.id ?? '', ev?.strictness ?? 60);
 
   if (!ev) {
     return (
@@ -515,13 +537,17 @@ export default function EventDetail() {
             >
               {t.label}
               {t.id === 'people' && <span className="ml-1.5 opacity-60">{ppl.length}</span>}
-              {t.id === 'matches' && <span className="ml-1.5 opacity-60">{ms.filter((m) => m.status === 'pending').length}</span>}
+              {t.id === 'matches' && (!liveEnabled || live.scope) && <span className="ml-1.5 opacity-60">{
+                (liveEnabled ? live.matches : ms).filter(m => m.status === 'pending' && (liveEnabled ? !m.filled : m.score >= ev.strictness)).length
+              }</span>}
             </button>
           ))}
         </div>
         <div className="mt-8">
-          {tab === 'people' && <People ev={ev} ppl={ppl} ms={ms} />}
-          {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} />}
+          {tab === 'people' && <People ev={ev} ppl={ppl}
+            matchesMade={liveEnabled ? (live.scope ? live.matchesMade : 'Not available') : ms.filter(m => m.status !== 'skipped').length}
+            introsAccepted={liveEnabled ? (live.scope ? live.introsAccepted : 'Not available') : ms.filter(m => m.status === 'accepted').length} />}
+          {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} live={live} />}
           {tab === 'analytics' && <EventAnalytics key={ev.id} ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}
         </div>

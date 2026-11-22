@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Info, Plus, RefreshCw, Star, X } from 'lucide-react';
-import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
+import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { ItemCard } from '@/components/attendee/item-card';
 import { Dots } from '@/components/dream';
 import { blankDreams, previewCoachingSynthesis, previewTypedSynthesis } from '@/lib/attendee/drafting';
@@ -114,7 +114,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
         />
       }
     >
-      <StepHead title={r.fallback ? "Let's write these together" : "Here's what we heard"} sub={r.fallback ? 'Write your North Star, then pick your 3 Dreams in your own words.' : 'These are suggestions from your answers. Nothing is chosen for you.'} />
+      <StepHead title={r.fallback ? "Let's write these together" : "Here's what we heard"} sub={r.fallback ? 'Write your main goal, then pick your 3 Dreams in your own words.' : 'These are suggestions from your answers. Nothing is chosen for you.'} />
 
       {r.policyNotice && (
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-accent-soft/50 px-4 py-3 text-[13px] text-ink" role="status" data-testid="text-selection-policy-notice">
@@ -125,8 +125,8 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
       )}
 
       <section className="rounded-[20px] bg-accent p-5 text-accent-foreground" aria-labelledby="ns-label">
-        <p id="ns-label" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
-        <label htmlFor="north-star" className="sr-only">North Star</label>
+        <p id="ns-label" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> Your main goal</p>
+        <label htmlFor="north-star" className="sr-only">Your main goal</label>
         <textarea
           id="north-star"
           rows={2}
@@ -211,7 +211,6 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
         )}
       </div>
       <p className="mt-2 text-[12px] text-ink-muted">New cards start unchecked. Check them once they say what you mean.</p>
-      <PreviewNote>Preview draft: written in your browser by simple local rules from your own answers. In your-own-words mode each card refines one of your three dreams with only that dream's follow-up answers, so you get one card per dream. Pick your 3 Dreams. This draft stays on this device until you save your approved profile.</PreviewNote>
     </OnboardFrame>
   );
 }

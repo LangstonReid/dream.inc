@@ -1,3 +1,4 @@
+import { displayScore } from '@/lib/display-score';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -494,7 +495,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
               <div>
                 <p className="eyebrow">01 / Visual identity</p>
                 <h2 className="h3 mt-2">A mark people recognize</h2>
-                <p className="caption mt-2 max-w-[52ch]">PNG, SVG or JPG · up to 2 MB. Images are stored locally in this demo browser.</p>
+                <p className="caption mt-2 max-w-[52ch]">{liveEnabled ? 'Logo upload is coming soon. Your event shows its initials for now.' : 'PNG, SVG or JPG · up to 2 MB.'}</p>
               </div>
               <ImagePlus className="mt-1 text-ink-muted" size={20} />
             </div>
@@ -509,7 +510,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                       </div>
                       <div className="flex gap-2">
                         <input ref={key === 'primaryLogo' ? logoInput : markInput} type="file" accept="image/png,image/jpeg,image/svg+xml" className="sr-only" onChange={(e) => { handleImage(key, e.target.files?.[0]); e.currentTarget.value = ''; }} data-testid={`input-upload-${key}`} />
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => (key === 'primaryLogo' ? logoInput : markInput).current?.click()} disabled={liveEnabled || (!orgScope && !customize)} data-testid={`button-upload-${key}`}><Upload size={15} /> {liveEnabled ? 'Uploads not enabled' : 'Upload'}</button>
+                        {!liveEnabled && <button type="button" className="btn btn-outline btn-sm" onClick={() => (key === 'primaryLogo' ? logoInput : markInput).current?.click()} disabled={!orgScope && !customize} data-testid={`button-upload-${key}`}><Upload size={15} /> Upload</button>}
                         {draft[key] && <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateField(key, null)} disabled={!orgScope && !customize} data-testid={`button-remove-${key}`}>Remove</button>}
                       </div>
                     </div>
@@ -765,7 +766,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                             ))}
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[10px] font-medium">{a.name} ↔ {b.name}</p>
-                              <p className="text-[9px] opacity-60">{match.score >= 80 ? 'Strong' : 'Good'} match · {match.score}</p>
+                              <p className="text-[9px] opacity-60">{match.score >= 80 ? 'Strong' : 'Good'} match · {displayScore(match.score)}</p>
                             </div>
                           </div>
                           <p className="mt-3 text-[9px] leading-4 opacity-75">{match.reason}</p>

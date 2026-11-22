@@ -185,7 +185,7 @@ export default function Landing() {
         {/* How it works */}
         <section id="product" className="scroll-mt-20 bg-paper-2">
           <div className="wrap section">
-            <SectionHead eyebrow="How it works" title={<>Two sentences in. <em>One good introduction</em> out.</>} />
+            <SectionHead eyebrow="How it works" title={<>Three Dreams. Three Gives. <em>One good introduction.</em></>} />
             <ol className="mt-14 grid gap-4 lg:grid-cols-3">
               {steps.map((s, i) => (
                 <li key={s.n} className={['card flex flex-col p-6 lg:p-8', i === 1 ? 'lg:translate-y-8' : '', i === 2 ? 'lg:translate-y-16' : ''].join(' ')}>
@@ -217,7 +217,7 @@ export default function Landing() {
                 <p className="eyebrow">For organizers</p>
                 <h3 className="h3 mt-4 text-[30px]">I'm hosting</h3>
                 <ul className="mt-6 flex flex-col gap-3 text-[15px] text-ink-2">
-                  {['Send one link. Guests sign up in three minutes.', 'Review every match and the reason before anyone is introduced.', 'Your logo and color on the invite and onboarding.', 'A results report you can show your sponsors.'].map((t) => (
+                  {['Send one link. Guests sign up in about four minutes.', 'Review every match and the reason before anyone is introduced.', 'Your event name and colors on the invite and onboarding.', 'See what your community has shared.'].map((t) => (
                     <li key={t} className="flex gap-3 border-t border-line pt-3">
                       <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
                       {t}
@@ -232,7 +232,7 @@ export default function Landing() {
                 <p className="eyebrow">For guests</p>
                 <h3 className="h3 mt-4 text-[30px]">I was invited</h3>
                 <ul className="mt-6 flex flex-col gap-3 text-[15px] text-ink-2">
-                  {['Write what you want right now, and what you can offer.', 'See who in the room can help, and why.', 'Get introductions by text. The first message is already written.', 'No app to download. No password.'].map((t) => (
+                  {['Write what you want right now, and what you can offer.', 'See who in the room can help, and why.', 'Get introductions by email.', 'No app to download.'].map((t) => (
                     <li key={t} className="flex gap-3 border-t border-line pt-3">
                       <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
                       {t}

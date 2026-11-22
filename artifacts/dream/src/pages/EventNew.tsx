@@ -124,7 +124,7 @@ export default function EventNew() {
             <div className="card card-lg p-6 sm:p-8">
               <p className="eyebrow">Saved</p>
               <h2 className="h3 mt-3">{saved.name} is ready for guests.</h2>
-              <p className="mt-3 text-[15px] text-ink-muted">Send this link however you already talk to your people: email, text, a group chat. {liveEnabled ? 'Their approved profiles will appear in your People tab. Matching is not enabled in this release.' : 'Matching opens once 20 people finish.'}</p>
+              <p className="mt-3 text-[15px] text-ink-muted">Send this link however you already talk to your people: email, text, a group chat. {liveEnabled ? 'Their approved profiles will appear in your People tab.' : 'Matching opens once 20 people finish.'}</p>
               <div className="mt-6">
                 <CopyLink url={joinUrl(saved.token)} />
               </div>
@@ -185,7 +185,7 @@ export default function EventNew() {
                     {logo ? 'Replace logo' : 'Upload logo'}
                     <input type="file" accept="image/*" className="sr-only" onChange={onLogo} disabled={liveEnabled} />
                   </label>
-                  {liveEnabled && <p className="caption mt-2">Image uploads are not enabled in this release. Your event uses its initials.</p>}
+                  {liveEnabled && <p className="caption mt-2">Logo upload is coming soon. Your event shows its initials for now.</p>}
                   {logo && (
                     <button type="button" className="tlink mt-2 text-[13px]" onClick={() => setLogo(undefined)}>Remove</button>
                   )}

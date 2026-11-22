@@ -36,7 +36,7 @@ export function selectionState(r: { northStar: string; dreams: DraftDream[] }) {
     message = blank === 1 ? 'One checked dream is empty. Write it or uncheck it.' : `${blank} checked dreams are empty. Write them or uncheck them.`;
   } else if (!r.northStar.trim()) {
     tone = 'north-star';
-    message = 'Write your North Star at the top to continue.';
+    message = 'Write your main goal at the top to continue.';
   } else {
     tone = 'ok';
     message = count === MAX_DREAMS ? `${count} selected, the most you can pursue. Ready to continue.` : `${count} selected. Ready to continue.`;

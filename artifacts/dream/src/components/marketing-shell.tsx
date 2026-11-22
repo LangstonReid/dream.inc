@@ -56,7 +56,6 @@ export function MarketingFooter() {
         <div className="flex flex-col gap-4 md:items-end">
           <a href="mailto:hello@dream.inc" className="tlink text-[15px]" data-testid="link-email">hello@dream.inc</a>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-muted">
-            <Link to="/404" className="tlink text-ink-muted">Terms</Link>
             <Link to="/privacy" className="tlink text-ink-muted">Privacy</Link>
           </div>
           <p className="eyebrow">dream.inc, {new Date().getFullYear()}</p>
