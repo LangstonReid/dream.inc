@@ -40,7 +40,7 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
         rememberAuthIntent(address,next);
         const outcome = await signupWithEmail(requireSupabase().auth, {
           email:address,password,firstName:a.firstName,lastName:a.lastName,
-          redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next),
+          redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next,'signup'),
         });
         setPassword('');
         setVerificationType(outcome.verificationType);
@@ -77,7 +77,7 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
           catch(error){setError(error instanceof Error?error.message:'Could not switch accounts.');}
           finally{setBusy(false);}
         })()}>Sign in with a different account</button></div></section>}
-    {verify&&!account ? <ConfirmationPanel email={draft.account.email} next={next} verificationType={verificationType} onVerificationTypeChange={setVerificationType} onChangeEmail={()=>setVerify(false)} /> :
+    {verify&&!account ? <ConfirmationPanel email={draft.account.email} next={next} verificationType={verificationType} onChangeEmail={()=>setVerify(false)} /> :
     <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); void submit(); }}>
       <div className="grid grid-cols-2 gap-3">{(['firstName','lastName'] as const).map(k => <label key={k} className="label" htmlFor={`acc-${k}`}>{k === 'firstName' ? 'First name' : 'Last name'}<input id={`acc-${k}`} className="field mt-1" autoComplete={k === 'firstName' ? 'given-name' : 'family-name'} value={draft.account[k]} onChange={e => set(d => ({ ...d, account: { ...d.account, [k]: e.target.value } }))} /></label>)}</div>
       {!account && <><label className="label" htmlFor="acc-email">Email<input id="acc-email" type="email" autoComplete="email" className="field mt-1" value={draft.account.email} onChange={e => set(d => ({ ...d, account: { ...d.account, email: e.target.value } }))} /></label>

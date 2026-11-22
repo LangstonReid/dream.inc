@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AuthFlowError, normalizedEmail } from './auth-flow';
+import { AuthFlowError, normalizedEmail, type AuthEmailFlow } from './auth-flow';
 
 type EmailAuth = Pick<SupabaseClient['auth'], 'signUp' | 'signInWithOtp' | 'verifyOtp' | 'getUser'>;
 type EmailTarget = { email: string; redirectTo: string };
@@ -13,6 +13,24 @@ export async function requestAccountEmail(auth: EmailAuth, target: EmailTarget) 
     options: { shouldCreateUser: false, emailRedirectTo: target.redirectTo },
   });
   if (result.error) throw result.error;
+}
+
+export async function requestAuthFlowEmail(
+  auth: Pick<SupabaseClient['auth'],'resend'|'resetPasswordForEmail'|'signInWithOtp'>,
+  input: EmailTarget & {flow:AuthEmailFlow;currentEmail?:string},
+) {
+  const address=normalizedEmail(input.email);
+  if(input.flow==='signin'||input.flow==='invite'){
+    // An invite fallback can re-open an existing invited account, never create one.
+    const result=await auth.signInWithOtp({email:address,options:{shouldCreateUser:false,emailRedirectTo:input.redirectTo}});
+    if(result.error)throw result.error;
+    return;
+  }
+  const result=input.flow==='recovery'
+    ? await auth.resetPasswordForEmail(address,{redirectTo:input.redirectTo})
+    : await auth.resend({type:input.flow,email:input.flow==='email_change'?(input.currentEmail||address):address,
+      options:{emailRedirectTo:input.redirectTo}});
+  if(result.error)throw result.error;
 }
 
 /**

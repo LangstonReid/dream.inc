@@ -12,6 +12,7 @@ import { deleteFile } from '@/lib/attendee/files';
 import { isEmail } from '@/lib/attendee/validate';
 import { cn } from '@/lib/utils';
 import { liveEnabled, requireSupabase } from '@/lib/live/client';
+import { authCallbackUrl } from '@/lib/live/auth-flow';
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -76,7 +77,9 @@ export default function Settings() {
                 if (liveEnabled) {
                   let emailChange = false;
                   if (name.email.trim() !== account.email) {
-                    const result = await requireSupabase().auth.updateUser({ email: name.email.trim() });
+                    const result = await requireSupabase().auth.updateUser({ email: name.email.trim() }, {
+                      emailRedirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,'/settings','email_change'),
+                    });
                     if (result.error) throw result.error;
                     emailChange = true;
                   }

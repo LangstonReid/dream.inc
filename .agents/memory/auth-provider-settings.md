@@ -31,3 +31,13 @@ An attendee who starts with “Create account” but already has a confirmed acc
 **Why:** The reported failing invite used an already-confirmed address. Requiring a new inbox would avoid that real failure rather than fix it; a neutral duplicate-signup response does not mean another confirmation was sent.
 
 **How to apply:** Test the supplied address as a returning-attendee case when appropriate, preserving the original invite destination. Keep new-account test evidence separate. Email-code verification must use the requested email action, and code length must follow provider settings rather than assuming six digits; this provider has used eight-digit codes.
+
+## Mail scanners must not spend links
+
+Authentication emails should open a passive Dream page. Verify only on an explicit button press or code submission, and deploy that callback before switching provider templates.
+
+**Why:** A real mailbox scanner fetched the provider's direct verification link before the recipient, burning the one-time credential. Switching templates against the old callback could still spend links on page load.
+
+**How to apply:** Preserve redirect destinations and keep credentials out of server-visible URLs. Test both reset and signup with provider-admin generated links, two ordinary GETs, and browser verification with no real email. For secure email changes, prefill the address receiving each message, not the same account address for both codes.
+
+Supabase's recovery verification emits `PASSWORD_RECOVERY`, not `SIGNED_IN`. Treat it as a sign-in for loading the authenticated account; otherwise the password form can depend on the timing of the first background account fetch.

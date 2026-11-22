@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { requireSupabase } from '@/lib/live/client';
-import { authCallbackUrl, authMessage, normalizedEmail, rememberAuthIntent } from '@/lib/live/auth-flow';
+import { authCallbackUrl, authMessage, authRateLimited, normalizedEmail, rememberAuthIntent } from '@/lib/live/auth-flow';
 import { useAuthEmailCooldown } from '@/lib/live/use-auth-email-cooldown';
-import { requestAccountEmail, verifyAccountEmailCode } from '@/lib/live/auth-email';
+import { requestAuthFlowEmail, verifyAccountEmailCode } from '@/lib/live/auth-email';
 import type { EmailVerificationType } from '@/lib/live/auth-email';
 
-export function ConfirmationPanel({email,next,onChangeEmail,embedded=false,verificationType='signup',onVerificationTypeChange}: {email:string;next:string|null;onChangeEmail?:()=>void;embedded?:boolean;verificationType?:EmailVerificationType;onVerificationTypeChange?:(type:EmailVerificationType)=>void}) {
+export function ConfirmationPanel({email,next,onChangeEmail,embedded=false,verificationType='signup'}: {email:string;next:string|null;onChangeEmail?:()=>void;embedded?:boolean;verificationType?:EmailVerificationType}) {
   const displayEmail=normalizedEmail(email);
   const cooldown=useAuthEmailCooldown();
   const [busy,setBusy] = useState(false);
@@ -20,12 +20,15 @@ export function ConfirmationPanel({email,next,onChangeEmail,embedded=false,verif
     setBusy(true);setError('');
     try {
       rememberAuthIntent(email,next);
-      await requestAccountEmail(requireSupabase().auth,{
-        email,redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next),
+      const flow=verificationType==='signup'?'signup':'signin';
+      await requestAuthFlowEmail(requireSupabase().auth,{
+        email,flow,redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next,flow),
       });
-      onVerificationTypeChange?.('email');
       cooldown.requested();setRequested(true);
-    } catch(error){setError(authMessage(error));}
+    } catch(error){
+      if(authRateLimited(error)){cooldown.requested();setError('A new link is on its way. Give it a minute.');}
+      else setError(authMessage(error));
+    }
     finally{setBusy(false);}
   }
   async function confirmCode(){

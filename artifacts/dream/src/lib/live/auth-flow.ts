@@ -18,15 +18,35 @@ export function safeAuthNext(value: string | null | undefined): string | null {
   } catch { return null; }
 }
 
-export function authCallbackUrl(origin: string, base: string, next?: string | null, recovery = false): string {
+export type AuthEmailFlow = 'recovery' | 'signup' | 'signin' | 'email_change' | 'invite';
+export const AUTH_EMAIL_FLOWS: readonly AuthEmailFlow[] = ['recovery','signup','signin','email_change','invite'];
+export const authEmailType = {recovery:'recovery',signup:'signup',signin:'email',email_change:'email_change',invite:'invite'} as const;
+export const authEmailButton = {recovery:'Reset my password',signup:'Confirm my email',signin:'Sign me in',email_change:'Confirm my email',invite:'Accept my invitation'} as const;
+
+export function authCallbackUrl(origin: string, base: string, next?: string | null, flow?: AuthEmailFlow, create = false): string {
   const url = new URL(`${base.replace(/\/?$/, '/')}auth/callback`, origin);
   const target = safeAuthNext(next);
   if (target) url.searchParams.set('next', target);
-  if (recovery) url.searchParams.set('flow', 'recovery');
+  if (flow) url.searchParams.set('flow', flow);
+  if (flow==='recovery' && create) url.searchParams.set('intent', 'create');
   return url.toString();
 }
 
 export function normalizedEmail(email: string): string { return email.trim().toLowerCase(); }
+export function authEmailAddress(value: string | null | undefined): string {
+  const address=normalizedEmail(value??'');
+  return address.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)?address:'';
+}
+export function authErrorCode(error: unknown): string {
+  return error && typeof error === 'object' && 'code' in error ? String(error.code??'') : '';
+}
+export function authRateLimited(error: unknown): boolean {
+  return ['over_email_send_rate_limit','over_request_rate_limit'].includes(authErrorCode(error))
+    || (!!error&&typeof error==='object'&&'status' in error&&error.status===429);
+}
+export function authLinkExpired(error:unknown):boolean {
+  return ['otp_expired','access_denied','invalid_link','flow_state_not_found','flow_state_expired','bad_code_verifier','pkce_verifier_missing'].includes(authErrorCode(error));
+}
 
 /** A real account page must never silently become a browser-only demo. */
 export function accountServiceUnavailable(pathname:string, configured:boolean, demo:boolean):boolean {
@@ -34,7 +54,7 @@ export function accountServiceUnavailable(pathname:string, configured:boolean, d
 }
 
 export function authMessage(error: unknown): string {
-  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  const code = authErrorCode(error);
   switch (code) {
     case 'email_address_invalid': return 'Check your email address and try again.';
     case 'invalid_email_code': return 'Enter the numeric code from your latest Dream email.';
@@ -51,7 +71,7 @@ export function authMessage(error: unknown): string {
     case 'same_password': return 'Choose a password different from your current one.';
     case 'otp_expired':
     case 'access_denied':
-    case 'invalid_link': return 'This email link or code is invalid, expired or already used. Sign in if you confirmed earlier, or request a new link.';
+    case 'invalid_link': return 'That link has already been used or has expired.';
     case 'flow_state_not_found':
     case 'flow_state_expired':
     case 'bad_code_verifier':
@@ -80,6 +100,12 @@ export function pendingAuthIntent(email: string): {next:string|null} | null {
   } catch { return null; }
 }
 export function pendingAuthNext(email:string):string|null { return pendingAuthIntent(email)?.next??null; }
+export function recentAuthEmail():string {
+  try{
+    const email=authEmailAddress(JSON.parse(localStorage.getItem(INTENT)??'null')?.email);
+    return email&&pendingAuthIntent(email)?email:'';
+  }catch{return '';}
+}
 export function clearAuthIntent(email: string) {
   try {
     const intent = JSON.parse(localStorage.getItem(INTENT) ?? 'null');
@@ -96,6 +122,21 @@ export function authEmailDeadline(): number {
     const until = Number(localStorage.getItem(COOLDOWN));
     return Number.isFinite(until) ? Math.min(until, Date.now() + 60_000) : 0;
   } catch { return 0; }
+}
+/** Store only a digest of the original credential, never the link or code. */
+export async function claimAuthReplacement(credential:string):Promise<boolean> {
+  if(!credential)return true;
+  try{
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(credential));
+    const digest=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+    const key='dream-auth-last-replacement-v1';
+    const recent=JSON.parse(localStorage.getItem(key)??'[]') as {digest:string;at:number}[];
+    const now=Date.now();
+    const valid=(Array.isArray(recent)?recent:[]).filter(row=>row&&now-row.at>=0&&now-row.at<48*3600_000);
+    if(valid.some(row=>row.digest===digest))return false;
+    localStorage.setItem(key,JSON.stringify([...valid.slice(-11),{digest,at:now}]));
+  }catch{ /* The current view and the provider still enforce their limits. */ }
+  return true;
 }
 // A short-lived UI context, not a replacement for Supabase authorization.
 export function allowPasswordRecovery(userId: string) {

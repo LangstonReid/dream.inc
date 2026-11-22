@@ -27,7 +27,8 @@ for(const value of ['https://evil.invalid','//evil.invalid','/\\evil.invalid','/
   assert.equal(safeAuthNext(value),null,value);
 }
 assert.equal(authCallbackUrl('https://app.invalid','/dream/',next),'https://app.invalid/dream/auth/callback?next=%2Fonboard%3Fe%3Devent-123%26resume%3D1');
-assert.ok(authCallbackUrl('https://app.invalid','/',next,true).endsWith('&flow=recovery'));
+assert.ok(authCallbackUrl('https://app.invalid','/',next,'recovery').endsWith('&flow=recovery'));
+assert.ok(authCallbackUrl('https://app.invalid','/',null,'recovery',true).endsWith('?flow=recovery&intent=create'));
 let cleaned='';
 const input=captureAuthReturn(`https://app.invalid/signin?next=${encodeURIComponent(next)}#access_token=synthetic-access&refresh_token=synthetic-refresh&type=signup`,'/',value=>{cleaned=value;});
 assert.equal(input?.kind,'tokens');
@@ -44,14 +45,16 @@ assert.equal(captureAuthReturn('https://app.invalid/auth/callback','/',()=>{})?.
 
 let verified=true,session=true,fail=false,calls=0,verifiedOtpType='';
 const user={id:'test-user',email:'controlled@example.invalid',email_confirmed_at:'2026-01-01'};
-const result=()=>({data:{session:session?{user}:null},error:fail?{code:'otp_expired'}:null});
+const result=()=>({data:{session:session?{user:{...user,email_confirmed_at:verified?user.email_confirmed_at:undefined}}:null},error:fail?{code:'otp_expired'}:null});
 const client={auth:{
   setSession:async()=>{calls++;return result();},
   exchangeCodeForSession:async()=>result(),
   verifyOtp:async(params:{type:string})=>{verifiedOtpType=params.type;return result();},
-  getUser:async()=>({data:{user:{...user,email_confirmed_at:verified?user.email_confirmed_at:undefined}},error:null}),
+  getUser:async()=>assert.fail('A successful verification must not depend on a second provider read'),
 }} as unknown as SupabaseClient;
+assert.ok(input);
 const completed=await completeAuthReturn(client,input);
+assert.ok(completed);
 assert.equal(completed.user.id,user.id);
 assert.equal(input?.next,next,'The original invite destination survives the auth callback URL cleanup');
 assert.equal(calls,1);
@@ -64,6 +67,7 @@ assert.equal(signupCallback?.kind,'otp');
 assert.equal(signupCallback?.next,next);
 assert.ok(!cleaned.includes('synthetic-signup-hash'),'Confirmation credentials are removed before rendering');
 const confirmedSignup=await completeAuthReturn(client,signupCallback);
+assert.ok(confirmedSignup);
 assert.equal(verifiedOtpType,'signup');
 assert.equal(confirmedSignup.next,next);
 assert.equal(accountDestination({capture:{ownedEventIds:[]},attendee:{accounts:{}}},user.id,confirmedSignup.next),next,
@@ -75,6 +79,16 @@ const pkceCallback=captureAuthReturn(
 );
 assert.equal(pkceCallback?.kind,'code');
 assert.equal(pkceCallback?.next,next,'PKCE sign-in callbacks preserve the original destination too');
+const emailChange=captureAuthReturn('https://live.dream.inc/auth/callback?next=%2Fsettings#flow=email_change&type=email_change&token_hash=synthetic&email=new%2Btag%40example.com&current_email=old%40example.com','/',value=>{cleaned=value;});
+assert.equal(emailChange?.email,'new+tag@example.com');
+assert.equal(emailChange?.currentEmail,'old@example.com');
+assert.equal(cleaned,'/auth/callback?next=%2Fsettings&flow=email_change');
+assert.ok(emailChange);
+session=false;
+assert.equal(await completeAuthReturn(client,emailChange),null,'First half of a two-address confirmation is a success without a new session');
+session=true;
+const signin=captureAuthReturn('https://live.dream.inc/auth/callback?flow=signup#flow=signin&type=email&token_hash=synthetic','/',()=>{});
+assert.equal(signin?.flow,'signin','The email template specifies the action even if the original request was signup');
 verified=false;
 await assert.rejects(completeAuthReturn(client,input),/confirmed/);
 verified=true;session=false;

@@ -174,8 +174,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     void hydrate();
     const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
-      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'USER_UPDATED') return;
-      if (event === 'SIGNED_IN' && ref.current.capture?.userId === session?.user.id) return;
+      if (event !== 'SIGNED_IN' && event !== 'PASSWORD_RECOVERY' && event !== 'SIGNED_OUT' && event !== 'USER_UPDATED') return;
+      if ((event === 'SIGNED_IN'||event==='PASSWORD_RECOVERY') && ref.current.capture?.userId === session?.user.id) return;
       if (event === 'USER_UPDATED' && ref.current.capture?.userId === session?.user.id) return;
       generation.current++;
       dirty.current = false;
