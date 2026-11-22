@@ -1,11 +1,11 @@
 import { Check } from 'lucide-react';
 import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
-import { COACH_STEPS } from '@/lib/attendee/drafting';
+import { COACH_STEPS, coachOptions } from '@/lib/attendee/drafting';
 import { cn } from '@/lib/utils';
 import type { Step } from '@/lib/attendee/types';
 import type { StepProps } from './types';
 
-export function CoachStep({ draft, set, go, frame, index }: StepProps & { index: number }) {
+export function CoachStep({ draft, set, go, frame, ev, index }: StepProps & { index: number }) {
   const cfg = COACH_STEPS[index];
   const chosen = draft.coaching[cfg.key];
   const full = cfg.max > 1 && chosen.length >= cfg.max;
@@ -27,7 +27,7 @@ export function CoachStep({ draft, set, go, frame, index }: StepProps & { index:
     <OnboardFrame {...frame} footer={<PrimaryBar label={index < 3 ? 'Continue' : 'Draft my goals'} onClick={next} disabled={chosen.length === 0} />}>
       <StepHead eyebrow={`${index + 1} of 4`} title={cfg.title} sub={cfg.max > 1 ? `Pick up to ${cfg.max}.` : 'Pick one.'} />
       <div className="flex flex-wrap gap-2.5" role="group" aria-label={cfg.title}>
-        {cfg.options.map((o) => {
+        {coachOptions(index, ev.kind).map((o) => {
           const on = chosen.includes(o.id);
           const blocked = full && !on;
           return (

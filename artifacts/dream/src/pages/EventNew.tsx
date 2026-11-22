@@ -92,7 +92,7 @@ export default function EventNew() {
       dateLabel: dateLabel.trim() || 'Date to be announced',
       location: location.trim(),
       strictness: 60,
-      attendeeLabel: kind === 'Alumni community' ? 'members' : kind === 'Accelerator cohort' ? 'founders' : 'guests',
+      attendeeLabel: kind === 'Residents community' ? 'residents' : kind === 'Alumni community' ? 'members' : kind === 'Accelerator cohort' ? 'founders' : 'guests',
       giveCategories: cats,
       active: true,
       dreamExamples: [
@@ -151,7 +151,7 @@ export default function EventNew() {
               <div>
                 <span className="label">Type</span>
                 <div className="flex flex-wrap gap-2">
-                  {(['Dinner', 'Accelerator cohort', 'Alumni community'] as EventKind[]).map((k) => (
+                  {(['Dinner', 'Accelerator cohort', 'Alumni community', 'Residents community'] as EventKind[]).map((k) => (
                     <Chip key={k} active={kind === k} onClick={() => setKind(k)}>
                       {k}
                     </Chip>

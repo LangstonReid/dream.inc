@@ -44,3 +44,9 @@ The attendee Matches view combines all joined events, independent of the active 
 **Why:** The user wants opportunities and accomplishments to accumulate across communities, not reset or appear scoped to the latest event.
 
 **How to apply:** Preserve event context for future match actions, deduplicate totals appropriately, and distinguish suggested matches from explicitly self-reported fulfilled outcomes. Keep the profile reward lightweight and centered on opportunities offered and help delivered. Never portray accepting an introduction as achieving a dream.
+
+The first Cohabs pilot is a co-living community whose residents often arrive in a new city without a social group. Guided onboarding must work for finding friends, local knowledge, and shared hobbies as well as for founder goals.
+
+**Why:** Everyday help is central to the resident experience, not a fallback for people who cannot answer a business question.
+
+**How to apply:** Put everyday choices first for residents and alumni, keep existing choices, and make each suggestion a specific activity with a plausible person. Treat sample Gives as optional examples the attendee must confirm, not as facts inferred from their background.

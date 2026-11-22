@@ -5,6 +5,7 @@ import { ItemCard } from '@/components/attendee/item-card';
 import { Dots } from '@/components/dream';
 import { MIN_SOURCE_CHARS, approvedGives, inferContributions, sourceKeyOf, withIds } from '@/lib/attendee/contributions';
 import { MIN_GIVES, approvedStructureText, givesState, structureReady } from '@/lib/attendee/selection';
+import { isEverydayGive, withEverydayGives } from '@/lib/attendee/resident-coaching';
 import { uid } from '@/lib/attendee/text';
 import type { DraftGive } from '@/lib/attendee/types';
 import { cn } from '@/lib/utils';
@@ -12,18 +13,24 @@ import type { StepProps } from './types';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function ContributionsStep({ draft, set, go, frame }: StepProps) {
+export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
   // Only the overview the attendee approved feeds suggestions, never the raw paste.
   const ready = structureReady(draft);
   const text = approvedStructureText(draft);
   const key = sourceKeyOf(text);
   const c = draft.contributions;
   const current = !!c && c.sourceKey === key;
+  const hasEveryday = c?.items.some(x => isEverydayGive(x.id)) ?? false;
   const [newId, setNewId] = useState<string | null>(null);
   const tooShort = !ready || text.length < MIN_SOURCE_CHARS;
 
   useEffect(() => {
-    if (current || tooShort) return;
+    if (tooShort || (current && hasEveryday)) return;
+    if (current) {
+      set(d => d.contributions ? { ...d, contributions: { ...d.contributions,
+        items: withEverydayGives(d.contributions.items, ev.kind) } } : d);
+      return;
+    }
     let alive = true;
     (async () => {
       await wait(600);
@@ -32,14 +39,15 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
       set((d) => {
         const prev = d.contributions;
         // Keep what the attendee wrote or reworded themselves; drop stale machine suggestions.
-        const manual = (prev?.items ?? []).filter((x) => (x.source === 'user_added' || (x.source === 'user_edited' && x.selected)) && x.text.trim());
-        return { ...d, contributions: { sourceKey: key, items: [...withIds(out.items), ...manual], replaced: !!prev && prev.items.some((x) => x.source === 'ai_draft'), stats: out.stats } };
+        const manual = (prev?.items ?? []).filter((x) => (isEverydayGive(x.id) || x.source === 'user_added' || (x.source === 'user_edited' && x.selected)) && x.text.trim());
+        return { ...d, contributions: { sourceKey: key, items: withEverydayGives([...withIds(out.items), ...manual], ev.kind),
+          replaced: !!prev && prev.items.some((x) => x.source === 'ai_draft' && !isEverydayGive(x.id)), stats: out.stats } };
       });
     })();
     return () => {
       alive = false;
     };
-  }, [current, tooShort, key, text, set]);
+  }, [current, hasEveryday, tooShort, key, text, set, ev.kind]);
 
   const patch = (id: string, fn: (x: DraftGive) => DraftGive) =>
     set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, items: d.contributions.items.map((x) => (x.id === id ? fn(x) : x))} } : d));
@@ -70,7 +78,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
   }
 
   const approved = approvedGives(c.items);
-  const generated = c.items.filter((x) => x.source !== 'user_added');
+  const backgroundItems = c.items.filter((x) => x.source !== 'user_added' && !isEverydayGive(x.id));
   const g = givesState(c.items);
   const s = c.stats;
 
@@ -86,7 +94,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
         />
       }
     >
-      <StepHead title="What you could offer here" sub="Suggested from the text you gave us. Uncheck anything inaccurate, edit the wording, or add your own." />
+      <StepHead title="What you could offer here" sub="Pick what you can actually offer. Choose an everyday example or a suggestion from your background, edit the wording, or add your own." />
       <div className={cn('mb-4 rounded-2xl border p-4', g.valid ? 'border-line bg-accent-soft/60' : 'border-accent/40 bg-surface')} role="status" aria-live="polite" data-testid="panel-gives-minimum">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[15px] font-medium text-ink">Pick your 3 Gives</p>
@@ -106,7 +114,7 @@ export function ContributionsStep({ draft, set, go, frame }: StepProps) {
         </div>
       )}
 
-      {generated.length === 0 && (
+      {backgroundItems.length === 0 && (
         <div className="card-flat mb-4 flex flex-col items-start gap-3 p-5" data-testid="panel-contrib-none-found">
           <FileSearch size={22} className="text-accent" />
           <p className="text-[15px] font-medium text-ink">We could not find clear experience lines to suggest from.</p>

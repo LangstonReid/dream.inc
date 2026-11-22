@@ -22,7 +22,7 @@ export interface Person {
   joinedAt: string;
 }
 
-export type EventKind = 'Dinner' | 'Accelerator cohort' | 'Alumni community';
+export type EventKind = 'Dinner' | 'Accelerator cohort' | 'Alumni community' | 'Residents community';
 
 export interface DreamEvent {
   id: string;

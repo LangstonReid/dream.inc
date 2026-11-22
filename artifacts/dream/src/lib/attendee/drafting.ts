@@ -1,5 +1,7 @@
 // Deterministic preview drafting. No model, no network: rules over the person's own words.
 import type { CoachAnswers, DraftDream, Topic } from './types';
+import type { EventKind } from '../../data/types';
+import { residentDreams, residentOptions, residentsFirst } from './resident-coaching';
 import { clip, lowerFirst, sentence, topicOf, topicsOf, uid, upperFirst } from './text';
 
 export interface Option { id: string; label: string }
@@ -44,7 +46,12 @@ export const COACH_STEPS: { key: keyof Omit<CoachAnswers, 'other'>; title: strin
 ];
 
 export function labelFor(key: keyof Omit<CoachAnswers, 'other'>, id: string): string {
-  return COACH_STEPS.find((s) => s.key === key)?.options.find((o) => o.id === id)?.label ?? id;
+  return [...(COACH_STEPS.find((s) => s.key === key)?.options ?? []), ...residentOptions[key]].find((o) => o.id === id)?.label ?? id;
+}
+
+export function coachOptions(index: number, kind: EventKind): Option[] {
+  const step = COACH_STEPS[index];
+  return residentsFirst(kind) ? [...residentOptions[step.key], ...step.options] : [...step.options, ...residentOptions[step.key]];
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -125,7 +132,7 @@ const PROGRESS: Record<string, [string, string]> = {
 };
 const HARDEST: Record<string, [string, string]> = {
   customers: ['Get introduced to two people who could become customers', 'Learn where my first customers actually spend time'],
-  people: ['Get introduced to one connector who knows the people I need', 'Meet the two people who could unlock the next step'],
+  people: ['Ask a community organizer for two introductions to people who have done what I want to do', 'Meet a peer who has reached a similar goal and ask what they did first'],
   next: ['Map my next three steps with someone who has done this', 'Get a blunt read on my plan from someone a few steps ahead'],
   confidence: ['Pitch my idea to a friendly expert and get honest feedback', 'Practice my ask with someone who hears pitches all the time'],
   time: ['Learn how a busy operator protects time for the work that matters', 'Find a collaborator who can take on part of the work'],
@@ -146,6 +153,21 @@ const PEOPLE: Record<string, [string, string]> = {
 
 export async function previewCoachingSynthesis(c: CoachAnswers, variant: number): Promise<{ northStar: string; dreams: DraftDream[] }> {
   await wait(1400 + variant * 200);
+  return coachingSynthesis(c, variant);
+}
+
+export function coachingSynthesis(c: CoachAnswers, variant: number): { northStar: string; dreams: DraftDream[] } {
+  const resident = residentDreams(c, variant);
+  if (resident) {
+    const p = variant % 2;
+    const existing = [
+      PROGRESS[c.progress[0]]?.[1],
+      ...c.hardest.map(id => HARDEST[id]?.[p]),
+      ...c.people.map(id => PEOPLE[id]?.[p]),
+    ].filter((text): text is string => !!text);
+    return { northStar: sentence(resident.goal),
+      dreams: dedupe([resident.pool[0], ...existing, ...resident.pool.slice(1)]).slice(0, [4, 5, 3][variant % 3]).map(mk) };
+  }
   const sitId = c.situation[0] ?? 'new';
   const sit = sitId === 'other' && c.other.trim() ? lowerFirst(clip(c.other, 10)) : SITUATION[sitId] ?? SITUATION.new;
   const prog = PROGRESS[c.progress[0] ?? 'clarity'] ?? PROGRESS.clarity;
