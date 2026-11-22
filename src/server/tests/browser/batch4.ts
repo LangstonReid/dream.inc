@@ -202,7 +202,8 @@ try {
         assert.ok(await send.isEnabled());
         assert.match(await send.getAttribute('class')??'',/btn-accent/);
         assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
-        assert.ok(await send.evaluate(button=>button.getBoundingClientRect().bottom<=window.innerHeight),
+        const sendBounds=await send.boundingBox();
+        assert.ok(sendBounds&&sendBounds.y>=0&&sendBounds.y+sendBounds.height<=viewport.height,
           'Send remains visible with the reason card open');
       }else await page.getByRole('textbox',{name:'Message Ada Park'}).fill('A draft that will not be sent.');
       await page.screenshot({path:`${output}/conversation-${phase}-${size}.png`,animations:'disabled'});

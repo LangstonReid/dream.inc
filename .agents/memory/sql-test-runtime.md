@@ -14,3 +14,9 @@ On NixOS, the downloaded Playwright browser can fail on native shared libraries.
 **Why:** The packaged Chromium runs with the correct native library paths, and the same regression can serialize real HTTP responses without touching demo data.
 
 **How to apply:** Use the installed browser executable via the test runner's override. Keep the web app, fixture database, and authenticated browser contexts on the local test path; deny access to real delivery or matching services.
+
+After editing browser tests under the server package, run the API artifact's production build even if the browser test itself passes.
+
+**Why:** The browser runner transpiles the test without checking its types, while Publish type-checks it with Node's configuration. A browser global used in an assertion passed the browser run but blocked Publish.
+
+**How to apply:** Use Playwright's locator and viewport APIs for layout assertions where possible, rather than adding browser globals to the server's type configuration.
