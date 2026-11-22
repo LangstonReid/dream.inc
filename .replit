@@ -27,3 +27,6 @@ AI_PROVIDER = "openai"
 DREAM_RELATIONAL_BACKEND = "true"
 DREAM_APP_URL = "https://live.dream.inc"
 NOTIFICATION_FROM = "hello@dream.inc"
+
+[userenv.production]
+DREAM_EMAIL_SIGN_IN_ENABLED = "true"
