@@ -4,9 +4,18 @@ export interface IntroductionPerson {id:string;first_name:string;last_name?:stri
 export interface IntroductionContext {
   host:string;hostFirstName?:string;reply_to:string;to:string;reason:string;matchId:string;conversationId?:string;
   a:IntroductionPerson;b:IntroductionPerson;
+  brand?:EventEmailBrand;
 }
+export interface EventEmailBrand {name:string;initials:string;image?:string}
 export interface EmailContent {subject:string;text:string;html:string}
 const escape=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+export function eventEmailMark(brand?:EventEmailBrand){
+  if(!brand)return '';
+  const label=escape(brand.name),mark=brand.image?.startsWith('https://')?
+    `<img src="${escape(brand.image)}" width="48" height="48" alt="" style="vertical-align:middle;border-radius:12px;object-fit:contain">`:
+    `<span style="display:inline-block;vertical-align:middle;padding:12px;background:#5b3fe3;color:white;border-radius:12px">${escape(brand.initials)}</span>`;
+  return `<p style="margin:0 0 18px;font:600 15px Arial,sans-serif">${mark}&nbsp;&nbsp;${label}</p>`;
+}
 const first=(person:IntroductionPerson)=>{
   const value=person.first_name.trim().split(/\s+/)[0];
   if(!value)throw Error('Participant first name unavailable');
@@ -31,7 +40,7 @@ export function introductionEmail(kind:TransactionalEmailType,personId:string,co
   if(kind==='reminder'){
     const subject=`Still want to meet ${first(other)}?`;
     const text=`You have an introduction to ${first(other)} waiting for your answer.\n\n${reason}\n\nSay yes or pass on Dream:\n${matchesUrl}\n\n${host}`;
-    return {subject,text,html:`<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div><p><a href="${escape(matchesUrl)}">View Matches</a></p>`};
+    return {subject,text,html:`${eventEmailMark(context.brand)}<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div><p><a href="${escape(matchesUrl)}">View Matches</a></p>`};
   }
   const introduced=kind==='introduced';
   const id=introduced?context.conversationId:context.matchId;
@@ -41,10 +50,10 @@ export function introductionEmail(kind:TransactionalEmailType,personId:string,co
   const subject=introduced?`You're introduced: ${first(a)} and ${first(b)}`:`${host} thinks you two should talk`;
   const headline=introduced?`You're introduced to ${first(other)}.`:`${hostFirst} thinks you and ${first(other)} should talk.`;
   const action=introduced?'Open the conversation':'See the introduction';
-  return brandedIntroduction(subject,headline,reason,action,href);
+  return brandedIntroduction(subject,headline,reason,action,href,context.brand);
 }
 
-function brandedIntroduction(subject:string,headline:string,reason:string,action:string,href:string):EmailContent {
+function brandedIntroduction(subject:string,headline:string,reason:string,action:string,href:string,brand?:EventEmailBrand):EmailContent {
   const text=`Dream\n\n${headline}\n\n${reason}\n\n${action}: ${href}`;
   // Inline styles and a presentation table keep this usable in desktop and
   // mobile mail clients. There is one link in HTML, one in the text fallback.
@@ -53,6 +62,7 @@ function brandedIntroduction(subject:string,headline:string,reason:string,action
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f4ef"><tr><td align="center" style="padding:24px 16px">
 <div style="max-width:520px;margin:0 auto;padding:28px;text-align:left;background:#fbf9f6;border:1px solid #e6e1d7;border-radius:20px">
 <p style="margin:0 0 24px;color:#5b3fe3;font-family:Georgia,serif;font-size:26px;letter-spacing:-0.03em">Dream</p>
+ ${eventEmailMark(brand)}
 <h1 style="margin:0 0 14px;font-family:Georgia,serif;font-weight:400;font-size:27px;line-height:1.25">${escape(headline)}</h1>
 <p style="margin:0 0 24px;color:#3e3830;font-size:16px;line-height:1.6">${escape(reason)}</p>
 <a href="${escape(href)}" style="display:inline-block;background:#5b3fe3;color:#fff;padding:13px 20px;border-radius:999px;font-size:15px;font-weight:bold;text-decoration:none">${escape(action)}</a>

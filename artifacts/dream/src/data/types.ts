@@ -34,12 +34,15 @@ export interface DreamEvent {
   logoText: string;
   logoImage?: string;
   iconImage?: string;
+  eventLogoPath?: string;
   accent: string;
   brandAccentColor?: string;
   brandTheme?: 'light' | 'dark';
   labelDreams?: string;
   labelGives?: string;
   dateLabel: string;
+  eventDate?: string | null;
+  dateOverride?: string | null;
   location: string;
   strictness: 50 | 60 | 75;
   attendeeLabel: string;

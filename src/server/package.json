@@ -17,12 +17,14 @@
     "test:batch4": "tsx tests/browser/batch4.ts",
     "test:auth-email-links": "tsx tests/browser/auth-email-links.ts",
     "test:attendee-email-sign-in": "tsx tests/browser/attendee-email-sign-in.ts",
+    "test:event-branding": "tsx tests/browser/event-branding.ts",
     "test:synthetic": "tsx tests/synthetic.ts",
     "test:performance": "tsx tests/synthetic.ts --3000"
   },
   "dependencies": {
     "@replit/connectors-sdk": "^0.7.0",
     "@supabase/supabase-js": "^2.119.0",
+    "sharp": "0.34.5",
     "zod": "catalog:",
     "zod-to-json-schema": "^3.25.2"
   },

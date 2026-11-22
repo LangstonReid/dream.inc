@@ -9,6 +9,37 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Save event details or a verified event logo without changing the invite link
+ */
+export const SaveEventBrandingBody = zod.object({
+  "eventId": zod.string(),
+  "details": zod.object({
+  "name": zod.string(),
+  "host": zod.string(),
+  "hostLine": zod.string(),
+  "location": zod.string(),
+  "eventDate": zod.string().describe('A calendar date in YYYY-MM-DD format or an empty string'),
+  "dateOverride": zod.string()
+}).optional(),
+  "logo": zod.string().nullish().describe('Base64 PNG, JPEG or WebP bytes (2 MiB or less), or null to remove')
+})
+
+export const SaveEventBrandingResponse = zod.object({
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
+ * @summary Open a saved event mark or the event's initials
+ */
+export const PublicEventLogoQueryParams = zod.object({
+  "invite": zod.coerce.string()
+})
+
+export const PublicEventLogoResponse = zod.unknown()
+
+
+/**
  * Same-origin JSON POST only. Inspect is read-only. Never cache or log the request or response body.
  * @summary Inspect an attendee email link or explicitly exchange it for a session
  */

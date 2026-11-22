@@ -364,3 +364,17 @@ mtime_ms = 1795382740439
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/249c32d9-2460-432d-ad0e-154c1d06326e/837a91c8-61a8-4e86-9d6f-be26e71b08b6"
 storage_version_token = "1795382795814027"
 content_type = "image/png"
+
+[[outputs]]
+id = "IhMeh33aKqJAk_9t5KjYi"
+uri = "file://generated-artifacts/batch-7/invite-with-logo.png"
+type = "image"
+title = "Batch 7: Mobile invite with an event logo"
+description = "375 px capture of the actual invite page using an isolated event and a logo uploaded through Dream’s server."
+logical_id = "592156f2-8d35-47a2-8d49-235d652e013f"
+content_hash = "sha256:e5c693b586fbeae3d3b3d9ec4d8bb055c9ab8b7dd1280434ca03beaa8c75204a"
+size = 71715
+mtime_ms = 1795383781838
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/592156f2-8d35-47a2-8d49-235d652e013f/12e9006c-1e1b-4bd2-99d7-c7f7ce66ede5"
+storage_version_token = "1795383828013198"
+content_type = "image/png"

@@ -3,7 +3,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
-import { handleNotificationWebhook } from "@workspace/dream-backend";
+import { handleNotificationWebhook, createEventBrandingHandler, publicEventLogo } from "@workspace/dream-backend";
 
 const app: Express = express();
 
@@ -27,6 +27,16 @@ app.use(
   }),
 );
 app.use(cors());
+const eventBranding=createEventBrandingHandler();
+app.post('/api/event-branding',express.json({limit:'2800kb'}),(req,res)=>void eventBranding(req,res));
+app.get('/api/event-logo',(req,res)=>{
+  res.set('Cache-Control','no-store');
+  void publicEventLogo(typeof req.query.invite==='string'?req.query.invite:'').then(logo=>{
+    if(logo?.url)res.redirect(302,logo.url);
+    else if(logo?.image)res.type('png').send(logo.image);
+    else res.sendStatus(404);
+  }).catch(()=>res.sendStatus(404));
+});
 // Svix signs the exact bytes. This route must precede the JSON parser.
 app.post(
   "/api/notification-webhook",

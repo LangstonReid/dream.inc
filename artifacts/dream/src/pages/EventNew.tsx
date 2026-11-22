@@ -1,6 +1,6 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Upload } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { InviteCard } from '@/components/invite-card';
 import { Chip, Page } from '@/components/dream';
@@ -10,6 +10,8 @@ import { slugify } from '@/lib/selectors';
 import { GIVE_CATEGORIES, type DreamEvent, type EventKind, type GiveCategory } from '@/data/types';
 import { cn } from '@/lib/utils';
 import { liveEnabled } from '@/lib/live/client';
+import { editableEvent,eventDateLabel,eventInitials,fileDataUrl,saveEventBranding } from '@/lib/live/event-branding';
+import { EventDetailsFields,EventDetailsPreview,EventLogoField,useLogoPreview } from '@/components/organizer/EventDetailsFields';
 
 import { ACCENT_SWATCHES } from '@/data/content';
 import { demoBase, demoMode } from '@/lib/runtime-mode';
@@ -40,56 +42,49 @@ export function CopyLink({ url }: { url: string }) {
 }
 
 export default function EventNew() {
-  const { state, update, commit } = useStore();
+  const { state, update, commit, refresh } = useStore();
   const [saving, setSaving] = useState(false);
-  const [name, setName] = useState('');
-  const [host, setHost] = useState('');
-  const [line, setLine] = useState('');
+  const [details, setDetails] = useState(editableEvent);
   const [kind, setKind] = useState<EventKind>('Dinner');
-  const [dateLabel, setDateLabel] = useState('');
-  const [location, setLocation] = useState('');
-  const [logo, setLogo] = useState<string | undefined>();
+  const [logo, setLogo] = useState<File | null>(null);
   const [accent, setAccent] = useState(ACCENT_SWATCHES[0]);
   const [cats, setCats] = useState<GiveCategory[]>([...GIVE_CATEGORIES]);
   const [saved, setSaved] = useState<DreamEvent | null>(null);
+  const [created, setCreated] = useState<DreamEvent | null>(null);
   const [err, setErr] = useState('');
 
-  const logoText = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || 'D';
-  const preview = { name, host, hostLine: line, logoText, logoImage: logo, accent, dateLabel: dateLabel || 'Date to be announced', location };
-
-  const onLogo = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 400_000) {
-      setErr('That logo is over 400 KB. Try a smaller PNG or SVG.');
-      return;
-    }
-    setErr('');
-    const r = new FileReader();
-    r.onload = () => setLogo(String(r.result));
-    r.readAsDataURL(file);
-  };
-
-  const valid = name.trim().length > 2 && host.trim().length > 2 && line.trim().length > 5 && cats.length > 0;
+  const logoPreview = useLogoPreview(logo);
+  const {name,host,hostLine,location,eventDate,dateOverride}=details;
+  const valid = name.trim().length > 2 && host.trim().length > 2 && hostLine.trim().length > 5 && cats.length > 0;
 
   const save = async () => {
     setSaving(true); setErr('');
     try {
-    let token = slugify(name) || 'event';
+    if(created){
+      if(logo){
+        setSaved(await saveEventBranding(created.id,state.capture?.userId,undefined,logo));
+        void refresh().catch(()=>undefined);
+      }else setSaved(created);
+      return;
+    }
+    const base = (slugify(name)||'event').slice(0,65).replace(/-$/,'');
+    let token = base.length<3?`event-${base}`:base;
     const taken = new Set([...state.createdEvents.map((e) => e.token), 'long-table', 'foundry-11', 'halyard']);
     let n = 2;
-    while (taken.has(token)) token = `${slugify(name)}-${n++}`;
+    while (taken.has(token)) token = `${base}-${n++}`;
     const ev: DreamEvent = {
       id: `ev-${crypto.randomUUID()}`,
       token,
       name: name.trim(),
       kind,
       host: host.trim(),
-      hostLine: line.trim(),
-      logoText,
-      logoImage: logo,
+      hostLine: hostLine.trim(),
+      logoText: eventInitials(name),
+      logoImage: !liveEnabled&&logo ? await fileDataUrl(logo) : undefined,
       accent,
-      dateLabel: dateLabel.trim() || 'Date to be announced',
+      eventDate,
+      dateOverride: dateOverride.trim(),
+      dateLabel: eventDateLabel(eventDate,dateOverride),
       location: location.trim(),
       strictness: 60,
       attendeeLabel: kind === 'Residents community' ? 'residents' : kind === 'Alumni community' ? 'members' : kind === 'Accelerator cohort' ? 'founders' : 'guests',
@@ -104,9 +99,17 @@ export default function EventNew() {
     };
     const add = (s: typeof state) => ({ ...s, createdEvents: [...s.createdEvents.filter(e => e.id !== ev.id), ev],
       ...(s.capture ? { capture: { ...s.capture, ownedEventIds: [...s.capture.ownedEventIds, ev.id] } } : {}) });
-    if (liveEnabled) await commit(add); else update(add);
+    if (liveEnabled) {
+      await commit(add);
+      if(logo){
+        setCreated(ev);
+        try{setSaved(await saveEventBranding(ev.id,state.capture?.userId,undefined,logo));void refresh().catch(()=>undefined);}
+        catch{setErr('Your event was saved. The logo was not. Try again or continue without a logo.');}
+        return;
+      }
+    }else update(add);
     setSaved(ev);
-    } catch (e) { setErr(e instanceof Error ? e.message : 'The event could not be saved. Please retry.'); }
+    } catch (e) { setErr(created ? 'Your event was saved. The logo was not. Try again or continue without a logo.' : e instanceof Error ? e.message : 'The event could not be saved. Please retry.'); }
     finally { setSaving(false); }
   };
 
@@ -144,10 +147,8 @@ export default function EventNew() {
                 if (valid) save();
               }}
             >
-              <div>
-                <label htmlFor="ev-name" className="label">Event name</label>
-                <input id="ev-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="The Long Table" data-testid="input-event-name" />
-              </div>
+              <EventDetailsFields value={details} set={setDetails} locked={saving||!!created} />
+              <fieldset disabled={saving||!!created}>
               <div>
                 <span className="label">Type</span>
                 <div className="flex flex-wrap gap-2">
@@ -158,39 +159,10 @@ export default function EventNew() {
                   ))}
                 </div>
               </div>
+              </fieldset>
               <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="ev-host" className="label">Host name</label>
-                  <input id="ev-host" className="field" value={host} onChange={(e) => setHost(e.target.value)} placeholder="Celia Marchetti" data-testid="input-host-name" />
-                </div>
-                <div>
-                  <label htmlFor="ev-date" className="label">Date</label>
-                  <input id="ev-date" className="field" value={dateLabel} onChange={(e) => setDateLabel(e.target.value)} placeholder="Saturday, July 18" data-testid="input-event-date" />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="ev-loc" className="label">Where</label>
-                <input id="ev-loc" className="field" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Edgartown, Martha's Vineyard" data-testid="input-event-location" />
-              </div>
-              <div>
-                <label htmlFor="ev-line" className="label">One line from you to guests</label>
-                <textarea id="ev-line" rows={2} maxLength={160} className="field" value={line} onChange={(e) => setLine(e.target.value)} placeholder="I invited every one of you because someone else here needs exactly what you know." data-testid="input-host-line" />
-                <p className="caption mt-1.5">Write it in first person. {160 - line.length} characters left.</p>
-              </div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <span className="label">Logo</span>
-                  <label className="btn btn-outline w-full cursor-pointer" data-testid="button-upload-logo">
-                    <Upload size={16} />
-                    {logo ? 'Replace logo' : 'Upload logo'}
-                    <input type="file" accept="image/*" className="sr-only" onChange={onLogo} disabled={liveEnabled} />
-                  </label>
-                  {liveEnabled && <p className="caption mt-2">Logo upload is coming soon. Your event shows its initials for now.</p>}
-                  {logo && (
-                    <button type="button" className="tlink mt-2 text-[13px]" onClick={() => setLogo(undefined)}>Remove</button>
-                  )}
-                </div>
-                <div>
+                <EventLogoField visible={!!logo} onChange={setLogo} onError={setErr} disabled={saving} />
+                <fieldset disabled={saving||!!created}>
                   <span className="label">Accent color</span>
                   <div className="flex flex-wrap items-center gap-2">
                     {ACCENT_SWATCHES.map((c) => (
@@ -201,9 +173,9 @@ export default function EventNew() {
                       <span className="flex h-full w-full items-center justify-center font-mono text-[11px] text-ink-muted">+</span>
                     </label>
                   </div>
-                </div>
+                </fieldset>
               </div>
-              <div>
+              <fieldset disabled={saving||!!created}>
                 <span className="label">Give categories to show</span>
                 <ul className="divide-y divide-line rounded-xl border border-line">
                   {GIVE_CATEGORIES.map((c) => (
@@ -213,19 +185,16 @@ export default function EventNew() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </fieldset>
               <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
                 <p className="caption">{valid ? 'Looks good.' : 'Add a name, a host, and your line to save.'}</p>
-                <button type="submit" className="btn btn-ink" disabled={!valid || saving} data-testid="button-save-event">{saving ? 'Saving…' : 'Save and get link'}</button>
+                <button type="submit" className="btn btn-ink" disabled={!valid || saving} data-testid="button-save-event">
+                  {saving ? 'Saving…' : created ? logo?'Retry logo upload':'Continue without a logo' : 'Save and get link'}
+                </button>
               </div>
               {err && <p className="text-[13px] text-red-800" role="alert">{err}</p>}
             </form>
-            <div className="lg:sticky lg:top-8">
-              <p className="eyebrow mb-3">Live preview</p>
-              <div className="rounded-[24px] bg-paper-2 p-4 sm:p-6">
-                <InviteCard event={preview} compact action={<span className="btn btn-accent pointer-events-none">Take my seat</span>} />
-              </div>
-            </div>
+            <EventDetailsPreview value={details} accent={accent} image={logoPreview} />
           </div>
         )}
       </Page>

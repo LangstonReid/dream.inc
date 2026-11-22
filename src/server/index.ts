@@ -1,3 +1,4 @@
+export {createEventBrandingHandler,publicEventLogo} from './event-branding.js';
 export {handleCapture} from './http.js';
 export {runWorker,retryRuntimeHealth} from './jobs/worker.js';
 export {providerMode,relationalEnabled} from './config.js';

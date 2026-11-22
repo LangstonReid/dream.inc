@@ -32,6 +32,7 @@ import {
 import { getBaseEvent, getEvents, getMatches, getPerson } from '@/lib/selectors';
 import { useStore } from '@/lib/store';
 import { liveEnabled } from '@/lib/live/client';
+import { savedEventLogo } from '@/lib/live/event-branding';
 
 type FieldKey = keyof BrandingProfile;
 type PlainTextFieldKey =
@@ -174,18 +175,18 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
   const dirty = scope === 'organization'
     ? ORG_KEYS.some((key) => JSON.stringify(draft[key as FieldKey]) !== JSON.stringify(savedDraft[key as FieldKey]))
     : customize !== savedCustomize || draftOverrideKeys !== savedOverrideKeys || effectiveKeys.some((key) => JSON.stringify(draft[key]) !== JSON.stringify(savedDraft[key]));
-  const shareUrl = getShareUrl(draft.slug || event.token);
+  const shareUrl = getShareUrl(liveEnabled ? event.token : draft.slug || event.token);
   const qrData = useQr(shareUrl);
   const contrast = contrastRatio(draft.primaryColor, '#FFFFFF');
   const lowContrast = contrast !== null && contrast < 4.5;
-  const validSlug = !!draft.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug) && draft.slug.length <= 48;
+  const validSlug = liveEnabled || (!!draft.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug) && draft.slug.length <= 48);
   const previewMatches = useMemo(() => getMatches(state)
     .filter((match) => match.eventId === event.id && match.status !== 'skipped' && match.status !== 'archived')
     .slice(0, 2)
     .map((match) => ({ match, a: getPerson(state, match.aId), b: getPerson(state, match.bId) }))
     .filter((row): row is { match: Match; a: Person; b: Person } => !!row.a && !!row.b),
   [state, event.id]);
-  const slugTaken = useMemo(() => getEvents(state).some((item) => {
+  const slugTaken = useMemo(() => !liveEnabled&&getEvents(state).some((item) => {
     if (item.id === event.id) return false;
     const otherSlug = (state.eventBrandingEnabled[item.id] ? state.eventBrandOverrides[item.id]?.slug : undefined) ?? item.token;
     return otherSlug === draft.slug;
@@ -490,12 +491,12 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
             )}
           </section>
 
-          <section className="card p-5 sm:p-7">
+          {!liveEnabled&&<section className="card p-5 sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="eyebrow">01 / Visual identity</p>
                 <h2 className="h3 mt-2">A mark people recognize</h2>
-                <p className="caption mt-2 max-w-[52ch]">{liveEnabled ? 'Logo upload is coming soon. Your event shows its initials for now.' : 'PNG, SVG or JPG · up to 2 MB.'}</p>
+                <p className="caption mt-2 max-w-[52ch]">Preview a logo or square mark.</p>
               </div>
               <ImagePlus className="mt-1 text-ink-muted" size={20} />
             </div>
@@ -532,7 +533,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                 <p className="caption mt-3">Check legibility on both light and dark surfaces.</p>
               </div>
             </div>
-          </section>
+          </section>}
 
           <section className="card p-5 sm:p-7">
             <p className="eyebrow">02 / Color</p>
@@ -576,8 +577,8 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
             <p className="eyebrow">03 / Event identity</p>
             <h2 className="h3 mt-2">The first impression</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {inputControl('eventDisplayName', 'Event display name', draft.eventDisplayName, 80)}
-              {inputControl('organizerDisplayName', 'Organizer display name', draft.organizerDisplayName, 80)}
+              {!liveEnabled&&inputControl('eventDisplayName', 'Event display name', draft.eventDisplayName, 80)}
+              {!liveEnabled&&inputControl('organizerDisplayName', 'Organizer display name', draft.organizerDisplayName, 80)}
               <div className="sm:col-span-2">{inputControl('welcomeHeadline', 'Welcome headline', draft.welcomeHeadline, 90, 'A room full of possibility', true)}</div>
               <div className="sm:col-span-2">
                 <p className="label mb-3">Three value bullets{fieldMeta('valueBullets')}</p>
@@ -629,7 +630,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                 <div className="p-4">
                   {draft.primaryLogo && <img src={draft.primaryLogo} alt="" className="mb-3 max-h-8 max-w-[130px] object-contain" />}
                   <p className="text-[13px] font-medium text-ink">{draft.emailSenderName || 'Your community'}</p>
-                  <p className="mt-2 text-[13px] text-ink-muted">A note about {draft.eventDisplayName || event.name}</p>
+                  <p className="mt-2 text-[13px] text-ink-muted">A note about {liveEnabled?event.name:draft.eventDisplayName || event.name}</p>
                   {draft.emailFooter && <p className="mt-4 border-t border-line pt-3 text-[11px] text-ink-muted">{draft.emailFooter}</p>}
                 </div>
               </div>
@@ -645,7 +646,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
               <label className="label" htmlFor="brand-slug">Event slug{fieldMeta('slug')}</label>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <span className="font-mono text-[13px] text-ink-muted">/i/</span>
-                <input id="brand-slug" className="field font-mono" maxLength={48} value={draft.slug} disabled={orgScope || !customize} onChange={(e) => updateField('slug', cleanBrandSlug(e.target.value))} data-testid="input-brand-slug" />
+                <input id="brand-slug" className="field font-mono" maxLength={48} value={liveEnabled?event.token:draft.slug} disabled={liveEnabled || orgScope || !customize} onChange={(e) => updateField('slug', cleanBrandSlug(e.target.value))} data-testid="input-brand-slug" />
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="caption break-all" data-testid="text-share-url">{shareUrl}</p>
@@ -738,7 +739,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                   </div>
                   {previewTab === 'welcome' ? (
                     <div className="pt-7">
-                      {draft.squareMark || draft.primaryLogo ? <img src={draft.squareMark || draft.primaryLogo || ''} alt="" className={`mb-5 h-11 w-11 rounded-xl ${draft.squareMark ? 'object-contain' : 'object-cover'}`} /> : <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl text-[13px] font-semibold text-white" style={{ background: draft.primaryColor }}>{event.logoText.slice(0, 2)}</div>}
+                      {(liveEnabled?savedEventLogo(event.eventLogoPath):draft.squareMark||draft.primaryLogo) ? <img src={liveEnabled?savedEventLogo(event.eventLogoPath):draft.squareMark||draft.primaryLogo||''} alt="" className="mb-5 h-11 w-11 rounded-xl object-contain" /> : <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl text-[13px] font-semibold text-white" style={{ background: draft.primaryColor }}>{event.logoText.slice(0, 2)}</div>}
                       <p className="text-[9px] uppercase tracking-[0.15em] opacity-60">{draft.organizerDisplayName}</p>
                       <h3 className="mt-2 font-serif text-[26px] leading-[1.1] tracking-tight">{draft.eventDisplayName || event.name}</h3>
                       <p className="mt-2 text-[10px] opacity-60">{event.dateLabel} · {event.location}</p>

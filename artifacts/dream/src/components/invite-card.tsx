@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { DreamEvent } from '@/data/types';
 import { EventMark, eventStyle } from './dream';
 
-export function InviteCard({ event, action, compact }: { event: Pick<DreamEvent, 'name' | 'host' | 'hostLine' | 'logoText' | 'logoImage' | 'iconImage' | 'accent' | 'brandTheme' | 'brandAccentColor' | 'dateLabel' | 'location'>; action?: ReactNode; compact?: boolean }) {
+export function InviteCard({ event, action, compact }: { event: Pick<DreamEvent, 'name' | 'host' | 'hostLine' | 'logoText' | 'logoImage' | 'iconImage' | 'eventLogoPath' | 'accent' | 'brandTheme' | 'brandAccentColor' | 'dateLabel' | 'location'>; action?: ReactNode; compact?: boolean }) {
   return (
     <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className="relative mx-auto w-full max-w-[520px]">
       <div className="card card-lg rotate-0 p-2.5" data-testid="card-invite">

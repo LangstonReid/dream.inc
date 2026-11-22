@@ -23,16 +23,16 @@ export function getEvents(s: StoreState): DreamEvent[] {
     const brand = resolveBranding(patched, defaults, custom);
     return {
       ...patched,
-      name: brand.eventDisplayName,
-      host: brand.organizerDisplayName,
-      logoImage: brand.primaryLogo ?? undefined,
-      iconImage: brand.squareMark ?? undefined,
+      name: s.capture ? event.name : brand.eventDisplayName,
+      host: s.capture ? event.host : brand.organizerDisplayName,
+      logoImage: s.capture ? undefined : brand.primaryLogo ?? undefined,
+      iconImage: s.capture ? undefined : brand.squareMark ?? undefined,
       accent: brand.primaryColor,
       brandAccentColor: brand.accentColor,
       brandTheme: brand.theme,
       labelDreams: brand.labelDreams,
       labelGives: brand.labelGives,
-      token: brand.slug,
+      token: s.capture ? event.token : brand.slug,
       welcomeHeadline: brand.welcomeHeadline,
       welcomeBullets: brand.valueBullets,
       givesIntro: brand.givesIntroCopy,
@@ -45,7 +45,11 @@ export function getEvent(s: StoreState, id: string | undefined): DreamEvent | un
 }
 
 export function organizerEvents(s: StoreState): DreamEvent[] {
-  return getEvents(s).filter(e => !e.archivedAt && (!s.capture || s.capture.ownedEventIds.includes(e.id)));
+  return getEvents(s).filter(e => !e.archivedAt && canManageEvent(s,e.id));
+}
+
+export function canManageEvent(s:StoreState,id:string){
+  return !s.capture||s.capture.ownedEventIds.includes(id)||!!s.capture.managedEventIds?.includes(id);
 }
 
 export function defaultOrganizerEvent(s: StoreState): DreamEvent | undefined {

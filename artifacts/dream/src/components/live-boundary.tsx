@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { liveEnabled } from '@/lib/live/client';
 import { demoMode } from '@/lib/runtime-mode';
 import { accountServiceUnavailable } from '@/lib/live/auth-flow';
+import { canManageEvent } from '@/lib/selectors';
 
 export function LiveBoundary({ children }: { children: ReactNode }) {
   const { state, ready, sync, error, retry, loadInvite } = useStore();
@@ -44,7 +45,7 @@ export function LiveBoundary({ children }: { children: ReactNode }) {
   if (protectedPath && !state.capture?.userId) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   const eventId = location.pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
   const unavailable = /^\/(admin|impact)(\/|$)/.test(location.pathname)
-    || (eventId && eventId !== 'new' && !state.capture?.ownedEventIds.includes(eventId));
+    || (eventId && eventId !== 'new' && !canManageEvent(state,eventId));
   if (unavailable) return <main className="mx-auto max-w-lg px-6 py-20"><h1 className="h3">This page is not available</h1><Link to="/org" className="btn btn-ink mt-6">Your dashboard</Link></main>;
   return <>
     {children}

@@ -11,6 +11,70 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /event-branding:
+    post:
+      operationId: saveEventBranding
+      tags: [capture]
+      summary: Save event details or a verified event logo without changing the invite link
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId]
+              properties:
+                eventId:
+                  type: string
+                details:
+                  type: object
+                  required: [name, host, hostLine, location, eventDate, dateOverride]
+                  properties:
+                    name: { type: string }
+                    host: { type: string }
+                    hostLine: { type: string }
+                    location: { type: string }
+                    eventDate: { type: string, description: A calendar date in YYYY-MM-DD format or an empty string }
+                    dateOverride: { type: string }
+                logo:
+                  type: string
+                  nullable: true
+                  description: Base64 PNG, JPEG or WebP bytes (2 MiB or less), or null to remove
+      responses:
+        "200":
+          description: The saved event
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+        "400": { description: Invalid event details or image }
+        "403": { description: The organizer does not manage this event }
+        "409": { description: The logo changed while saving }
+  /event-logo:
+    get:
+      operationId: publicEventLogo
+      tags: [capture]
+      summary: Open a saved event mark or the event's initials
+      parameters:
+        - in: query
+          name: invite
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Event initials image when a custom logo has not been saved
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        "302": { description: Redirect to the event's stored public logo }
+        "404": { description: No public mark for the supplied invite }
   /attendee-email-link:
     post:
       operationId: attendeeEmailLink

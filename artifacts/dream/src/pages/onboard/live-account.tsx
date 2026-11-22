@@ -39,7 +39,7 @@ export function LiveAccountStep({ ev, draft, set, frame }: StepProps) {
         if(!persistDraftForAuth(draft))throw new Error('Your browser could not keep a copy of your answers. Enable site storage before creating your account. Keep this tab open so your answers are not lost.');
         rememberAuthIntent(address,next);
         const outcome = await signupWithEmail(requireSupabase().auth, {
-          email:address,password,firstName:a.firstName,lastName:a.lastName,
+          email:address,password,firstName:a.firstName,lastName:a.lastName,inviteEventKey:draft.eventId,
           redirectTo:authCallbackUrl(window.location.origin,import.meta.env.BASE_URL,next,'signup'),
         });
         setPassword('');

@@ -29,7 +29,10 @@ import type {
   AttendeeEmailLinkResult,
   CaptureInput,
   CaptureRequest200,
-  HealthStatus
+  HealthStatus,
+  PublicEventLogoParams,
+  SaveEventBranding200,
+  SaveEventBrandingBody
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -58,6 +61,202 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSaveEventBrandingUrl = () => {
+
+
+
+
+  return `/api/event-branding`
+}
+
+/**
+ * @summary Save event details or a verified event logo without changing the invite link
+ */
+export const saveEventBranding = async (saveEventBrandingBody: SaveEventBrandingBody, options?: Parameters<typeof customFetch>[1]): Promise<SaveEventBranding200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SaveEventBranding200>(getSaveEventBrandingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveEventBrandingBody)
+  }
+);}
+
+
+
+
+
+export const getSaveEventBrandingMutationKey = () => ['saveEventBranding'] as const;
+
+export const getSaveEventBrandingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveEventBranding>>, TError,SaveEventBrandingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveEventBranding>>, TError,SaveEventBrandingMutationVariables, TContext> => {
+
+const mutationKey = getSaveEventBrandingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveEventBranding>>, SaveEventBrandingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveEventBranding(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveEventBrandingMutationResult = NonNullable<Awaited<ReturnType<typeof saveEventBranding>>>
+    export type SaveEventBrandingMutationBody = BodyType<SaveEventBrandingBody>
+    export type SaveEventBrandingMutationError = ErrorType<void>
+    export type SaveEventBrandingMutationVariables = {data: BodyType<SaveEventBrandingBody>}
+
+    /**
+ * @summary Save event details or a verified event logo without changing the invite link
+ */
+export const useSaveEventBranding = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveEventBranding>>, TError,SaveEventBrandingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveEventBranding>>,
+        TError,
+        SaveEventBrandingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveEventBrandingMutationOptions(options), queryClient);
+    }
+
+export const getPublicEventLogoUrl = (params: PublicEventLogoParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/event-logo?${stringifiedParams}` : `/api/event-logo`
+}
+
+/**
+ * @summary Open a saved event mark or the event's initials
+ */
+export const publicEventLogo = async (params: PublicEventLogoParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getPublicEventLogoUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPublicEventLogoQueryKey = (params?: PublicEventLogoParams,) => {
+    return [
+    `/api/event-logo`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPublicEventLogoQueryOptions = <TData = Awaited<ReturnType<typeof publicEventLogo>>, TError = ErrorType<void>>(params: PublicEventLogoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicEventLogo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicEventLogoQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicEventLogo>>> = ({ signal }) => publicEventLogo(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicEventLogo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicEventLogoQueryResult = NonNullable<Awaited<ReturnType<typeof publicEventLogo>>>
+export type PublicEventLogoQueryError = ErrorType<void>
+
+
+export function usePublicEventLogo<TData = Awaited<ReturnType<typeof publicEventLogo>>, TError = ErrorType<void>>(
+ params: PublicEventLogoParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicEventLogo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicEventLogo>>,
+          TError,
+          Awaited<ReturnType<typeof publicEventLogo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicEventLogo<TData = Awaited<ReturnType<typeof publicEventLogo>>, TError = ErrorType<void>>(
+ params: PublicEventLogoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicEventLogo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicEventLogo>>,
+          TError,
+          Awaited<ReturnType<typeof publicEventLogo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicEventLogo<TData = Awaited<ReturnType<typeof publicEventLogo>>, TError = ErrorType<void>>(
+ params: PublicEventLogoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicEventLogo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Open a saved event mark or the event's initials
+ */
+
+export function usePublicEventLogo<TData = Awaited<ReturnType<typeof publicEventLogo>>, TError = ErrorType<void>>(
+ params: PublicEventLogoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicEventLogo>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicEventLogoQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getAttendeeEmailLinkUrl = () => {
 

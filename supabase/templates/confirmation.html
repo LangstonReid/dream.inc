@@ -1,3 +1,4 @@
+{{ with .Data.invite_event_key }}<p><img src="{{ $.SiteURL }}/api/event-logo?invite={{ . | urlquery }}" width="64" height="64" alt="Event mark" style="border-radius:14px;object-fit:contain"></p>{{ end }}
 <h2>Confirm your email for Dream</h2>
 <p>Open Dream and press the button on the page to confirm your email.</p>
 <p><a href="{{ if and .RedirectTo (ne .RedirectTo .SiteURL) (ne .RedirectTo (printf "%s/" .SiteURL)) }}{{ .RedirectTo }}{{ else }}{{ .SiteURL }}/auth/callback{{ end }}#flow=signup&amp;type=signup&amp;token_hash={{ .TokenHash }}&amp;email={{ .Email | urlquery }}">Confirm my email</a></p>

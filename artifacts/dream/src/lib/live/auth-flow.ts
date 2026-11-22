@@ -152,9 +152,9 @@ export function hasPasswordRecovery(userId: string | null | undefined): boolean 
 export function clearPasswordRecovery() { try { sessionStorage.removeItem(RECOVERY); } catch { /* Nothing to clear. */ } }
 
 export function accountDestination(
-  state: {capture?: {ownedEventIds: string[]}; attendee: {accounts: Record<string, {memberships: unknown[]}>}},
+  state: {capture?: {ownedEventIds: string[];managedEventIds?:string[]}; attendee: {accounts: Record<string, {memberships: unknown[]}>}},
   userId: string, requested?: string | null,
 ): string {
-  return safeAuthNext(requested) ?? (state.capture?.ownedEventIds.length ? '/org'
+  return safeAuthNext(requested) ?? ((state.capture?.ownedEventIds.length||state.capture?.managedEventIds?.length) ? '/org'
     : state.attendee.accounts[userId]?.memberships.length ? '/matches' : '/org/events/new');
 }

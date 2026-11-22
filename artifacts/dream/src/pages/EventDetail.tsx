@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { joinUrl } from './EventNew';
 import { EventAnalytics } from './org/EventAnalytics';
 import BrandingSettings from '@/components/organizer/BrandingSettings';
+import EventDetailsSettings from '@/components/organizer/EventDetailsSettings';
 import { liveEnabled } from '@/lib/live/client';
 import { useLiveRoomMatches } from '@/lib/live/matches';
 import type { OrganizerMatch } from '@/lib/live/organizer-matching';
@@ -418,7 +419,7 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
 
 /* ---------------- Settings ---------------- */
 function Settings({ ev }: { ev: DreamEvent }) {
-  const { update } = useStore();
+  const { update, state } = useStore();
   const { toast } = useToast();
   const [strict, setStrict] = useState(ev.strictness);
   const [confirm, setConfirm] = useState(false);
@@ -432,8 +433,10 @@ function Settings({ ev }: { ev: DreamEvent }) {
     { v: 75, name: 'Strict', body: 'Fewer, closer matches. Good for small rooms.' },
   ];
 
+  if(liveEnabled&&!state.capture?.ownedEventIds.includes(ev.id))return <EventDetailsSettings key={ev.id} event={ev} />;
   return (
     <div className="flex flex-col gap-6">
+      <EventDetailsSettings key={ev.id} event={ev} />
       <BrandingSettings event={ev} />
 
       <section className="card p-6 sm:p-8">

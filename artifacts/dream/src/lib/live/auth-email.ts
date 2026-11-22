@@ -39,12 +39,13 @@ export async function requestAuthFlowEmail(
  * without changing the existing password or exposing account existence in the UI.
  */
 export async function signupWithEmail(auth: EmailAuth, input: EmailTarget & {
-  password: string; firstName: string; lastName: string;
+  password: string; firstName: string; lastName: string; inviteEventKey?:string;
 }): Promise<SignupEmailResult> {
   const result = await auth.signUp({
     email: normalizedEmail(input.email), password: input.password,
     options: {
-      data: { firstName: input.firstName.trim(), lastName: input.lastName.trim() },
+      data: { firstName: input.firstName.trim(), lastName: input.lastName.trim(),
+        ...(input.inviteEventKey&&/^[a-z0-9][a-z0-9-]{0,99}$/i.test(input.inviteEventKey)?{invite_event_key:input.inviteEventKey}:{}) },
       emailRedirectTo: input.redirectTo,
     },
   });

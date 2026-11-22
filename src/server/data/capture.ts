@@ -3,6 +3,7 @@ import {checked,db,rpc} from './client.js';
 import {prepareEntry} from './entries.js';
 import type {Slots} from '../labeling/types.js';
 import {CaptureStageError} from '../capture-errors.js';
+import {eventDetails,eventDetailsInput} from '../event-branding.js';
 export const itemSchema=z.object({id:z.string(),text:z.string().trim().min(3).max(2000),category:z.string().optional()}).passthrough();
 const profileSchema=z.object({
   northStar:z.string().max(4000).optional(),dreams:z.array(itemSchema).length(3,'Pick your 3 Dreams'),gives:z.array(itemSchema).length(3,'Pick your 3 Gives'),
@@ -31,6 +32,12 @@ export async function savePreferences(actor:string,preferences:unknown){
 }
 export async function saveEvent(actor:string,event:unknown) {
   const e=eventSchema.parse(event);
+  delete e.logoImage;delete e.iconImage;delete e.eventLogoPath;
+  if(e.eventDate!==undefined){
+    const details=eventDetailsInput.parse({name:e.name,host:e.host,hostLine:e.hostLine,location:e.location,
+      eventDate:e.eventDate??'',dateOverride:e.dateOverride??''});
+    Object.assign(e,eventDetails(details));
+  }
   assertSize(e,150000);
   return rpc<string>('capture_save_event',{p_actor:actor,p_event:e});
 }

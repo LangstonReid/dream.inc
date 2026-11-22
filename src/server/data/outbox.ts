@@ -1,5 +1,6 @@
 import {checked,db,rpc} from './client.js';
 import {privateIntroductionReason,type IntroductionContext} from '../notification-templates.js';
+import {eventEmailBrand} from './event-branding.js';
 export interface Notice {id:string;person_id:string;match_id:string;kind:'message'|'introduction'|'introduced'|'reminder';locked_at:string;attempts?:number}
 export const claimNotifications=async()=>[
   ...await rpc<Notice[]>('claim_notifications'),
@@ -43,10 +44,11 @@ export async function introductionContext(n:Notice):Promise<IntroductionContext|
   const people=checked(await db().from('people').select('id,first_name,last_name,email').in('id',[match.person_a,match.person_b]))??[];
   const a=people.find(p=>p.id===match.person_a),b=people.find(p=>p.id===match.person_b);
   if(!a||!b||!organizer?.email)throw Error('Introduction contact unavailable');
-  const host=scope.branding?.organizerDisplayName||event?.presentation?.host||
+  const host=event?.presentation?.host||scope.branding?.organizerDisplayName||
     [organizer.first_name,organizer.last_name].filter(Boolean).join(' ');
   if(!host)throw Error('Event host name unavailable');
-  const context:IntroductionContext={matchId:match.id,host,hostFirstName:organizer.first_name||undefined,reply_to:organizer.email,
+  const context:IntroductionContext={matchId:match.id,host,hostFirstName:host.trim().split(/\s+/)[0],reply_to:organizer.email,
+    brand:event?eventEmailBrand(event):undefined,
     to:n.person_id===a.id?a.email:b.email,reason:match.intro_text,a,b};
   if(n.kind==='introduced'){
     const conversation=checked(await db().from('conversations').select('id').eq('match_id',match.id).single());

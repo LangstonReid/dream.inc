@@ -51,10 +51,12 @@ export default function Invite() {
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium text-ink" data-testid="text-event-name">{event.name}</p>
             <p className="truncate text-[12px] text-ink-muted">Hosted by {event.host}</p>
+            <p className="mt-1 text-[12px] text-ink-muted">{[event.dateLabel,event.location].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
         {demoMode&&<p className="mt-5 rounded-xl border border-line bg-paper-2 p-3 text-[14px]" role="note">Demo invitation: this community is fictional. Joining here will not create a real account or send a confirmation email. For a real signup, use the live invite from your organizer.</p>}
         <h1 className="mt-6 font-display text-[29px] leading-[1.12] tracking-[-0.02em] text-ink sm:text-[36px]" data-testid="text-welcome-headline">{copy.headline}</h1>
+        {event.hostLine&&<blockquote className="mt-4 border-l-2 border-accent pl-3 text-[15px] italic text-ink-2">{event.hostLine}</blockquote>}
         <ul className="mt-5 flex flex-col gap-2.5">
           {copy.bullets.map((b) => (
             <li key={b} className="flex gap-3 text-[15px] leading-[1.45] text-ink-2">

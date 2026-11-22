@@ -156,6 +156,36 @@ export interface HealthStatus {
   worker?: WorkerStatus;
 }
 
+export type SaveEventBrandingBodyDetails = {
+  name: string;
+  host: string;
+  hostLine: string;
+  location: string;
+  /** A calendar date in YYYY-MM-DD format or an empty string */
+  eventDate: string;
+  dateOverride: string;
+};
+
+export type SaveEventBrandingBody = {
+  eventId: string;
+  details?: SaveEventBrandingBodyDetails;
+  /**
+     * Base64 PNG, JPEG or WebP bytes (2 MiB or less), or null to remove
+     * @nullable
+     */
+  logo?: string | null;
+};
+
+export type SaveEventBranding200Data = { [key: string]: unknown };
+
+export type SaveEventBranding200 = {
+  data: SaveEventBranding200Data;
+};
+
+export type PublicEventLogoParams = {
+invite: string;
+};
+
 export type CaptureRequest200 = {
   data: unknown;
 };

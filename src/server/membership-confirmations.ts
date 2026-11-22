@@ -3,6 +3,7 @@ import {confirmationRecipient,type ConfirmationRecipient} from './data/membershi
 import {notificationSettings} from './notification-settings.js';
 import {resendTransport,type NotificationMail,type NotificationTransport} from './notifications.js';
 import {withAttendeeEmailLink} from './email-sign-in.js';
+import {eventEmailMark} from './notification-templates.js';
 
 interface Confirmation {id:string;scope_id:string;person_id:string;locked_at:string;mail:NotificationMail|null}
 type Recipient=ConfirmationRecipient;
@@ -13,7 +14,7 @@ export function membershipConfirmationMail(person:Recipient,settings:ReturnType<
   const profile=new URL('/profile',settings.matchesUrl).href;
   const text=`Hi ${name},\n\nYour profile is saved, and you’ve joined ${event}.\n\nYou can return to your profile here:\n${profile}\n\nWe’ll email you when your host has an introduction for you.\n\nDream`;
   return {from:`Dream <${settings.from}>`,to:[person.to],subject:`You’re in: ${event}`,text,
-    html:`<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div><p><a href="${escape(profile)}">View your profile</a></p>`};
+    html:`${eventEmailMark(person.brand)}<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div><p><a href="${escape(profile)}">View your profile</a></p>`};
 }
 const recipient=confirmationRecipient;
 interface Dependencies {

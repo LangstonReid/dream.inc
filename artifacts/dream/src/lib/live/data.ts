@@ -9,6 +9,7 @@ import type { CaptureInput } from '@workspace/api-client-react';
 export interface CaptureData {
   userId: string | null;
   ownedEventIds: string[];
+  managedEventIds?: string[];
   people: Person[];
   records?: { userId: string; membership: Membership }[];
 }
@@ -21,7 +22,7 @@ function restoreMembership(data: Membership): Membership {
   return { ...data, profile: { ...data.profile, resume: null, raw: { mode: data.mode } } };
 }
 interface Snapshot {
-  events: {id:string;owner_id:string;data:DreamEvent;active:boolean;token:string}[];
+  events: {id:string;owner_id:string;can_manage?:boolean;data:DreamEvent;active:boolean;token:string}[];
   members: {user_id:string | null;event_id:string;data:Membership;first_name:string;last_name:string;email:string}[];
   profile: Partial<LocalAccount>;
   preferences: Pick<StoreState,'organizationBrandDefaults'|'eventBrandingEnabled'|'eventBrandOverrides'|'brandHistory'|'brandFeatureInterests'>;
@@ -74,10 +75,11 @@ export async function loadCapture(user: User | null, base: StoreState): Promise<
     eventBrandOverrides: prefsResult.data?.data.eventBrandOverrides ?? {},
     brandHistory: prefsResult.data?.data.brandHistory ?? {},
     brandFeatureInterests: prefsResult.data?.data.brandFeatureInterests ?? [],
-    role: (eventsResult.data ?? []).some(e => e.owner_id === user.id) ? 'organizer' : 'attendee',
+    role: (eventsResult.data ?? []).some(e => e.owner_id === user.id || e.can_manage) ? 'organizer' : 'attendee',
     createdEvents: (eventsResult.data ?? []).map(e => ({ ...e.data, id: e.id, active: e.active, token: e.token })),
     attendee: { sessionId: user.id, accounts: { [user.id]: account } },
-    capture: { userId: user.id, ownedEventIds: (eventsResult.data ?? []).filter(e => e.owner_id === user.id).map(e => e.id), people,
+    capture: { userId: user.id, ownedEventIds: (eventsResult.data ?? []).filter(e => e.owner_id === user.id).map(e => e.id),
+      managedEventIds: (eventsResult.data ?? []).filter(e => e.can_manage).map(e => e.id), people,
       records: rows.map(r => ({ userId: listId(r), membership: restoreMembership(r.data) })) },
   };
 }

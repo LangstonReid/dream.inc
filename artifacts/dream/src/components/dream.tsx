@@ -1,9 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { avatarTone, initials } from '@/lib/selectors';
 import type { DreamEvent } from '@/data/types';
+import { savedEventLogo } from '@/lib/live/event-branding';
 
 export const SPRING: [number, number, number, number] = [0.34, 1.56, 0.64, 1];
 
@@ -69,10 +70,12 @@ export function Avatar({ name, size = 40, className, seed }: { name: string; siz
   );
 }
 
-export function EventMark({ event, size = 40, className }: { event: Pick<DreamEvent, 'logoText' | 'logoImage' | 'iconImage' | 'accent'>; size?: number; className?: string }) {
-  const mark = event.iconImage ?? event.logoImage;
-  if (mark) {
-    return <img src={mark} alt="" className={cn('shrink-0 rounded-full object-cover border border-line', className)} style={{ width: size, height: size }} />;
+export function EventMark({ event, size = 40, className }: { event: Pick<DreamEvent, 'logoText' | 'logoImage' | 'iconImage' | 'accent' | 'eventLogoPath'>; size?: number; className?: string }) {
+  const mark = savedEventLogo(event.eventLogoPath) ?? event.iconImage ?? event.logoImage;
+  const [failed,setFailed]=useState<string>();
+  if (mark&&mark!==failed) {
+    return <img src={mark} alt="" onError={()=>setFailed(mark)} data-testid="event-logo"
+      className={cn('shrink-0 rounded-full object-contain bg-white border border-line', className)} style={{ width: size, height: size }} />;
   }
   return (
     <span
