@@ -8,6 +8,7 @@ import { gateStep } from '@/lib/attendee/selection';
 import { logFunnel } from '@/lib/attendee/funnel';
 import type { Draft, Step } from '@/lib/attendee/types';
 import { AttendeeError } from '@/components/attendee/attendee-error';
+import { EndedInvite } from './Invite';
 import type { FrameProps, StepProps } from './onboard/types';
 import { ModeStep, TypedStep, FollowupsStep } from './onboard/steps-typed';
 import { CoachStep } from './onboard/steps-coach';
@@ -102,7 +103,8 @@ export default function Onboard() {
   const ev = getEvent(state, eventId);
   if (!eventId) return <Navigate to="/matches" replace />;
   if (!ev) return <AttendeeError title="This link is not working" body="The event could not be found. Ask your host for a fresh link." />;
-  if (!ev.active) return <AttendeeError title={`${ev.name} is closed to new guests`} body="Your host has paused sign-ups for now." event={ev} />;
+  if (ev.archivedAt) return <EndedInvite />;
+  if (!ev.active || ev.registrationClosed) return <AttendeeError title={`${ev.name} is closed to new guests`} body="Your host has paused sign-ups for now." event={ev} />;
   if(params.get('resume')==='1'&&!loadDraft(eventId)&&restart!==eventId){
     const account=state.attendee.sessionId?state.attendee.accounts[state.attendee.sessionId]:null;
     if(account?.memberships.some(m=>m.eventId===eventId))return <AttendeeError event={ev} title="Your profile is already saved" body="You have already joined this community. Open your profile to review or update your information." action={{label:'Open my profile',onClick:()=>nav('/profile')}} />;

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { BarChart3, CreditCard, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore, type Role } from '@/lib/store';
-import { getEvents, getThreads } from '@/lib/selectors';
+import { defaultOrganizerEvent, getThreads, organizerEvents } from '@/lib/selectors';
 import { organization } from '@/data/content';
 import { Avatar, EventMark, Wordmark } from './dream';
 import { liveEnabled, requireSupabase } from '@/lib/live/client';
@@ -38,17 +38,17 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
   const { pathname } = useLocation();
   const role = pathname.startsWith('/org') ? 'organizer' : pathname.startsWith('/admin') ? 'admin' : state.role;
   const routeEventId = pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
-  const currentEventId = routeEventId && getEvents(state).some((event) => event.id === routeEventId)
+  const visibleEvents = organizerEvents(state);
+  const currentEventId = routeEventId && visibleEvents.some((event) => event.id === routeEventId)
     ? routeEventId
-    : getEvents(state).find(e => !state.capture || state.capture.ownedEventIds.includes(e.id))?.id;
+    : defaultOrganizerEvent(state)?.id;
   const allItems = role === 'organizer'
     ? NAV.organizer.map((item) => item.label === 'Dashboard' ? { ...item, to: currentEventId ? `/org/events/${currentEventId}?tab=people` : '/org' } : item)
     : NAV[role];
   const items = liveEnabled ? [
-    ...allItems.filter(i => i.to !== '/org/billing'),
+    ...allItems,
     ...(role === 'organizer' ? [{to:'/org/moderation',label:'Member reports',icon:MessageCircle}] : []),
   ] : allItems;
-  const visibleEvents = getEvents(state).filter(e => !state.capture || state.capture.ownedEventIds.includes(e.id));
   const unread = getThreads(state).filter((t) => t.unread).length;
   const isActive = (it: NavItem) => {
     const path = it.to.split('?')[0];

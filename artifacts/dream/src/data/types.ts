@@ -45,6 +45,8 @@ export interface DreamEvent {
   attendeeLabel: string;
   giveCategories: GiveCategory[];
   active: boolean;
+  archivedAt?: string;
+  registrationClosed?: boolean;
   dreamExamples: { trying: string; help: string }[];
   createdAt: string;
   startsAt?: string;

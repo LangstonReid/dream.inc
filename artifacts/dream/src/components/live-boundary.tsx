@@ -40,9 +40,9 @@ export function LiveBoundary({ children }: { children: ReactNode }) {
   const protectedPath = /^\/(org|home|matches|messages|profile|settings)(\/|$)/.test(location.pathname);
   if (protectedPath && !state.capture?.userId) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   const eventId = location.pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
-  const unavailable = /^\/(admin|impact)(\/|$)/.test(location.pathname) || location.pathname === '/org/billing'
+  const unavailable = /^\/(admin|impact)(\/|$)/.test(location.pathname)
     || (eventId && eventId !== 'new' && !state.capture?.ownedEventIds.includes(eventId));
-  if (unavailable) return <main className="mx-auto max-w-lg px-6 py-20"><h1 className="h3">This page is not available</h1><p className="mt-3">This release supports event hosting and profile capture. Administrative demo tools, billing, and public reports are not enabled.</p><Link to="/org" className="btn btn-ink mt-6">Your dashboard</Link></main>;
+  if (unavailable) return <main className="mx-auto max-w-lg px-6 py-20"><h1 className="h3">This page is not available</h1><Link to="/org" className="btn btn-ink mt-6">Your dashboard</Link></main>;
   return <>
     {children}
     {(sync !== 'saved' || error) && <div className="fixed right-4 top-3 z-[100] max-w-sm rounded-xl border border-line bg-paper p-3 text-[13px] shadow-lg" role={error ? 'alert' : 'status'} data-testid="live-save-status">

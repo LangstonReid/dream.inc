@@ -15,7 +15,7 @@ export async function hydrateVersion(entry:{current_version_id:string;scope_id:s
   if(!existing){
     const chips={...sideChips(entry.side,version.template_id,slots,ref.chips),proof_strength:entry.side==='dream'?null:proofStrength(slots.proof?.value??'')};
     const classified=Object.values(slots).some(s=>s.source==='typed')?await provider.labelEntry({side:entry.side,accepted_text:version.accepted_text,slots,chips,taxonomy:ref.terms}):{...emptyLabels(),...chips,labeler:'chips'};
-    const labels=labelSchema.parse({...emptyLabels(),...classified,...chips,proof_strength:proofStrength(slots.proof?.value??'')});
+    const labels=labelSchema.parse({...emptyLabels(),...classified,...chips});
     const {unknown}=validateTaxonomy(labels,ref.terms);
     labels.matching_fingerprint=fingerprint(labels);
     checked(await db().from('entry_labels').upsert({entry_version_id:version.id,...labels},{onConflict:'entry_version_id',ignoreDuplicates:true}));

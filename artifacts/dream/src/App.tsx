@@ -4,7 +4,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { StoreProvider, useStore } from '@/lib/store';
-import { getEvents } from '@/lib/selectors';
+import { defaultOrganizerEvent, getEvents } from '@/lib/selectors';
 import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import { RoleSwitcher } from '@/components/role-switcher';
 import Landing from '@/pages/Landing';
@@ -100,7 +100,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function OrganizerHome() {
   const { state } = useStore();
-  const event = getEvents(state).find(e => !state.capture || state.capture.ownedEventIds.includes(e.id));
+  const event = defaultOrganizerEvent(state);
   return <Navigate to={event ? `/org/events/${event.id}?tab=people` : '/org/events/new'} replace />;
 }
 

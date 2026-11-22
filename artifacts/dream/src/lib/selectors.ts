@@ -44,6 +44,17 @@ export function getEvent(s: StoreState, id: string | undefined): DreamEvent | un
   return getEvents(s).find((e) => e.id === id);
 }
 
+export function organizerEvents(s: StoreState): DreamEvent[] {
+  return getEvents(s).filter(e => !e.archivedAt && (!s.capture || s.capture.ownedEventIds.includes(e.id)));
+}
+
+export function defaultOrganizerEvent(s: StoreState): DreamEvent | undefined {
+  const owned = organizerEvents(s);
+  if (!s.capture) return owned[0];
+  return owned.find(e => e.token === 'real-pod-pizza-dinner')
+    ?? [...owned].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))[0];
+}
+
 export function getMe(s: StoreState): Person {
   if (s.capture) {
     const id = s.capture.userId ?? '';

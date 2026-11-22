@@ -37,8 +37,9 @@ export async function saveEvent(actor:string,event:unknown) {
 export async function saveMembership(actor:string,input:unknown) {
   const m=membershipSchema.parse(input);assertSize(m,60000);
   const {dreams,gives,...settings}=m.profile;
-  const event=checked(await db().from('events').select('id,active').eq('legacy_id',m.eventId).single());
+  const event=checked(await db().from('events').select('id,archived_at,registration_closed').eq('legacy_id',m.eventId).single());
   if(!event)throw new Error('Event not found');
+  if(event.archived_at||event.registration_closed)throw new Error('This event is not accepting new profiles');
   const scopeRow=checked(await db().from('scopes').select('id').eq('event_id',event.id).single());
   if(!scopeRow)throw new Error('Scope not found');
   const scope=scopeRow.id as string;

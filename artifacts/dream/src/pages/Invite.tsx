@@ -24,12 +24,13 @@ export default function Invite() {
   const forceWelcome = params.get('welcome') === '1';
 
   useEffect(() => {
-    if (!event?.active || (inProgress && !forceWelcome)) return;
+    if (!event?.active || event.registrationClosed || event.archivedAt || (inProgress && !forceWelcome)) return;
     if (draft) logFunnel({ eventId: event.id, session: draft.id, type: 'view', screen: 'welcome' });
-  }, [event?.id, event?.active, inProgress, forceWelcome, draft]);
+  }, [event?.id, event?.active, event?.registrationClosed, event?.archivedAt, inProgress, forceWelcome, draft]);
 
   if (!event) return <AttendeeError title="This link is not working" body="It may have expired or been mistyped. Ask your host for a fresh link." action={{label:'Enter another invite',onClick:()=>nav('/join')}} />;
-  if (!event.active) return <AttendeeError event={event} title={`${event.name} is closed to new guests`} body="Your host has paused sign-ups for now." />;
+  if (event.archivedAt) return <EndedInvite />;
+  if (!event.active || event.registrationClosed) return <AttendeeError event={event} title={`${event.name} is closed to new guests`} body="Your host has paused sign-ups for now." />;
   if (inProgress && !forceWelcome) return <Navigate to={`/onboard?e=${event.id}&resume=1`} replace />;
 
   const copy = welcomeCopy(event);
@@ -96,4 +97,11 @@ export default function Invite() {
       </div>
     </div>
   );
+}
+
+export function EndedInvite() {
+  return <main className="mx-auto max-w-lg px-6 py-20">
+    <h1 className="h3">This event has ended.</h1>
+    <Link to="/" className="btn btn-ink mt-6">Back to Dream</Link>
+  </main>;
 }

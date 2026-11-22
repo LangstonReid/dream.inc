@@ -5,19 +5,19 @@ import {displayReason} from '../matching/reason-display.js';
 
 export async function resolveScope(key:string,includeInactive=false){
   if(/^[0-9a-f-]{36}$/i.test(key)){
-    const scope=checked(await db().from('scopes').select('id,event_id,active,matching_paused').eq('id',key).maybeSingle());
-    if(scope&&(scope.active||includeInactive))return scope;
+    const scope=checked(await db().from('scopes').select('id,event_id,active,matching_paused,matching_min_members,events(archived_at)').eq('id',key).maybeSingle());
+    if(scope&&(scope.active||includeInactive)&&!(scope.events as {archived_at?:string|null}|null)?.archived_at)return scope;
   }
-  const eventQuery=db().from('events').select('id').eq('legacy_id',key);
+  const eventQuery=db().from('events').select('id').eq('legacy_id',key).is('archived_at',null);
   const event=checked(await (includeInactive?eventQuery:eventQuery.eq('active',true)).maybeSingle());
   if(!event)throw Error('Community not found');
-  const scopeQuery=db().from('scopes').select('id,event_id,active,matching_paused').eq('event_id',event.id);
+  const scopeQuery=db().from('scopes').select('id,event_id,active,matching_paused,matching_min_members').eq('event_id',event.id);
   const scope=checked(await (includeInactive?scopeQuery:scopeQuery.eq('active',true)).single());
   return scope!;
 }
 export async function organizerMatches(actor:string,key:string,band:number){
   const scope=await resolveScope(key,true);
-  // Archived events still have counts, but do not offer new matches for review.
+  // An inactive, unarchived event still has counts, without new match cards.
   if(!scope.active)await requireMember(actor,scope.id,true);
   const result=scope.active?await getOrganizerMatches(actor,scope.id,band):{pairs:[],pending:0};
   const [completed, accepted, unlocked]=await Promise.all([
@@ -36,9 +36,11 @@ export async function organizerMatches(actor:string,key:string,band:number){
   const scoreIds=(result.pairs??[]).flatMap(p=>[p.best_ab_score_id,p.best_ba_score_id]).filter(Boolean);
   const scores=scoreIds.length?checked(await db().from('match_scores').select('id,reason').in('id',scoreIds))??[]:[];
   const reasons=new Map(scores.map(s=>[s.id,displayReason(s.reason)]));
-  return {scope:scope.id,completed:completed.count??0,minimumMembers:matchingMinMembers(),pending:result.pending,names,
+  const minimumMembers=scope.matching_min_members??matchingMinMembers();
+  const meetsFloor=(completed.count??0)>=minimumMembers;
+  return {scope:scope.id,completed:completed.count??0,minimumMembers,pending:result.pending,names,
     matchingPaused:!scope.active||scope.matching_paused,matchesMade:accepted.count??0,introsAccepted:unlocked.count??0,
-    pairs:(completed.count??0)<matchingMinMembers()?[]:(result.pairs??[]).map(p=>({...p,aId:identity.get(p.person_a)??p.person_a,bId:identity.get(p.person_b)??p.person_b,
+    pairs:!meetsFloor?[]:(result.pairs??[]).map(p=>({...p,aId:identity.get(p.person_a)??p.person_a,bId:identity.get(p.person_b)??p.person_b,
       reason:reasons.get(p.best_ab>=p.best_ba?p.best_ab_score_id:p.best_ba_score_id)??''}))};
 }
 // Public invite preview: canonical categories only, never profile prose or IDs.
