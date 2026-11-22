@@ -3,6 +3,7 @@ import {beginNotification,claimNotifications,discoverNotifications,finishNotific
 import {introductionEmail,type IntroductionContext,type EmailContent} from './notification-templates.js';
 import {notificationSettings} from './notification-settings.js';
 import {prepareMessageNudge} from './message-nudges.js';
+import {withAttendeeEmailLink} from './email-sign-in.js';
 export {notificationSettings} from './notification-settings.js';
 
 // Retained for optional conversation alerts. Introduction mail uses the three
@@ -34,11 +35,12 @@ export interface NotificationDependencies {
   settings:()=>{from:string;matchesUrl:string};
   logFailure:()=>void;
   message?:(notice:Notice,settings:{from:string;matchesUrl:string})=>Promise<NotificationMail|null>;
+  emailLink?:typeof withAttendeeEmailLink;
 }
 const dependencies:NotificationDependencies={
   discover:discoverNotifications,claim:claimNotifications,begin:beginNotification,context:introductionContext,
   recipient:notificationRecipient,finish:finishNotification,transport:resendTransport,settings:notificationSettings,
-  message:prepareMessageNudge,
+  message:prepareMessageNudge,emailLink:withAttendeeEmailLink,
   logFailure:()=>{process.stderr.write('[notifications] delivery processing failed; durable retry retained\n');},
 };
 // Extension boundary for D: inject a separate discover/handler for digest. Do
@@ -68,7 +70,11 @@ export async function dispatchNotifications(deps:NotificationDependencies=depend
       const mail:NotificationMail={...content,from:host?`"${host}" <${settings.from}>`:settings.from,to:[to],
         ...(context?{reply_to:context.reply_to}:{})};
       // Stable key across crashes, leases and retries. Accepted is not delivered.
-      const providerId=await deps.transport(mail,`dream-notification-${n.id}`);
+      const target=n.kind==='introduced'&&context?.conversationId?`/messages/${context.conversationId}`
+        : n.kind==='introduction'&&context?`/matches/${context.matchId}`:null;
+      const outgoing=target&&deps.emailLink?await deps.emailLink(mail,{source:`notice:${n.id}`,personId:n.person_id,
+        destination:target,origin:settings.matchesUrl}):mail;
+      const providerId=await deps.transport(outgoing,`dream-notification-${n.id}`);
       await deps.finish(n,'submitted',null,providerId);
     }catch{
       deps.logFailure();

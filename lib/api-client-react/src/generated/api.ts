@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AttendeeEmailLinkInput,
+  AttendeeEmailLinkResult,
   CaptureInput,
   CaptureRequest200,
   HealthStatus
@@ -56,6 +58,95 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getAttendeeEmailLinkUrl = () => {
+
+
+
+
+  return `/api/attendee-email-link`
+}
+
+/**
+ * Same-origin JSON POST only. Inspect is read-only. Never cache or log the request or response body.
+ * @summary Inspect an attendee email link or explicitly exchange it for a session
+ */
+export const attendeeEmailLink = async (attendeeEmailLinkInput: AttendeeEmailLinkInput, options?: Parameters<typeof customFetch>[1]): Promise<AttendeeEmailLinkResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AttendeeEmailLinkResult>(getAttendeeEmailLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(attendeeEmailLinkInput)
+  }
+);}
+
+
+
+
+
+export const getAttendeeEmailLinkMutationKey = () => ['attendeeEmailLink'] as const;
+
+export const getAttendeeEmailLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof attendeeEmailLink>>, TError,AttendeeEmailLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof attendeeEmailLink>>, TError,AttendeeEmailLinkMutationVariables, TContext> => {
+
+const mutationKey = getAttendeeEmailLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof attendeeEmailLink>>, AttendeeEmailLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  attendeeEmailLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AttendeeEmailLinkMutationResult = NonNullable<Awaited<ReturnType<typeof attendeeEmailLink>>>
+    export type AttendeeEmailLinkMutationBody = BodyType<AttendeeEmailLinkInput>
+    export type AttendeeEmailLinkMutationError = ErrorType<void>
+    export type AttendeeEmailLinkMutationVariables = {data: BodyType<AttendeeEmailLinkInput>}
+
+    /**
+ * @summary Inspect an attendee email link or explicitly exchange it for a session
+ */
+export const useAttendeeEmailLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof attendeeEmailLink>>, TError,AttendeeEmailLinkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof attendeeEmailLink>>,
+        TError,
+        AttendeeEmailLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAttendeeEmailLinkMutationOptions(options), queryClient);
+    }
 
 export const getCaptureRequestUrl = () => {
 

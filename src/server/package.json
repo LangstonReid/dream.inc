@@ -16,6 +16,7 @@
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "test:batch4": "tsx tests/browser/batch4.ts",
     "test:auth-email-links": "tsx tests/browser/auth-email-links.ts",
+    "test:attendee-email-sign-in": "tsx tests/browser/attendee-email-sign-in.ts",
     "test:synthetic": "tsx tests/synthetic.ts",
     "test:performance": "tsx tests/synthetic.ts --3000"
   },

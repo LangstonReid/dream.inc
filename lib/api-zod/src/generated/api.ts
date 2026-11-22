@@ -9,6 +9,33 @@ import * as zod from 'zod';
 
 
 /**
+ * Same-origin JSON POST only. Inspect is read-only. Never cache or log the request or response body.
+ * @summary Inspect an attendee email link or explicitly exchange it for a session
+ */
+export const attendeeEmailLinkBodyTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
+
+
+export const AttendeeEmailLinkBody = zod.object({
+  "action": zod.enum(['inspect', 'continue', 'sign-out-everywhere']),
+  "token": zod.string().regex(attendeeEmailLinkBodyTokenRegExp).optional().describe('Required for inspect and continue, omitted for sign-out-everywhere.'),
+  "switchAccount": zod.boolean().optional().describe('Required for continue. True only after the user chooses to switch accounts.')
+})
+
+export const AttendeeEmailLinkResponse = zod.object({
+  "status": zod.enum(['preview', 'direct', 'session', 'resent', 'wait', 'limited', 'busy', 'retry', 'unavailable', 'signed-out']),
+  "firstName": zod.string().optional(),
+  "switchAccount": zod.boolean().optional(),
+  "destination": zod.string().optional(),
+  "userId": zod.string().uuid().optional(),
+  "maskedEmail": zod.string().optional(),
+  "session": zod.object({
+  "access_token": zod.string(),
+  "refresh_token": zod.string()
+}).optional()
+})
+
+
+/**
  * Supabase access tokens identify the caller. User IDs, ownership and timestamps
  * are derived by the server, never accepted from the request envelope.
  * Only invite and the eventId-shaped room preview allow anonymous access.

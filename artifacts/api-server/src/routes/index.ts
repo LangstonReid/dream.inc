@@ -1,11 +1,13 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
-import {handleCapture} from '@workspace/dream-backend';
+import {handleCapture,createEmailLinkHandler,resendTransport} from '@workspace/dream-backend';
 import {CaptureRequestBody} from '@workspace/api-zod';
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+const attendeeEmailLink=createEmailLinkHandler(resendTransport);
+router.all('/attendee-email-link',(req,res)=>void attendeeEmailLink(req,res));
 router.post('/capture',(req,res)=>{
   const input=CaptureRequestBody.strict().safeParse(req.body);
   if(!input.success){

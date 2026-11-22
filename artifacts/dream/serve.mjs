@@ -43,6 +43,7 @@ createServer(async (req, res) => {
   } catch {
     return end(res, 400);
   }
+  const emailGate = pathname === '/auth/email' || pathname === '/auth/email/';
   let filename = resolve(root, `.${pathname}`);
   if ((filename !== root && !filename.startsWith(root + sep)) || /[\x00\\]/.test(pathname)) return end(res, 400);
   try {
@@ -56,13 +57,17 @@ createServer(async (req, res) => {
       pathname = '/index.html';
     }
     const ext = extname(filename).toLowerCase();
-    const cache = ext !== '.html' && hashedAsset.test(pathname)
+    const cache = emailGate ? 'no-store' : ext !== '.html' && hashedAsset.test(pathname)
       ? 'public, max-age=31536000, immutable' : 'no-cache';
     const etag = `W/"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}"`;
     res.setHeader('Cache-Control', cache);
     res.setHeader('ETag', etag);
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    if (req.headers['if-none-match']?.split(',').some(value => value.trim() === etag || value.trim() === '*')) {
+    if (emailGate) {
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+    if (!emailGate && req.headers['if-none-match']?.split(',').some(value => value.trim() === etag || value.trim() === '*')) {
       return res.writeHead(304).end();
     }
     res.writeHead(200, { 'Content-Type':mime[ext] ?? 'application/octet-stream', 'Content-Length':info.size });

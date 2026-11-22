@@ -12,7 +12,8 @@ export async function testDatabase(options:{skipMigrations?:readonly string[]}={
     create schema auth;create schema extensions;
     create role anon;create role authenticated;create role service_role bypassrls;
     grant usage on schema public,auth,extensions to anon,authenticated,service_role;
-    create table auth.users(id uuid primary key,email text);
+    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,
+      encrypted_password text,raw_app_meta_data jsonb,banned_until timestamptz,deleted_at timestamptz);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create function auth.role() returns text language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claim.role',true),''),'service_role')$$;
     grant execute on function auth.uid(),auth.role() to anon,authenticated,service_role;

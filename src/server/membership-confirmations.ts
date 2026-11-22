@@ -2,6 +2,7 @@ import {rpc} from './data/client.js';
 import {confirmationRecipient,type ConfirmationRecipient} from './data/membership-confirmations.js';
 import {notificationSettings} from './notification-settings.js';
 import {resendTransport,type NotificationMail,type NotificationTransport} from './notifications.js';
+import {withAttendeeEmailLink} from './email-sign-in.js';
 
 interface Confirmation {id:string;scope_id:string;person_id:string;locked_at:string;mail:NotificationMail|null}
 type Recipient=ConfirmationRecipient;
@@ -20,13 +21,14 @@ interface Dependencies {
   begin:(n:Confirmation,mail:NotificationMail)=>Promise<NotificationMail|null>;
   finish:(n:Confirmation,status:'submitted'|'failed'|'cancelled',providerId?:string)=>Promise<void>;
   transport:NotificationTransport;settings:typeof notificationSettings;logFailure:()=>void;
+  emailLink?:typeof withAttendeeEmailLink;
 }
 const dependencies:Dependencies={
   claim:id=>rpc('claim_membership_confirmations',{p_id:id??null}),recipient,
   begin:(n,mail)=>rpc('begin_membership_confirmation',{p_id:n.id,p_locked_at:n.locked_at,p_mail:mail}),
   finish:(n,status,providerId)=>rpc('finish_membership_confirmation',{
     p_id:n.id,p_locked_at:n.locked_at,p_status:status,p_provider_id:providerId??null}),
-  transport:resendTransport,settings:notificationSettings,
+  transport:resendTransport,settings:notificationSettings,emailLink:withAttendeeEmailLink,
   logFailure:()=>process.stderr.write('[membership confirmation] submission unconfirmed; durable retry retained\n'),
 };
 export async function dispatchMembershipConfirmations(id?:string,deps:Dependencies=dependencies) {
@@ -34,9 +36,12 @@ export async function dispatchMembershipConfirmations(id?:string,deps:Dependenci
     try{
       const person=await deps.recipient(n);
       if(!person){await deps.finish(n,'cancelled');continue;}
-      const mail=await deps.begin(n,n.mail??membershipConfirmationMail(person,deps.settings()));
+      const settings=deps.settings();
+      const mail=await deps.begin(n,n.mail??membershipConfirmationMail(person,settings));
       if(!mail)continue;
-      const providerId=await deps.transport(mail,`dream-membership-confirmation-${n.id}`);
+      const outgoing=deps.emailLink?await deps.emailLink(mail,{source:`membership:${n.id}`,personId:n.person_id,
+        scopeId:n.scope_id,destination:'/profile',origin:settings.matchesUrl}):mail;
+      const providerId=await deps.transport(outgoing,`dream-membership-confirmation-${n.id}`);
       await deps.finish(n,'submitted',providerId);
     }catch{
       deps.logFailure();

@@ -5,6 +5,57 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type AttendeeEmailLinkInputAction = typeof AttendeeEmailLinkInputAction[keyof typeof AttendeeEmailLinkInputAction];
+
+
+export const AttendeeEmailLinkInputAction = {
+  inspect: 'inspect',
+  continue: 'continue',
+  'sign-out-everywhere': 'sign-out-everywhere',
+} as const;
+
+export interface AttendeeEmailLinkInput {
+  action: AttendeeEmailLinkInputAction;
+  /**
+     * Required for inspect and continue, omitted for sign-out-everywhere.
+     * @pattern ^[A-Za-z0-9_-]{43}$
+     */
+  token?: string;
+  /** Required for continue. True only after the user chooses to switch accounts. */
+  switchAccount?: boolean;
+}
+
+export type AttendeeEmailLinkResultStatus = typeof AttendeeEmailLinkResultStatus[keyof typeof AttendeeEmailLinkResultStatus];
+
+
+export const AttendeeEmailLinkResultStatus = {
+  preview: 'preview',
+  direct: 'direct',
+  session: 'session',
+  resent: 'resent',
+  wait: 'wait',
+  limited: 'limited',
+  busy: 'busy',
+  retry: 'retry',
+  unavailable: 'unavailable',
+  'signed-out': 'signed-out',
+} as const;
+
+export interface AttendeeEmailSession {
+  access_token: string;
+  refresh_token: string;
+}
+
+export interface AttendeeEmailLinkResult {
+  status: AttendeeEmailLinkResultStatus;
+  firstName?: string;
+  switchAccount?: boolean;
+  destination?: string;
+  userId?: string;
+  maskedEmail?: string;
+  session?: AttendeeEmailSession;
+}
+
 export type CaptureInputAction = typeof CaptureInputAction[keyof typeof CaptureInputAction];
 
 

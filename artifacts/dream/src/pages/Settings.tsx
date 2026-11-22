@@ -13,6 +13,7 @@ import { isEmail } from '@/lib/attendee/validate';
 import { cn } from '@/lib/utils';
 import { liveEnabled, requireSupabase } from '@/lib/live/client';
 import { authCallbackUrl } from '@/lib/live/auth-flow';
+import { signOutEverywhere } from '@/lib/live/attendee-email-link';
 
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -49,6 +50,7 @@ export default function Settings() {
   const [pwErr, setPwErr] = useState<string | null>(null);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   if (!account || !event) return <NoProfile />;
 
   const patch = (fn: Parameters<typeof patchAccount>[2]) => update((s) => patchAccount(s, account.id, fn));
@@ -187,7 +189,11 @@ export default function Settings() {
 
         <Section title="Session">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <button className="btn btn-outline" onClick={async () => { if (liveEnabled) { try { await retry(); } catch { return; } const result = await requireSupabase().auth.signOut(); if (result.error) { toast({ title: 'Could not sign out', description: result.error.message }); return; } } else update((s) => ({ ...s, attendee: { ...s.attendee, sessionId: null } })); nav(`/i/${event.token}?welcome=1`); }} data-testid="button-logout">Log out on this device</button>
+            <button className="btn btn-outline" onClick={async () => { if (liveEnabled) { try { await retry(); } catch { return; } const result = await requireSupabase().auth.signOut({scope:'local'}); if (result.error) { toast({ title: 'Could not sign out', description: result.error.message }); return; } } else update((s) => ({ ...s, attendee: { ...s.attendee, sessionId: null } })); nav(`/i/${event.token}?welcome=1`); }} data-testid="button-logout">Log out on this device</button>
+            {liveEnabled&&<button type="button" className="btn btn-outline" disabled={signingOut}
+              onClick={async()=>{setSigningOut(true);try{await retry();await signOutEverywhere();nav('/signin',{replace:true});}
+              catch(error){toast({title:error instanceof Error?error.message:'Could not sign out everywhere. Try again.'});}
+              finally{setSigningOut(false);}}}>{signingOut?'Signing out…':'Sign out everywhere'}</button>}
             <button className="btn btn-ghost text-[#9a2a20]" onClick={() => setConfirmDelete(true)} data-testid="button-delete-account">Delete my profile</button>
           </div>
         </Section>

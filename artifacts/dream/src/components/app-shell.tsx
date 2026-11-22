@@ -58,7 +58,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
   const who = liveEnabled ? `${account?.firstName ?? ''} ${account?.lastName ?? ''}`.trim() || account?.email || 'Your account' : role === 'attendee' ? state.me.name : role === 'organizer' ? organization.owner : 'Dream team';
   const sub = liveEnabled ? account?.email ?? 'Organizer' : role === 'attendee' ? 'Attendee' : role === 'organizer' ? organization.name : 'Super admin';
   const signOut = async () => {
-    try { await retry(); await requireSupabase().auth.signOut(); } catch { /* The live save banner keeps the unsaved change visible. */ }
+    try { await retry(); await requireSupabase().auth.signOut({scope:'local'}); } catch { /* The live save banner keeps the unsaved change visible. */ }
   };
 
   return (

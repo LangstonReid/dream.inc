@@ -11,6 +11,40 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /attendee-email-link:
+    post:
+      operationId: attendeeEmailLink
+      tags: [auth]
+      summary: Inspect an attendee email link or explicitly exchange it for a session
+      description: Same-origin JSON POST only. Inspect is read-only. Never cache or log the request or response body.
+      security:
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendeeEmailLinkInput"
+      responses:
+        "200":
+          description: Safe next step, or a fresh attendee session after explicit continuation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendeeEmailLinkResult"
+        "400":
+          description: Invalid data
+        "401":
+          description: Current session is unverified
+        "403":
+          description: Origin is not allowed
+        "404":
+          description: Feature not available
+        "409":
+          description: Link was revoked during exchange
+        "503":
+          description: Service unavailable; retry without replacing the current session
   /capture:
     post:
       operationId: captureRequest
@@ -77,6 +111,49 @@ components:
       type: http
       scheme: bearer
   schemas:
+    AttendeeEmailLinkInput:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [inspect, continue, sign-out-everywhere]
+        token:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: Required for inspect and continue, omitted for sign-out-everywhere.
+        switchAccount:
+          type: boolean
+          description: Required for continue. True only after the user chooses to switch accounts.
+    AttendeeEmailLinkResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [preview, direct, session, resent, wait, limited, busy, retry, unavailable, signed-out]
+        firstName:
+          type: string
+        switchAccount:
+          type: boolean
+        destination:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        maskedEmail:
+          type: string
+        session:
+          $ref: "#/components/schemas/AttendeeEmailSession"
+    AttendeeEmailSession:
+      type: object
+      required: [access_token, refresh_token]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
     CaptureInput:
       type: object
       additionalProperties: false

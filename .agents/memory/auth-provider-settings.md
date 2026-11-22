@@ -40,6 +40,14 @@ Authentication emails should open a passive Dream page. Verify only on an explic
 
 **How to apply:** Preserve redirect destinations and keep credentials out of server-visible URLs. Test both reset and signup with provider-admin generated links, two ordinary GETs, and browser verification with no real email. For secure email changes, prefill the address receiving each message, not the same account address for both codes.
 
+## Keep attendee email credentials out of saved mail
+
+Brand and render event email content before attaching a password-free link. Persist only the ordinary destination in retry snapshots.
+
+**Why:** A raw link stored in an outbox grants the same access as a forwarded email; regenerating it differently on retries also defeats provider deduplication.
+
+**How to apply:** Add the stable link immediately before transport. Leave Supabase account templates and organizer sign-in separate. Enable attendee links only after both the passive page and its protected exchange are ready on the canonical site.
+
 Supabase's recovery verification emits `PASSWORD_RECOVERY`, not `SIGNED_IN`. Treat it as a sign-in for loading the authenticated account; otherwise the password form can depend on the timing of the first background account fetch.
 
 When Supabase has no explicit email redirect, `.RedirectTo` can equal `.SiteURL` instead of being empty. Treat both as a default and append the callback path. The Management API's `mailer_templates_custom_contents` is a map of derived booleans, not another copy of the template bodies.

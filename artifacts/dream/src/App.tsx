@@ -30,6 +30,7 @@ import NotFound from '@/pages/NotFound';
 import { liveEnabled } from '@/lib/live/client';
 import LiveSignIn from '@/pages/LiveSignIn';
 import AuthCallback from '@/pages/AuthCallback';
+import AttendeeEmailLink from '@/pages/AttendeeEmailLink';
 import { LiveBoundary } from '@/components/live-boundary';
 import { demoBase, demoMode, DEMO_START_PATH } from '@/lib/runtime-mode';
 
@@ -121,6 +122,7 @@ function App() {
               <Route path="/join" element={<Join />} />
               <Route path="/signin" element={liveEnabled ? <LiveSignIn /> : <SignIn />} />
               <Route path="/auth/callback" element={liveEnabled ? <AuthCallback /> : <Navigate to="/signin" replace />} />
+              <Route path="/auth/email" element={liveEnabled ? <AttendeeEmailLink /> : <Navigate to="/signin" replace />} />
               <Route path="/i/:token" element={<Invite />} />
               <Route path="/onboard" element={<Onboard />} />
               <Route path="/home" element={<Navigate to="/matches" replace />} />

@@ -32,7 +32,7 @@ export function LiveBoundary({ children }: { children: ReactNode }) {
   }
   // Do not unmount an auth form when its own verification or password update
   // causes the account store to reload.
-  if(location.pathname==='/auth/callback'||location.pathname==='/signin')return <>{children}</>;
+  if(location.pathname==='/auth/callback'||/^\/auth\/email\/?$/.test(location.pathname)||location.pathname==='/signin')return <>{children}</>;
   const wait = !ready || (key && lookup !== key);
   if (wait || (error && !state.capture?.userId) || lookupError) {
     return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper p-6 text-center">
