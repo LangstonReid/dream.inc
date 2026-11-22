@@ -8,6 +8,7 @@ export interface LiveThread {
   notifications:{id:string;kind:string;status:string;failure:string|null}[];
   matchId?:string;conversation?:boolean;lastMessageAt?:string;lastPreview?:string;unread?:number;
   host?:string;dream?:string;give?:string;
+  direction?:'help-you'|'help-other';email?:string|null;
 }
 export interface Inbox {threads:LiveThread[];preferences:{introductions:boolean;messages:boolean};emailConfigured:boolean;smsAvailable:false}
 const empty:Inbox={threads:[],preferences:{introductions:false,messages:false},emailConfigured:false,smsAvailable:false};
@@ -41,6 +42,10 @@ export function useCommunications(accountId?:string) {
     try{
       await captureRequest(response?'respond':'communications',response??payload,accountId);
       if(owner.current!==accountId)return false;
+      if(payload.operation==='preferences'&&typeof payload.messages==='boolean'&&typeof payload.introductions==='boolean'){
+        const preferences={messages:payload.messages,introductions:payload.introductions};
+        setData(old=>({...old,preferences}));
+      }
       await refresh();return true;
     }catch(e){if(owner.current===accountId){mutationError.current=true;setError(e instanceof Error?e.message:'Could not save. Your message has not been cleared.');}return false;}
     finally{mutation.current=false;if(owner.current===accountId)setBusy(false);}

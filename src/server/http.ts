@@ -26,7 +26,7 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     const header=req.headers.authorization;
     const token=typeof header==='string'?header.replace(/^Bearer /i,''):'';
     if(!relationalEnabled()){
-      return res.status(200).json({data:await legacyRequest(body.action,body.payload,token)});
+      return res.status(200).json({data:(await legacyRequest(body.action,body.payload,token))??null});
     }
     if(body.action==='invite')return res.status(200).json({data:await invite(z.string().parse(body.payload))});
     if(body.action==='preview'&&typeof body.payload==='object'&&body.payload!==null&&'eventId' in body.payload){
@@ -86,7 +86,8 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     // Delivery failure must not turn a committed message into a failed send.
     // Durable outbox status is displayed separately from saved conversation data.
     if(body.action==='communications')await dispatchNotifications().catch(()=>undefined);
-    return res.status(200).json({data});
+    // A committed void RPC must still have a data key after JSON serialization.
+    return res.status(200).json({data:data??null});
   }catch(error){
     const parsed=request.safeParse(req.body);
     req.log?.error({event:'capture_failure',action:parsed.success?parsed.data.action:'invalid',

@@ -14,6 +14,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "worker": "tsx jobs/cli.ts",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:batch4": "tsx tests/browser/batch4.ts",
     "test:synthetic": "tsx tests/synthetic.ts",
     "test:performance": "tsx tests/synthetic.ts --3000"
   },
@@ -27,6 +28,7 @@
     "@electric-sql/pglite": "^0.5.16",
     "@electric-sql/pglite-pgvector": "^0.0.17",
     "@types/node": "catalog:",
+    "playwright": "^1.65.1",
     "tsx": "catalog:",
     "typescript": "~5.9.3"
   }

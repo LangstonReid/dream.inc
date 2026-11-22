@@ -9,7 +9,7 @@ const ordered=(rows:ThreadMessage[])=>[...new Map(rows.map(row=>[row.id,row])).v
 export function useLiveThread(conversationId:string|undefined,accountId:string|undefined){
   const [messages,setMessages]=useState<ThreadMessage[]>([]),[cursor,setCursor]=useState<string|null>(null);
   const [error,setError]=useState(''),[connection,setConnection]=useState('Connecting…');
-  const [loading,setLoading]=useState(false);
+  const [loading,setLoading]=useState(false),[ready,setReady]=useState(false);
   const epoch=useRef(0),current=useRef(conversationId),rows=useRef<ThreadMessage[]>([]),reading=useRef('');
   const cursorLoaded=useRef(false),refreshSequence=useRef(0);
   current.current=conversationId;
@@ -23,7 +23,8 @@ export function useLiveThread(conversationId:string|undefined,accountId:string|u
       const delivered=new Set(page.messages.map(m=>m.clientId));
       setMessages(old=>ordered([...old.filter(m=>!m.pending||!delivered.has(m.clientId)),...page.messages]));
       if(!cursorLoaded.current){setCursor(page.nextCursor);cursorLoaded.current=true;}setError('');
-    }catch(e){if(n===epoch.current)setError(e instanceof Error?e.message:'Could not load messages');}
+    }catch{if(n===epoch.current&&sequence===refreshSequence.current)setError('Could not load messages.');}
+    finally{if(n===epoch.current&&sequence===refreshSequence.current)setReady(true);}
   },[conversationId,accountId]);
   const markRead=useCallback(async()=>{
     if(!conversationId||!accountId||document.visibilityState!=='visible'||!document.hasFocus())return;
@@ -35,7 +36,7 @@ export function useLiveThread(conversationId:string|undefined,accountId:string|u
   rows.current=messages;
   useEffect(()=>{void markRead();},[messages,markRead]);
   useEffect(()=>{
-    epoch.current++;setMessages([]);rows.current=[];setCursor(null);cursorLoaded.current=false;setError('');reading.current='';setLoading(false);setConnection('Connecting…');
+    epoch.current++;setMessages([]);rows.current=[];setCursor(null);cursorLoaded.current=false;setError('');reading.current='';setLoading(false);setReady(false);setConnection('Connecting…');
     if(!conversationId||!accountId)return;
     void refresh();
     const channel=supabase?.channel(`thread-${conversationId}-${crypto.randomUUID()}`)
@@ -78,5 +79,5 @@ export function useLiveThread(conversationId:string|undefined,accountId:string|u
     catch(e){if(n===epoch.current)setError(e instanceof Error?e.message:'Could not load older messages');}
     finally{if(n===epoch.current)setLoading(false);}
   };
-  return {messages,cursor,error,connection,send,older,loading};
+  return {messages,cursor,error,connection,send,older,loading,ready,refresh};
 }

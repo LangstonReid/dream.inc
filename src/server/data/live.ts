@@ -50,8 +50,12 @@ export async function publicRoomPreview(key:string){
   const rows=await rpc<{summary:string;prescore:number}[]>('room_preview',{p_event:key});
   previews.set(key,{until:Date.now()+60000,rows});return rows;
 }
+export function attendeeIntroRows(actor:string){
+  return rpc<Array<Record<string,unknown>&{id:string;unlocked:boolean;direction:'help-you'|'help-other';email:string|null;explanation:string}>>(
+    'attendee_intro_matches',{p_actor:actor});
+}
 export async function attendeeMatches(actor:string){
-  const rows=await rpc<Array<Record<string,unknown>&{explanation:string}>>('attendee_intro_matches',{p_actor:actor});
+  const rows=await attendeeIntroRows(actor);
   const ids=rows.filter(row=>row.unlocked).map(row=>String(row.id));
   const conversations=ids.length?checked(await db().from('conversations').select('id,match_id').in('match_id',ids))??[]:[];
   return rows.map(row=>({...row,conversationId:row.unlocked?conversations.find(c=>c.match_id===row.id)?.id??null:null,

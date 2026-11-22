@@ -13,3 +13,4 @@
 - [Classifier factuality](classifier-factuality.md) — Valid taxonomy IDs can still be false; isolate role evidence and pass semantic examples before full paid reruns.
 - [Testing handoff contexts](testing-handoff-contexts.md) — Verify the intended account after handback; a separate attendee context may remain signed out.
 - [Consent privacy boundary](consent-projection-boundary.md) — Check private details inside prose and direct authenticated reads, not only visible contact fields.
+- [Consent success responses](consent-success-responses.md) — A committed void write still needs an explicit JSON acknowledgement; failed rereads are not failed writes.

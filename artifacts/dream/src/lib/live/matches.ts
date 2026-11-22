@@ -41,16 +41,60 @@ export function useLiveRoomMatches(eventId:string,band:number){
 export interface Accepted {id:string;conversationId?:string|null;eventId:string;personId:string;name:string;mine:string;theirs:string;direction:'help-you'|'help-other';explanation:string;createdAt:string;accepted:boolean;declined:boolean;unlocked:boolean;email:string|null;links:Record<string,string>;host:string;score:number}
 export function useLiveAttendeeMatches(accountId?:string){
   const [rows,setRows]=useState<Accepted[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(liveEnabled);
+  const [responses,setResponses]=useState<Record<string,{working:boolean;failed:boolean}>>({});
   const generation=useRef(0);
   const loadedFor=useRef<string|undefined>(undefined);
-  const refresh=useCallback(async()=>{
-    if(!liveEnabled||!accountId)return;
+  const owner=useRef(accountId),writing=useRef(new Set<string>());
+  owner.current=accountId;
+  const refresh=useCallback(async(quiet=false)=>{
+    if(!liveEnabled||!accountId)return true;
     const current=++generation.current;
-    try{const data=await captureRequest<Accepted[]>('matches');if(current===generation.current){loadedFor.current=accountId;setRows(data);setError('');}}
-    catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Could not load matches');}
+    try{
+      const data=await captureRequest<Accepted[]>('matches',undefined,accountId);
+      if(current===generation.current&&owner.current===accountId){loadedFor.current=accountId;setRows(data);setError('');}
+      return true;
+    }
+    catch{
+      if(!quiet&&current===generation.current&&owner.current===accountId)setError('Could not load your matches. Try again in a moment.');
+      return false;
+    }
     finally{if(current===generation.current)setLoading(false);}
   },[accountId]);
-  useEffect(()=>{loadedFor.current=undefined;setRows([]);setError('');setLoading(liveEnabled&&!!accountId);void refresh();const timer=window.setInterval(()=>void refresh(),10000);return()=>{window.clearInterval(timer);generation.current++;};},[refresh,accountId]);
+  useEffect(()=>{
+    loadedFor.current=undefined;writing.current=new Set();setResponses({});setRows([]);setError('');setLoading(liveEnabled&&!!accountId);
+    void refresh();const timer=window.setInterval(()=>void refresh(),10000);
+    const focus=()=>{void refresh();};
+    window.addEventListener('focus',focus);
+    return()=>{window.clearInterval(timer);window.removeEventListener('focus',focus);generation.current++;};
+  },[refresh,accountId]);
+  const respond=async(id:string,accept:boolean)=>{
+    if(!accountId||loadedFor.current!==accountId)return false;
+    const current=rows.find(row=>row.id===id),inFlight=writing.current;
+    if(!current)return false;
+    if(inFlight.has(id)||current.declined||(accept&&current.accepted))return true;
+    inFlight.add(id);
+    setResponses(old=>({...old,[id]:{working:true,failed:false}}));
+    try{
+      await captureRequest<null>(accept?'accept-intro':'decline-intro',{id},accountId);
+    }catch{
+      inFlight.delete(id);
+      if(owner.current===accountId)setResponses(old=>({...old,[id]:{working:false,failed:true}}));
+      return false;
+    }
+    if(owner.current!==accountId){inFlight.delete(id);return false;}
+    generation.current++;
+    // Use only the confirmed local consent immediately. Contact and unlock
+    // are applied from the scoped read, never assumed from our own Yes.
+    setRows(old=>old.map(row=>row.id!==id?row:accept?{...row,accepted:true}:{
+      ...row,declined:true,unlocked:false,conversationId:null,email:null,links:{},theirs:'',name:row.name.split(' ')[0],
+    }));
+    inFlight.delete(id);
+    setResponses(old=>({...old,[id]:{working:false,failed:false}}));
+    // A failed follow-up read is not a failed write. Try again, then the
+    // normal polling/focus read will bring in the latest consent state.
+    void refresh(true).then(ok=>{if(!ok&&owner.current===accountId)void refresh(true);});
+    return true;
+  };
   const matches=useMemo(()=>{
     const grouped=new Map<string,MatchContext[]>();
     for(const row of loadedFor.current===accountId?rows:[]){
@@ -66,6 +110,5 @@ export function useLiveAttendeeMatches(accountId?:string){
     }
     return [...grouped].map(([personId,contexts]):AccountMatch=>{contexts.sort((a,b)=>b.match.score-a.match.score);return {key:personId,personId,best:contexts[0],contexts};});
   },[rows,accountId]);
-  return {matches,error,loading,accepted:new Set((loadedFor.current===accountId?rows:[]).filter(r=>r.accepted).map(r=>r.id)),
-    respond:async(id:string,accept:boolean)=>{await captureRequest(accept?'accept-intro':'decline-intro',{id});await refresh();}};
+  return {matches,error,loading,responses,respond,accepted:new Set((loadedFor.current===accountId?rows:[]).filter(r=>r.accepted).map(r=>r.id))};
 }

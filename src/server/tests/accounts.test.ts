@@ -59,7 +59,7 @@ test('independent authenticated API sessions persist profiles and enforce owner 
     });
     const call=async(token:string,action:string,payload?:unknown)=>{
       let status=200,body:any;
-      const response={setHeader:()=>undefined,status:(code:number)=>{status=code;return response;},json:(value:unknown)=>{body=value;}};
+      const response={setHeader:()=>undefined,status:(code:number)=>{status=code;return response;},json:(value:unknown)=>{body=JSON.parse(JSON.stringify(value));}};
       await handleCapture({method:'POST',headers:{authorization:token?`Bearer ${token}`:undefined},body:{action,payload}},response);
       return {status,body};
     };
@@ -100,7 +100,8 @@ test('independent authenticated API sessions persist profiles and enforce owner 
     assert.equal((await call('other-session','decline-intro',{id:introduction})).status,403);
     assert.equal((await call('host-session','accept-intro',{id:introduction,actor:member})).status,400);
     assert.equal((await call('host-session','decline-intro',{id:'invalid'})).status,400);
-    assert.equal((await call('host-session','accept-intro',{id:introduction})).status,200);
+    assert.deepEqual(await call('host-session','accept-intro',{id:introduction}),{status:200,body:{data:null}},
+      'A saved consent must survive JSON serialization as a success envelope');
     const consent=(await sql.query<{person_a:string;accepted_by_a_at:string|null;accepted_by_b_at:string|null;unlocked_at:string|null}>(
       'select * from matches where id=$1',[introduction])).rows[0];
     assert.ok(consent.person_a===host?consent.accepted_by_a_at:consent.accepted_by_b_at);
@@ -118,7 +119,7 @@ test('independent authenticated API sessions persist profiles and enforce owner 
       returning id`,[first.scope,host,repeatMember,dream.version,repeatGive.version])).rows[0].id;
     assert.equal((await call('host-session','accept-intro',{id:repeatId})).status,200);
     const accepted=await call('repeat-member-session','accept-intro',{id:repeatId});
-    assert.equal(accepted.status,200);
+    assert.deepEqual(accepted,{status:200,body:{data:null}});
     await sql.query('select discover_introduction_notifications()');
     const repeatState=async()=>({
       match:(await sql.query<{unlocked_at:string|null;[key:string]:unknown}>('select * from matches where id=$1',[repeatId])).rows[0],

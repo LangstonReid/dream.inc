@@ -47,7 +47,9 @@ export async function getOrganizerMatches(actor:string,scope:string,band:number)
   const pairs=await rpc<OrganizerPair[]>('organizer_match_cards',{p_actor:actor,p_scope:scope,p_band:band});
   // Only pair_scores drives ranking; version text lookup is a separate
   // authorized projection, never a client read of raw match_scores.
-  const pending=checkedCount(await db().from('scoring_jobs').select('id',{count:'exact',head:true}).eq('scope_id',scope).in('status',['queued','running']));
+  // Scope-wide recomputation and intro lease jobs do not score entry batches.
+  const pending=checkedCount(await db().from('scoring_jobs').select('id',{count:'exact',head:true}).eq('scope_id',scope)
+    .in('status',['queued','running']).in('kind',['score_entry','relabel_entry','retry_score_batches']));
   return {pairs,pending,queuedAndRunning:pending};
 }
 interface OrganizerPair {

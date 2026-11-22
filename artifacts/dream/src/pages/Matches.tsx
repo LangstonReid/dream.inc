@@ -28,12 +28,13 @@ function StrengthTag({ m }: { m: LocalMatch }) {
   return <span className={cn('badge', m.strength === 'Strong' && 'badge-success')}>{m.strength}</span>;
 }
 
-function MatchRow({ am, active, accepted, names, respond }: { am: AccountMatch; active: boolean; accepted: boolean; names: string[]; respond?:(id:string,accept:boolean)=>Promise<void> }) {
+type ResponseState = { working: boolean; failed: boolean };
+const responseError = 'That did not go through. Try again.';
+const waitingOn = (name: string) => `You said yes. Waiting on ${name.trim().split(/\s+/)[0] || 'the other person'}.`;
+
+function MatchRow({ am, active, accepted, names, response, respond }: { am: AccountMatch; active: boolean; accepted: boolean; names: string[]; response?:ResponseState; respond?:(id:string,accept:boolean)=>Promise<boolean> }) {
   const m = am.best.match;
-  const { toast } = useToast();
-  const answer = (yes:boolean) => {
-    void respond?.(m.id,yes).catch(e=>toast({title:'Could not save your response',description:e.message,variant:'destructive'}));
-  };
+  const answer = (yes:boolean) => { void respond?.(m.id,yes); };
   return (
     <li>
       <Link to={`/matches/${m.person.id}?event=${encodeURIComponent(am.best.eventId)}`} className={cn('card-flat flex items-start gap-3 p-4 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent', active && 'border-accent')} data-testid={`card-match-${m.person.id}`}>
@@ -47,18 +48,22 @@ function MatchRow({ am, active, accepted, names, respond }: { am: AccountMatch; 
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             <DirectionTag m={m} />
             <StrengthTag m={m} />
-            {(m.intro || accepted) && <span className="badge">{m.intro ? m.intro.declined ? 'You passed' : m.intro.unlocked ? 'Introduced' : 'Waiting for your yes' : 'Accepted'}</span>}
+            {(m.intro || accepted) && <span className="badge">{m.intro ? m.intro.declined ? 'You passed' : m.intro.unlocked ? 'Introduced' : m.intro.accepted ? 'You said yes' : 'Waiting for your yes' : 'Accepted'}</span>}
           </div>
           <p className="mt-2 truncate font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted" data-testid={`text-match-events-${m.person.id}`}>{names.join(' · ')}</p>
         </div>
         <ChevronRight size={18} className="mt-3 shrink-0 text-ink-muted" />
       </Link>
       {m.intro?.unlocked && <p className="mt-2 text-[14px] text-ink-2">{m.intro.email}{Object.entries(m.intro.links).map(([key,url])=><span key={key}> · <a href={profileHref(url)} target="_blank" rel="noreferrer">{url}</a></span>)}</p>}
-      {m.intro && !m.intro.declined && <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+      {m.intro && !m.intro.declined && <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
         {m.intro.unlocked
           ? <Link className="btn btn-accent h-[52px] flex-1 text-[15px]" to={`/messages/${m.intro.conversationId??m.id}`}>Say hello</Link>
-          : <><button className="btn btn-accent h-[52px] flex-1 text-[15px]" disabled={m.intro.accepted} onClick={()=>answer(true)}>{m.intro.accepted?'Waiting for your yes':'Yes, introduce us'}</button><button className="btn btn-outline h-[52px] flex-1" onClick={()=>answer(false)}>Not now</button></>}
+          : <>{m.intro.accepted
+            ? <p className="flex-1 text-[14px] text-ink-2" role="status">{waitingOn(m.person.name)}</p>
+            : <button className="btn btn-accent h-[52px] flex-1 text-[15px]" disabled={response?.working} onClick={()=>answer(true)}>{response?.working?'Saving…':'Yes, introduce us'}</button>}
+            <button className="btn btn-outline h-[52px] flex-1" disabled={response?.working} onClick={()=>answer(false)}>Not now</button></>}
       </div>}
+      {response?.failed && <p className="mt-2 text-[14px] text-red-800" role="alert">{responseError}</p>}
     </li>
   );
 }
@@ -70,7 +75,7 @@ function profileHref(value:string):string|undefined {
   } catch { return undefined; }
 }
 
-function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: MatchContext; account: LocalAccount; onPick: (eventId: string) => void; live?:{accepted:boolean;respond:(accept:boolean)=>Promise<void>} }) {
+function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: MatchContext; account: LocalAccount; onPick: (eventId: string) => void; live?:{response?:ResponseState;respond:(accept:boolean)=>Promise<boolean>} }) {
   const { state, update } = useStore();
   const nav = useNavigate();
   const { toast } = useToast();
@@ -88,7 +93,7 @@ function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: Mat
   const accept = () => {
     if(live&&m.intro?.unlocked){nav(`/messages/${m.intro.conversationId??m.id}`);return;}
     if(live&&(m.intro?.declined||m.intro?.accepted))return;
-    if(live){void live.respond(true).catch(e=>toast({title:'Could not save your response',description:e.message,variant:'destructive'}));return;}
+    if(live){void live.respond(true);return;}
     // One conversation per person: reuse an existing thread from any event so no messages are lost.
     const tid = anyThread ?? `tx-${account.id}-${m.person.id}`;
     if (!ownThread) {
@@ -108,7 +113,7 @@ function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: Mat
   };
 
   const notNow = () => {
-    if(live){void live.respond(false).then(()=>nav('/matches')).catch(e=>toast({title:'Could not save your response',description:e.message,variant:'destructive'}));return;}
+    if(live){void live.respond(false).then(ok=>{if(ok)nav('/matches');});return;}
     update((s) => patchMembership(s, account.id, membership.eventId, (mm) => ({ ...mm, dismissed: [...mm.dismissed, m.person.id], dismissedTopics: [...mm.dismissedTopics, m.topic] })));
     toast({ title: `Hidden ${first} for ${evName(state, ctx.eventId)}`, description: 'Similar matches in that community will rank lower. Saved on this device only.' });
     nav('/matches');
@@ -152,9 +157,14 @@ function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: Mat
           <dd className="mt-1.5 text-[15px] leading-[1.5] text-ink-2">{m.theirs}</dd>
         </div>}
       </dl>
-      <div className="mt-5 flex flex-col gap-2 border-b border-line pb-5 sm:flex-row">
-        <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} disabled={!!live&&(!!m.intro?.declined||!!m.intro?.accepted&&!m.intro?.unlocked)} data-testid="button-accept-match">{live ? m.intro?.declined ? 'You passed' : m.intro?.unlocked ? 'Say hello' : m.intro?.accepted ? 'Waiting for your yes' : 'Yes, introduce us' : ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>
-        {!ownThread && (!live || !m.intro?.declined&&!m.intro?.unlocked) && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} data-testid="button-not-now">Not now</button>}
+      <div className="mt-5 border-b border-line pb-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {live&&m.intro?.accepted&&!m.intro.unlocked&&!m.intro.declined
+            ? <p className="flex-1 text-[15px] text-ink-2" role="status">{waitingOn(m.person.name)}</p>
+            : <button className="btn btn-accent h-[52px] flex-1 text-[15px]" onClick={accept} disabled={!!live&&(!!m.intro?.declined||live.response?.working)} data-testid="button-accept-match">{live ? m.intro?.declined ? 'You passed' : m.intro?.unlocked ? 'Say hello' : live.response?.working ? 'Saving…' : 'Yes, introduce us' : ownThread || anyThread ? 'Open conversation' : 'Accept'}</button>}
+          {!ownThread && (!live || !m.intro?.declined&&!m.intro?.unlocked) && <button className="btn btn-outline h-[52px] flex-1" onClick={notNow} disabled={live?.response?.working} data-testid="button-not-now">Not now</button>}
+        </div>
+        {live?.response?.failed && <p className="mt-2 text-[14px] text-red-800" role="alert">{responseError}</p>}
       </div>
       <section className="mt-6">
         <h3 className="eyebrow">Why this is a match</h3>
@@ -222,14 +232,14 @@ export default function Matches() {
               </div>
             ) : (
               <ul className="flex flex-col gap-3">
-                {list.map((x) => <MatchRow key={x.key} am={x} active={x.personId === personId} accepted={liveEnabled?live.accepted.has(x.best.match.id):!!threadFor(account, x.personId)} names={x.contexts.map((c) => evName(state, c.eventId))} respond={liveEnabled?live.respond:undefined} />)}
+                {list.map((x) => <MatchRow key={x.key} am={x} active={x.personId === personId} accepted={liveEnabled?live.accepted.has(x.best.match.id):!!threadFor(account, x.personId)} names={x.contexts.map((c) => evName(state, c.eventId))} response={live.responses[x.best.match.id]} respond={liveEnabled?live.respond:undefined} />)}
               </ul>
             )}
             {!liveEnabled&&list.length > 0 && <p className="mt-4 text-[12px] text-ink-muted">Preview matching: ranked in your browser against sample attendees from each community you joined, only where your words and theirs overlap. Nobody is notified.</p>}
           </section>
           <section className={cn(!id && 'hidden lg:block')}>
             {am && ctx ? (
-              <Detail key={`${am.key}-${ctx.eventId}`} am={am} ctx={ctx} account={account} live={liveEnabled?{accepted:live.accepted.has(ctx.match.id),respond:accept=>live.respond(ctx.match.id,accept)}:undefined} onPick={(e) => setParams({ event: e }, { replace: true })} />
+              <Detail key={`${am.key}-${ctx.eventId}`} am={am} ctx={ctx} account={account} live={liveEnabled?{response:live.responses[ctx.match.id],respond:accept=>live.respond(ctx.match.id,accept)}:undefined} onPick={(e) => setParams({ event: e }, { replace: true })} />
             ) : id ? (
               <div className="card-flat p-8 text-center">
                 <p className="display text-[22px]">This match is no longer on your list.</p>

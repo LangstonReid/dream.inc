@@ -210,3 +210,59 @@ mtime_ms = 1795065239777
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/c1199a8d-6115-4915-a9ca-e033c0d9f3fc/c6cc1fd6-a150-44bf-a4fc-4812b8d24360"
 storage_version_token = "1795065309186392"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "1F0fbSlgGr2kuZypKW1HX"
+uri = "file://generated-artifacts/batch-4/conversation-before-desktop.png"
+type = "image"
+title = "Before · desktop"
+description = "Original conversation layout at 1440 × 900."
+logical_id = "add9f93c-2a05-423d-a414-398a6e9571ac"
+content_hash = "sha256:a7922c3b3644e1a78d02fa61ad23a1f7e2923ef6ff180e743bcbdafecbeb4146"
+size = 107009
+mtime_ms = 1795365189538
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/add9f93c-2a05-423d-a414-398a6e9571ac/463999fa-5802-4e38-8cec-2a958064d87c"
+storage_version_token = "1795365551172182"
+content_type = "image/png"
+
+[[outputs]]
+id = "jendDtyWzBnYeMvoeqdWs"
+uri = "file://generated-artifacts/batch-4/conversation-after-desktop.png"
+type = "image"
+title = "After · desktop"
+description = "Centered conversation with the introduction context expanded, at 1440 × 900."
+logical_id = "335422d3-c6fb-4e45-9fe0-a36a3d9cfb76"
+content_hash = "sha256:7d09d6187c0e5b602e7be4e7e4f8d785b0f39855839afa520de073ac83fa6635"
+size = 85741
+mtime_ms = 1795365478130
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/335422d3-c6fb-4e45-9fe0-a36a3d9cfb76/45f1cfca-acb9-427a-a9ca-2b2927b3dd2b"
+storage_version_token = "1795365551646325"
+content_type = "image/png"
+
+[[outputs]]
+id = "d5YP2qfBw0ZNvAcPj4Vxo"
+uri = "file://generated-artifacts/batch-4/conversation-before-375.png"
+type = "image"
+title = "Before · 375px"
+description = "Original conversation layout at 375 × 812."
+logical_id = "ce68eefc-f21e-4e19-9a89-9a22d2f35ea3"
+content_hash = "sha256:0f1be514a8289b409d6dee32c08008554c8d1fb931d8e1ae9551ac9ee5864a28"
+size = 54686
+mtime_ms = 1795365191634
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/ce68eefc-f21e-4e19-9a89-9a22d2f35ea3/d848b382-b1a0-4be1-b8de-e956ba6b5337"
+storage_version_token = "1795365552128205"
+content_type = "image/png"
+
+[[outputs]]
+id = "UoKxTHaX_c9Qsexvbmk8p"
+uri = "file://generated-artifacts/batch-4/conversation-after-375.png"
+type = "image"
+title = "After · 375px"
+description = "New conversation layout with the composer and email switch visible, at 375 × 812."
+logical_id = "afe85f95-d22c-4706-aea4-6d8990d01884"
+content_hash = "sha256:c53b831a521e2556a17f1abd1b884f908f0710f5f2e3bebb67d17c24c399541d"
+size = 50513
+mtime_ms = 1795365479990
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/afe85f95-d22c-4706-aea4-6d8990d01884/c84f9095-0eea-4918-802c-19c061773ec6"
+storage_version_token = "1795365552593178"
+content_type = "image/png"
