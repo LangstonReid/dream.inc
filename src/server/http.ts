@@ -77,7 +77,7 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
         else{
           data=await acceptPair(actor,p.scope,p.a,p.b);
           const m=await matchForIntro(String(data));
-          if(!m.match.intro_text&&await claimIntro(p.scope,String(data)))try{await saveIntro(String(data),await providerForScope(p.scope).writeIntro({dream:m.dream,give:m.give}));}
+          if(!m.match.intro_text&&await claimIntro(p.scope,String(data)))try{await saveIntro(String(data),await providerForScope(p.scope).writeIntro(m.input));}
           catch{await releaseIntro(String(data));await enqueueIntroRetry(p.scope);}
         }
         break;

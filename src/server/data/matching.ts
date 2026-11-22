@@ -73,8 +73,20 @@ export async function markSeen(actor:string,scope:string,a:string,b:string) {
 export async function matchForIntro(id:string) {
   const match=checked(await db().from('matches').select('*').eq('id',id).single());
   if(!match)throw new Error('Match not found');
-  const texts=await versionTexts([match.matched_dream_version_id,match.matched_give_version_id]);
-  return {match,dream:texts.find(t=>t.id===match.matched_dream_version_id)?.accepted_text??'',give:texts.find(t=>t.id===match.matched_give_version_id)?.accepted_text??''};
+  const [versions,people]=await Promise.all([
+    db().from('entry_versions').select('id,accepted_text,entries!entry_versions_entry_id_fkey!inner(person_id,side)').in('id',[match.matched_dream_version_id,match.matched_give_version_id]).then(checked),
+    db().from('people').select('id,first_name').in('id',[match.person_a,match.person_b]).then(checked),
+  ]);
+  const names=new Map((people??[]).map(person=>[person.id,person.first_name?.trim().split(/\s+/)[0]]));
+  const find=(id:string)=>{
+    const row=versions?.find(version=>version.id===id);
+    const entry=row?.entries as unknown as {person_id:string;side:'dream'|'give'}|undefined;
+    const first=entry&&names.get(entry.person_id);
+    if(!row?.accepted_text||!entry||!first)throw Error('Matched text or first name unavailable');
+    return {text:row.accepted_text,first,side:entry.side};
+  };
+  const dream=find(match.matched_dream_version_id),give=find(match.matched_give_version_id);
+  return {match,input:{dream:dream.text,give:give.text,dreamer:dream.first,giver:give.first,counterpartSide:give.side}};
 }
 export async function saveIntro(id:string,text:string) {checked(await db().from('matches').update({intro_text:text}).eq('id',id).is('intro_text',null));}
 export async function pendingIntros(scope:string) {

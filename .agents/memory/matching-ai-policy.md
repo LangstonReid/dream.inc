@@ -25,3 +25,9 @@ Use the owner's `OPENAI_API_KEY` as Dream's sole OpenAI credential; do not fall 
 **Why:** The owner explicitly requested their own key be the main and only OpenAI key.
 
 **How to apply:** Preserve direct OpenAI authentication for the application. Saving or replacing this credential alone does not authorize paid calls or provider activation.
+
+Keep introduction copy separate from the short scoring explanation.
+
+**Why:** The owner wants one readable sentence naming both attendees and explaining what each brings. The scoring explanation limit previously cut those sentences off mid-thought.
+
+**How to apply:** Use first names only and allow 22 words consistently across the attendee match, conversation, and introduction emails. Keep the scoring explanation limit and weights unchanged, and preserve pre-consent sanitization.

@@ -1,10 +1,9 @@
-import {displayReason} from './matching/reason-display.js';
+import {displayIntroductionReason} from './matching/reason-display.js';
 export type TransactionalEmailType='introduction'|'introduced'|'reminder';
 export interface IntroductionPerson {id:string;first_name:string;last_name?:string;email?:string}
 export interface IntroductionContext {
-  host:string;reply_to:string;to:string;reason:string;
+  host:string;hostFirstName?:string;reply_to:string;to:string;reason:string;matchId:string;conversationId?:string;
   a:IntroductionPerson;b:IntroductionPerson;
-  dream?:{person_id:string;text:string};give?:{person_id:string;text:string};
 }
 export interface EmailContent {subject:string;text:string;html:string}
 const escape=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -13,7 +12,6 @@ const first=(person:IntroductionPerson)=>{
   if(!value)throw Error('Participant first name unavailable');
   return value;
 };
-const full=(person:IntroductionPerson)=>[person.first_name,person.last_name].filter(Boolean).join(' ');
 export function privateIntroductionReason(reason:string,people:IntroductionPerson[]):string {
   for(const person of people){
     for(const value of [person.email,person.last_name].filter((value):value is string=>!!value)){
@@ -29,22 +27,35 @@ export function introductionEmail(kind:TransactionalEmailType,personId:string,co
   const {a,b,host}=context;
   if(personId!==a.id&&personId!==b.id)throw Error('Notification recipient is not a participant');
   const other=personId===a.id?b:a;
-  let subject:string,text:string;
-  if(kind==='introduced'){
-    if(!a.email||!b.email||!context.dream||!context.give)throw Error('Introduction details unavailable');
-    const dreamer=context.dream.person_id===a.id?a:b;
-    const giver=context.give.person_id===a.id?a:b;
-    subject=`You're introduced: ${first(a)} and ${first(b)}`;
-    text=`${full(a)}: ${a.email}\n${full(b)}: ${b.email}\n\n${displayReason(context.reason)}\n\n${full(dreamer)}'s Dream:\n${context.dream.text}\n\n${full(giver)}'s Give:\n${context.give.text}\n\n${first(dreamer)}, as the dreamer, why not write first?`;
-  }else{
-    // Only first names and the reason enter pre-consent templates. Context is
-    // projected server-side, with contact strings removed from the reason.
-    subject=kind==='introduction'?`${host} thinks you two should talk`:`Still want to meet ${first(other)}?`;
-    const reason=displayReason(privateIntroductionReason(context.reason,[a,b]));
-    text=kind==='introduction'
-      ?`I think you and ${first(other)} should talk.\n\n${reason}\n\nReview your introduction on Dream:\n${matchesUrl}\n\n${host}`
-      :`You have an introduction to ${first(other)} waiting for your answer.\n\n${reason}\n\nSay yes or pass on Dream:\n${matchesUrl}\n\n${host}`;
+  const reason=displayIntroductionReason(kind==='introduced'?context.reason:privateIntroductionReason(context.reason,[a,b]));
+  if(kind==='reminder'){
+    const subject=`Still want to meet ${first(other)}?`;
+    const text=`You have an introduction to ${first(other)} waiting for your answer.\n\n${reason}\n\nSay yes or pass on Dream:\n${matchesUrl}\n\n${host}`;
+    return {subject,text,html:`<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div><p><a href="${escape(matchesUrl)}">View Matches</a></p>`};
   }
-  const button=kind==='introduced'?'':`<p><a href="${escape(matchesUrl)}">View Matches</a></p>`;
-  return {subject,text,html:`<div style="font-family: sans-serif; white-space: pre-wrap">${escape(text)}</div>${button}`};
+  const introduced=kind==='introduced';
+  const id=introduced?context.conversationId:context.matchId;
+  if(!id)throw Error('Introduction link unavailable');
+  const href=new URL(`/${introduced?'messages':'matches'}/${encodeURIComponent(id)}`,matchesUrl).href;
+  const hostFirst=(context.hostFirstName??host).trim().split(/\s+/)[0];
+  const subject=introduced?`You're introduced: ${first(a)} and ${first(b)}`:`${host} thinks you two should talk`;
+  const headline=introduced?`You're introduced to ${first(other)}.`:`${hostFirst} thinks you and ${first(other)} should talk.`;
+  const action=introduced?'Open the conversation':'See the introduction';
+  return brandedIntroduction(subject,headline,reason,action,href);
+}
+
+function brandedIntroduction(subject:string,headline:string,reason:string,action:string,href:string):EmailContent {
+  const text=`Dream\n\n${headline}\n\n${reason}\n\n${action}: ${href}`;
+  // Inline styles and a presentation table keep this usable in desktop and
+  // mobile mail clients. There is one link in HTML, one in the text fallback.
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(subject)}</title></head>
+<body style="margin:0;background:#f6f4ef;color:#1d1107;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f4ef"><tr><td align="center" style="padding:24px 16px">
+<div style="max-width:520px;margin:0 auto;padding:28px;text-align:left;background:#fbf9f6;border:1px solid #e6e1d7;border-radius:20px">
+<p style="margin:0 0 24px;color:#5b3fe3;font-family:Georgia,serif;font-size:26px;letter-spacing:-0.03em">Dream</p>
+<h1 style="margin:0 0 14px;font-family:Georgia,serif;font-weight:400;font-size:27px;line-height:1.25">${escape(headline)}</h1>
+<p style="margin:0 0 24px;color:#3e3830;font-size:16px;line-height:1.6">${escape(reason)}</p>
+<a href="${escape(href)}" style="display:inline-block;background:#5b3fe3;color:#fff;padding:13px 20px;border-radius:999px;font-size:15px;font-weight:bold;text-decoration:none">${escape(action)}</a>
+</div></td></tr></table></body></html>`;
+  return {subject,text,html};
 }

@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {rpc} from './client.js';
 import {attendeeIntroRows} from './live.js';
-import {displayReason} from '../matching/reason-display.js';
+import {displayIntroductionReason} from '../matching/reason-display.js';
 const id=z.string().uuid();
 export const conversationPayload={
   conversations:z.object({}).strict(),
@@ -20,6 +20,6 @@ export async function liveConversation(actor:string,action:ConversationAction,pa
   return threads.map(thread=>{
     const card=thread.unlocked?cards.get(thread.matchId):undefined;
     return {...thread,direction:card?.direction,email:card?.unlocked?card.email:null,
-      reason:displayReason(card?.explanation||thread.reason)};
+      reason:displayIntroductionReason(card?.explanation||thread.reason)};
   });
 }

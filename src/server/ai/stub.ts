@@ -46,7 +46,9 @@ export class StubProvider implements AIProvider {
     return candidates.map(c=>({candidateId:c.candidateId,total:c.prescore,reason:'stub',
       dims:{direct:c.prescore*.4,indirect:c.prescore*.1,velocity:c.prescore*.1,context:c.prescore*.2,actionability:c.prescore*.2}}));
   }
-  async writeIntro(match:{dream:string;give:string}):Promise<string>{
-    return `You both agreed to connect about "${match.dream}" and "${match.give}".`;
+  async writeIntro(match:import('./types.js').IntroDraft):Promise<string>{
+    return match.counterpartSide==='dream'
+      ?`${match.dreamer} and ${match.giver} can discuss how their goals fit together.`
+      :`${match.dreamer} is looking for help that ${match.giver} has offered to discuss.`;
   }
 }

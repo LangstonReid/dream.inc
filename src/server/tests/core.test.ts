@@ -35,5 +35,5 @@ test('stub scores and intros have no network dependency',async()=>{
   const p=new StubProvider();
   const scores=await p.scoreCandidates('a',[{candidateId:'b',prescore:62,text:'b',parts:{}}]);
   assert.equal(scores[0].total,62);assert.equal(scores[0].reason,'stub');
-  assert.match(await p.writeIntro({dream:'learn',give:'teach'}),/learn.*teach/);
+  assert.match(await p.writeIntro({dream:'learn',give:'teach',dreamer:'Avery',giver:'Jordan'}),/Avery.*Jordan/);
 });

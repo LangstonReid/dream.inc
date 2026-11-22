@@ -20,7 +20,7 @@ test('unpaid offline contract dry-run validates all request shapes and response 
         usage:{prompt_tokens:11,total_tokens:11},
       });
       assert.equal(body.reasoning_effort,'minimal');
-      assert.equal(body.max_completion_tokens,8192);
+      assert.equal(body.max_completion_tokens,body.response_format.json_schema.name==='dream_why'?512:8192);
       assert.equal(body.response_format.type,'json_schema');
       assert.equal(body.response_format.json_schema.strict,true);
       assert.equal(body.response_format.json_schema.schema.type,'object');
@@ -30,7 +30,7 @@ test('unpaid offline contract dry-run validates all request shapes and response 
         no_signal:{who_tags:null,self_tags:null,provider_tags:null,who_for_tags:null}}
         :body.response_format.json_schema.name==='dream_score'
           ?{scores:[{candidateId:'c0',dims:{direct:80,indirect:20,velocity:60,context:70,actionability:90},total:75,reason:'Specific relevant experience'}]}
-          :{text:'You both have relevant experience to discuss.'};
+          :{text:'Avery wants to learn SQL, and Jordan has experience teaching it.'};
       return Response.json({choices:[{message:{content:JSON.stringify(value)},finish_reason:'stop'}],
         usage:{prompt_tokens:100,completion_tokens:40,prompt_tokens_details:{cached_tokens:20}}});
     },
@@ -45,7 +45,8 @@ test('unpaid offline contract dry-run validates all request shapes and response 
     assert.equal((await p.embed(['one','two']))[0].length,1536);
     const score=await p.scoreCandidates('Learn SQL',[{candidateId:'original-version-id',text:'Teach SQL',prescore:80,parts:{}}]);
     assert.equal(score[0].candidateId,'original-version-id');
-    assert.match(await p.writeIntro({dream:'Learn SQL',give:'Teach SQL'}),/experience/);
+    assert.match(await p.writeIntro({dream:'Learn SQL',give:'Teach SQL',dreamer:'Avery',giver:'Jordan'}),/experience/);
+    assert.match(bodies[3].messages[0].content,/one complete plain sentence of at most 22 words/);
     assert.deepEqual(bodies.map(b=>b.model),[LABEL_MODEL,EMBEDDING_MODEL,SCORING_MODEL,SCORING_MODEL]);
     assert.equal(settled.length,4);
     assert.deepEqual(settled[0].slice(1),[100,40,20]);

@@ -1,7 +1,9 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowLeft,Check,ChevronDown,Copy} from 'lucide-react';
+import {ArrowLeft,ChevronDown,MoreHorizontal} from 'lucide-react';
 import {Avatar} from '@/components/dream';
+import {EmailChip,introductionLabels} from '@/components/attendee/introduction-details';
+import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import type {LiveThread} from '@/lib/live/communications';
 import type {ThreadMessage} from '@/lib/live/thread';
 import {cn} from '@/lib/utils';
@@ -11,7 +13,7 @@ export interface LiveThreadViewProps{
   historyLoading:boolean;initialLoading:boolean;error:string;retryLoading:()=>void;older:()=>void;
   busy:boolean;sending:boolean;text:string;onText:(value:string)=>void;onSend:()=>void;
   suggested:boolean;alerts:boolean;alertConfirmation:string;onAlerts:(on:boolean)=>void;
-  accept:()=>void;safety:ReactNode;
+  accept:()=>void;options:ReactNode;
 }
 
 function PlainMessage({text}:{text:string}){
@@ -32,7 +34,6 @@ export function LiveThreadView(p:LiveThreadViewProps){
   const hasMessages=messages.length>0;
   const hasSent=messages.some(m=>!m.pending);
   const [open,setOpen]=useState(!hasMessages);
-  const [copyStatus,setCopyStatus]=useState<'idle'|'copied'|'failed'>('idle');
   const pane=useRef<HTMLDivElement>(null);
   const nearBottom=useRef(true);
   const anchor=useRef<{height:number;top:number}|null>(null);
@@ -57,43 +58,38 @@ export function LiveThreadView(p:LiveThreadViewProps){
   },[lastId,lastFrom,open]);
 
   const loadOlder=()=>{const el=pane.current;if(el)anchor.current={height:el.scrollHeight,top:el.scrollTop};p.older();};
-  const copy=async()=>{
-    if(!thread.email)return;
-    try{await navigator.clipboard.writeText(thread.email);setCopyStatus('copied');}
-    catch{setCopyStatus('failed');}
-  };
-  useEffect(()=>{
-    if(copyStatus==='idle')return;
-    const timer=window.setTimeout(()=>setCopyStatus('idle'),2000);
-    return()=>window.clearTimeout(timer);
-  },[copyStatus]);
-
   const locked=!thread.unlocked;
-  const labels=thread.direction==='help-other'
-    ?{dream:'Their Dream',give:'Your Give'}
-    :{dream:'Your Dream',give:'Their Give'};
+  const labels=introductionLabels(thread.direction??'help-you',first);
   const canSend=!locked&&!p.busy&&!p.sending&&!!p.text.trim();
 
   return <div className="mx-auto flex h-[calc(100dvh-56px)] w-full max-w-[680px] flex-col lg:h-[100dvh]" data-testid="live-thread-view">
     <header className="shrink-0 border-b border-line px-4 pb-3 pt-3 sm:px-6">
       <Link to="/matches" className="tlink inline-flex min-h-[44px] items-center gap-1.5 text-[14px]" data-testid="link-back-matches"><ArrowLeft size={15} aria-hidden/>Matches</Link>
-      <div className="flex items-center gap-3">
-        <Avatar name={thread.name} size={40}/>
-        <div className="min-w-0 flex-1">
-          <h1 className="person-name truncate" data-testid="text-thread-name">{thread.name}</h1>
-          <p className="caption truncate">{thread.eventName}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 grow basis-[166px] items-center gap-3">
+          <Avatar name={thread.name} size={40}/>
+          <div className="min-w-0">
+            <h1 className="person-name truncate" data-testid="text-thread-name">{thread.name}</h1>
+            <p className="caption truncate">{thread.eventName}</p>
+          </div>
         </div>
-        {thread.unlocked&&thread.email&&<button type="button" onClick={()=>void copy()} className="chip min-h-[40px] max-w-[53%] px-3 py-1 text-[13px]" aria-label={`Copy email address ${thread.email}`} title={thread.email} data-testid="button-copy-email">
-          {copyStatus==='copied'?<Check size={14} aria-hidden/>:<Copy size={14} aria-hidden/>}
-          <span className="select-text truncate">{copyStatus==='copied'?'Copied':thread.email}</span>
-        </button>}
+        <div className="flex max-w-full items-center gap-2 min-[420px]:ml-auto">
+        {thread.unlocked&&thread.email&&<EmailChip email={thread.email} className="max-w-full"/>}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" className="icon-btn h-10 w-10 shrink-0 border border-line" aria-label="Conversation options" title="Conversation options">
+              <MoreHorizontal size={18} aria-hidden/>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" sideOffset={7} className="card max-h-[75dvh] w-[min(320px,calc(100vw-32px))] overflow-y-auto p-4" aria-label="Conversation options">
+            {p.options}
+          </PopoverContent>
+        </Popover>
+        </div>
       </div>
-      <p className={cn('caption mt-1',copyStatus!=='failed'&&'sr-only')} role="status">
-        {copyStatus==='copied'?'Email address copied.':copyStatus==='failed'?'Could not copy the email address.':''}
-      </p>
     </header>
 
-    <section className="shrink-0 px-4 pt-3 sm:px-6" aria-labelledby="why-heading">
+    <section className="max-h-[36dvh] shrink-0 overflow-y-auto overscroll-contain px-4 pt-3 sm:max-h-[45dvh] sm:px-6" aria-labelledby="why-heading">
       <div className="card-flat px-4 py-3">
         {hasSent?<button type="button" className="flex min-h-[36px] w-full items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-lg"
           aria-expanded={open} aria-controls="why-body" onClick={()=>setOpen(o=>!o)} data-testid="button-toggle-why">
@@ -109,7 +105,7 @@ export function LiveThreadView(p:LiveThreadViewProps){
       </div>
     </section>
 
-    <div ref={pane} className="min-h-[120px] flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
+    <div ref={pane} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
       onScroll={e=>{const el=e.currentTarget;nearBottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;}}
       role="log" aria-label={`Conversation with ${thread.name}`} aria-live="polite" data-testid="pane-messages">
       {p.cursor&&<div className="flex justify-center"><button type="button" className="tlink my-2 min-h-[36px] text-[14px]" disabled={p.historyLoading} onClick={loadOlder} data-testid="button-load-older">{p.historyLoading?'Loading earlier messages':'Load earlier messages'}</button></div>}
@@ -127,7 +123,6 @@ export function LiveThreadView(p:LiveThreadViewProps){
         <p className={cn('max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-[15px] text-ink',m.from==='me'?'rounded-br-md bg-accent-soft':'rounded-bl-md bg-paper-2')}><PlainMessage text={m.text}/></p>
         <span className="caption mt-1 text-[12px]">{m.pending?'Sending':<time dateTime={m.at} title={new Date(m.at).toLocaleString()}>{new Date(m.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</time>}</span>
       </div>)}
-      <div className="pt-4">{p.safety}</div>
     </div>
 
     <form className="shrink-0 border-t border-line bg-paper px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 sm:px-6" onSubmit={e=>{e.preventDefault();if(canSend)p.onSend();}}>
@@ -151,7 +146,7 @@ export function LiveThreadView(p:LiveThreadViewProps){
         placeholder={locked?'Messaging is locked':`Write to ${first}`} data-testid="input-composer"/>
       <div className="mt-2 flex items-center justify-between gap-3">
         <p id="composer-help" className="caption text-[12px]">Enter to send. Shift+Enter for a new line.</p>
-        <button type="submit" className="btn btn-ink shrink-0" disabled={!canSend} data-testid="button-send">{p.sending?'Sending':'Send'}</button>
+        <button type="submit" className={cn('btn shrink-0',canSend?'btn-accent':'btn-outline')} disabled={!canSend} data-testid="button-send">{p.sending?'Sending':'Send'}</button>
       </div>
     </form>
   </div>;

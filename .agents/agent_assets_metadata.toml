@@ -266,3 +266,87 @@ mtime_ms = 1795365479990
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/afe85f95-d22c-4706-aea4-6d8990d01884/c84f9095-0eea-4918-802c-19c061773ec6"
 storage_version_token = "1795365552593178"
 content_type = "image/png"
+
+[[outputs]]
+id = "JT_L1H39y_q5mK1BKRhT1"
+uri = "file://generated-artifacts/batch-6/introduction-email.html"
+type = "html"
+title = "Introduction email preview"
+description = "Fictional example with one button to the specific match. Rendered without sending."
+logical_id = "37b3df2c-d8fe-4376-842f-52c5dfaef561"
+content_hash = "sha256:584a2b6a64198f82d1308d225de3f89fdc6b0d127e18f1528409741054e1cdbe"
+size = 1253
+mtime_ms = 1795369087947
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/37b3df2c-d8fe-4376-842f-52c5dfaef561/86963b81-5995-44f4-bfc2-197aee81b641"
+storage_version_token = "1795369240850505"
+content_type = "text/html"
+
+[[outputs]]
+id = "Oc44zzkpz8UFr3-TbyKqF"
+uri = "file://generated-artifacts/batch-6/introduced-email.html"
+type = "html"
+title = "You’re introduced email preview"
+description = "Fictional example with one button to open the conversation. Rendered without sending."
+logical_id = "e721abd2-1cd1-46f8-a657-bced35239f09"
+content_hash = "sha256:b7e7911cb98fb4cd2e2ca65e121f4a61907289a7d79d6b33e4b05ed92f21f4cf"
+size = 1247
+mtime_ms = 1795369087951
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/e721abd2-1cd1-46f8-a657-bced35239f09/339c5685-4db5-4c28-8bc6-5f8d872b6a51"
+storage_version_token = "1795369241287304"
+content_type = "text/html"
+
+[[outputs]]
+id = "e-5yuBixI5_Ph-mW_S6Ax"
+uri = "file://generated-artifacts/batch-6/matches-comparison-desktop.png"
+type = "image"
+title = "Matches | Desktop before and after"
+description = "Side-by-side screenshots from isolated attendee accounts."
+logical_id = "4c3a604e-577d-4a36-a009-2d5c7e3dc8a9"
+content_hash = "sha256:6f1ade4a3cad27df2e5891c832027e91cdb6c64dc83b3627edc0be49cad15be4"
+size = 375333
+mtime_ms = 1795369254410
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/4c3a604e-577d-4a36-a009-2d5c7e3dc8a9/3c562d99-7ea0-48e7-9d6c-ba82ae35ca3b"
+storage_version_token = "1795369260088116"
+content_type = "image/png"
+
+[[outputs]]
+id = "T45k_LgKVgx9x5q-PZzKi"
+uri = "file://generated-artifacts/batch-6/matches-comparison-375.png"
+type = "image"
+title = "Matches | 375 px before and after"
+description = "Side-by-side screenshots from isolated attendee accounts."
+logical_id = "526a1cd6-9035-433f-b7c5-414389d0d1b6"
+content_hash = "sha256:9ba648c8af7e5b76fe2cc1d6975977a00ce3540e98b8d6edd44df4759b30b74c"
+size = 157057
+mtime_ms = 1795369254646
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/526a1cd6-9035-433f-b7c5-414389d0d1b6/d14c79bd-85e2-4a57-b4b0-ec06707abc32"
+storage_version_token = "1795369260493110"
+content_type = "image/png"
+
+[[outputs]]
+id = "LvL8McdpXnJXBykqajPgq"
+uri = "file://generated-artifacts/batch-6/conversation-comparison-desktop.png"
+type = "image"
+title = "Conversation | Desktop before and after"
+description = "Side-by-side screenshots from isolated attendee accounts."
+logical_id = "3009b104-1637-4a44-b22e-26f2cc5a28a5"
+content_hash = "sha256:58491f6b0e4f24cd05b5a7d7bb241b3c82ad97b8bb5413d2f01092c27bd072f6"
+size = 207033
+mtime_ms = 1795369255278
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/3009b104-1637-4a44-b22e-26f2cc5a28a5/1716d902-aba3-4e43-be2e-40abad1c972d"
+storage_version_token = "1795369260861442"
+content_type = "image/png"
+
+[[outputs]]
+id = "SyrV4_g_vsD2qRPrz15bD"
+uri = "file://generated-artifacts/batch-6/conversation-comparison-375.png"
+type = "image"
+title = "Conversation | 375 px before and after"
+description = "Side-by-side screenshots from isolated attendee accounts."
+logical_id = "18162b34-f71c-41b4-bd75-a9044ccac880"
+content_hash = "sha256:7c2cc3e84f20c14f027a3d2756e6cf3bd2061fd7ea07ce3753403b40be2eeffd"
+size = 186801
+mtime_ms = 1795369255502
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/18162b34-f71c-41b4-bd75-a9044ccac880/4cf835a9-82b1-4136-a8be-2382ae365958"
+storage_version_token = "1795369261207468"
+content_type = "image/png"

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AIProvider,Candidate,ScoredCandidate } from './types.js';
+import type { AIProvider,Candidate,IntroDraft,ScoredCandidate } from './types.js';
 import { type LabelInput,type LabelRow } from '../labeling/types.js';
 import {LABEL_VERSION} from '../config.js';
 import { reserveSpend,recordSpend,releaseSpend } from '../data/spend.js';
@@ -7,6 +7,7 @@ import {SCORING_MODEL,LABEL_MODEL,EMBEDDING_MODEL,OPENAI_EMBEDDING_SPACE,MODEL_P
 import {CLASSIFIER_PROMPT,classifierJsonSchema,parseClassification} from '../labeling/classifier.js';
 import {OPENAI_MAX_ATTEMPTS,ProviderRetryError,retryDelay,sanitized429Body,openAISlot,sleepForRetry} from './retry.js';
 import {scoredCandidatesSchema,validateScoreBatch,ScoreValidationError,SCORING_FORMAT_RETRY_INSTRUCTION} from './scoring-validation.js';
+import {INTRODUCTION_PROMPT,validateIntroductionReason} from '../matching/introduction-reason.js';
 
 type JsonSchema=Record<string,unknown>;
 export const MIRROR_SCORING_INSTRUCTION=`A candidate marked counterpart_kind="another person's ask" is a Dream, not an offer. Score it high only if fulfilling one ask would fulfil the other through complementary roles, for example one person hiring a designer and the other a designer seeking a job. Score 0 to 10 if both ask for the same thing from a third party, such as both seeking pilot customers or both seeking an investor. Shared topic, vocabulary, audience or third-party need alone is not mutual help. Keep the existing five dimensions and their weights unchanged.`;
@@ -26,10 +27,15 @@ function labelPayload(input:LabelInput){
 export function structuredBody(kind:'label'|'score'|'why',input:unknown,schema:JsonSchema,max:number,formatRetry=false){
   return {model:kind==='label'?LABEL_MODEL:SCORING_MODEL,reasoning_effort:'minimal',
     messages:[{role:'system',content:kind==='label'?CLASSIFIER_PROMPT:
-      kind==='score'?`${untrusted}\n${MIRROR_SCORING_INSTRUCTION}`:untrusted},
+      kind==='score'?`${untrusted}\n${MIRROR_SCORING_INSTRUCTION}`:INTRODUCTION_PROMPT},
       ...(kind==='score'&&formatRetry?[{role:'system',content:SCORING_FORMAT_RETRY_INSTRUCTION}]:[]),
       {role:'user',content:JSON.stringify(input)}],
     response_format:{type:'json_schema',json_schema:{name:`dream_${kind}`,strict:true,schema}},max_completion_tokens:max};
+}
+const introductionSchema={type:'object',properties:{text:{type:'string'}},required:['text'],additionalProperties:false};
+const introductionOutputLimit=512;
+export function estimateIntroductionCents(input:IntroDraft) {
+  return OPENAI_MAX_ATTEMPTS*requestCents(structuredBody('why',input,introductionSchema,introductionOutputLimit),introductionOutputLimit);
 }
 function requestCents(body:Record<string,unknown>,maxOutput:number){
   const price=MODEL_PRICES[String(body.model) as keyof typeof MODEL_PRICES];
@@ -155,9 +161,9 @@ export class OpenAIProvider implements AIProvider {
     const scores=validateScoreBatch(parsed.data.scores,[...tokens.keys()]);
     return scores.map(s=>({...s,candidateId:tokens.get(s.candidateId)!}));
   }
-  async writeIntro(match:{dream:string;give:string}) {
+  async writeIntro(match:IntroDraft) {
     const result=z.object({text:z.string().min(1).max(2000)}).strict().parse(await this.structured('why',match,
-      {type:'object',properties:{text:{type:'string'}},required:['text'],additionalProperties:false},8192));
-    return result.text;
+      introductionSchema,introductionOutputLimit));
+    return validateIntroductionReason(result.text,match);
   }
 }

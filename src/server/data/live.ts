@@ -1,7 +1,7 @@
 import {checked,db,requireMember,rpc} from './client.js';
 import {getOrganizerMatches} from './matching.js';
 import {matchingMinMembers} from '../config.js';
-import {displayReason} from '../matching/reason-display.js';
+import {displayIntroductionReason,displayReason} from '../matching/reason-display.js';
 
 export async function resolveScope(key:string,includeInactive=false){
   if(/^[0-9a-f-]{36}$/i.test(key)){
@@ -56,10 +56,28 @@ export function attendeeIntroRows(actor:string){
 }
 export async function attendeeMatches(actor:string){
   const rows=await attendeeIntroRows(actor);
-  const ids=rows.filter(row=>row.unlocked).map(row=>String(row.id));
-  const conversations=ids.length?checked(await db().from('conversations').select('id,match_id').in('match_id',ids))??[]:[];
-  return rows.map(row=>({...row,conversationId:row.unlocked?conversations.find(c=>c.match_id===row.id)?.id??null:null,
-    explanation:displayReason(row.explanation)}));
+  if(!rows.length)return [];
+  const unlocked=rows.filter(row=>row.unlocked).map(row=>row.id);
+  // Enrich only match IDs already authorized by the attendee projection.
+  const [matches,conversations]=await Promise.all([
+    db().from('matches').select('id,scope_id,person_a,person_b').in('id',rows.map(row=>row.id)).then(checked),
+    unlocked.length?db().from('conversations').select('id,match_id,conversation_messages(count)').in('match_id',unlocked).then(checked):null,
+  ]);
+  const metadata=matches??[];
+  const pairKey=(row:{scope_id:string;person_a:string;person_b:string})=>`${row.scope_id}:${row.person_a}:${row.person_b}`;
+  const scopes=[...new Set(metadata.map(row=>row.scope_id))];
+  const pairRows=scopes.length?checked(await db().from('pair_scores').select('scope_id,person_a,person_b')
+    .in('scope_id',scopes).eq('reciprocal',true).or(`person_a.eq.${actor},person_b.eq.${actor}`))??[]:[];
+  const reciprocalKeys=new Set(pairRows.map(pairKey));
+  const matchKeys=new Map(metadata.map(row=>[row.id,pairKey(row)]));
+  const threads=new Map((conversations??[]).map(row=>[row.match_id,row]));
+  return rows.map(row=>{
+    const thread=row.unlocked?threads.get(row.id):undefined;
+    return {...row,conversationId:thread?.id??null,
+      hasMessages:!!thread?.conversation_messages?.some((message:{count:number|string})=>Number(message.count)>0),
+      reciprocal:reciprocalKeys.has(matchKeys.get(row.id)??''),
+      explanation:displayIntroductionReason(row.explanation)};
+  });
 }
 export async function respondToMatch(actor:string,id:string,accept:boolean){
   await rpc('respond_to_match',{p_actor:actor,p_match:id,p_accept:accept});

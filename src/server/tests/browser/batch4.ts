@@ -12,8 +12,9 @@ import {handleCapture} from '../../http.js';
 import {getOrganizerMatches} from '../../data/matching.js';
 
 const before=process.argv.includes('--before');
-const phase=before?'before':'after';
-const output=resolve(import.meta.dirname,'../../../../generated-artifacts/batch-4');
+const batch6=process.argv.find(arg=>arg.startsWith('--batch6='))?.split('=')[1];
+const phase=batch6??(before?'before':'after');
+const output=resolve(import.meta.dirname,`../../../../generated-artifacts/batch-${batch6?'6':'4'}`);
 const origin='http://127.0.0.1:5491';
 const dbOrigin='https://isolated-batch4.invalid';
 const key='sb_publishable_browser_fixture_only';
@@ -75,8 +76,12 @@ try {
     assert.equal(url.origin,dbOrigin,'The test must not contact any hosted service');
     if(url.pathname==='/auth/v1/user')return auth(request.headers.get('authorization')?.replace(/^Bearer /i,''));
     if(url.pathname==='/rest/v1/conversations'){
-      return Response.json((await db.query('select id,match_id from conversations where match_id=$1',[match])).rows);
+      return Response.json((await db.query(`select id,match_id,jsonb_build_array(jsonb_build_object('count',
+        (select count(*) from conversation_messages cm where cm.conversation_id=c.id))) conversation_messages
+        from conversations c where match_id=$1`,[match])).rows);
     }
+    if(url.pathname==='/rest/v1/matches')return Response.json((await db.query('select id,scope_id,person_a,person_b from matches where id=$1',[match])).rows);
+    if(url.pathname==='/rest/v1/pair_scores')return Response.json((await db.query('select scope_id,person_a,person_b from pair_scores where scope_id=$1 and reciprocal',[scope])).rows);
     if(url.pathname==='/rest/v1/scope_memberships'){
       const keys=['scope_id','person_id'].map(key=>url.searchParams.get(key)?.slice(3));
       const result=(await db.query('select role from scope_memberships where scope_id=$1 and person_id=$2 and left_at is null',keys)).rows;
@@ -152,6 +157,61 @@ try {
     await ctx.routeWebSocket(/wss:\/\/isolated-batch4\.invalid\//,socket=>socket.close());
     return ctx;
   };
+  if(batch6){
+    assert.ok(['before','after'].includes(batch6));
+    for(const p of people)assert.equal((await call(p.token,'accept-intro',{id:match})).status,200);
+    const cid=(await db.query<{id:string}>('select id from conversations where match_id=$1',[match])).rows[0].id;
+    for(const [p,text] of [[people[1],'Hi Ada, I would love to share a route.'],[people[0],'That sounds great! Are weekday mornings good for you?']] as const){
+      assert.equal((await call(p.token,'send',{conversationId:cid,clientId:crypto.randomUUID(),text})).status,200);
+    }
+    for(const [size,viewport] of [['desktop',{width:1440,height:900}],['375',{width:375,height:812}]] as const){
+      const ctx=await context(people[1],viewport);
+      const page=await ctx.newPage();
+      await page.goto(`${origin}/matches`);
+      const row=page.getByTestId(`card-match-${match}`);
+      await row.waitFor();
+      if(batch6==='after'){
+        assert.equal(await page.getByRole('region',{name:'Your matches'}).getByRole('link',{name:'Say hello',exact:true}).count(),0);
+        assert.equal(await page.getByRole('region',{name:'Your matches'}).getByRole('button',{name:/Copy email address/}).count(),0);
+        if(size==='desktop')await page.getByTestId('detail-match').getByText('Open conversation',{exact:true}).waitFor();
+      }
+      await page.screenshot({path:`${output}/matches-list-${phase}-${size}.png`,animations:'disabled'});
+      if(batch6==='before'||size==='375')await row.click();
+      await page.getByTestId('detail-match').waitFor();
+      if(batch6==='after'){
+        await page.goto(`${origin}/matches/${match}`);
+        await page.getByTestId('detail-match').getByText('Open conversation',{exact:true}).waitFor();
+        await page.getByTestId('detail-match').getByRole('button',{name:/Copy email address/}).waitFor();
+        await page.getByTestId('detail-match').getByText("Ada's Dream",{exact:true}).waitFor();
+        assert.equal(await page.getByText('Strong',{exact:true}).count(),0);
+      }
+      await page.screenshot({path:`${output}/matches-${phase}-${size}.png`,fullPage:size==='375',animations:'disabled'});
+      await page.goto(`${origin}/messages/${cid}`);
+      await page.getByText('That sounds great! Are weekday mornings good for you?',{exact:true}).waitFor();
+      await page.getByTestId('button-toggle-why').click();
+      if(batch6==='after'){
+        await page.getByText("Ada's Dream",{exact:true}).waitFor();
+        const menu=page.getByRole('button',{name:'Conversation options',exact:true});
+        await menu.click();
+        await page.getByRole('button',{name:'Block conversation',exact:true}).waitFor();
+        await page.keyboard.press('Escape');
+        await page.getByRole('button',{name:'Block conversation',exact:true}).waitFor({state:'hidden'});
+        const send=page.getByRole('button',{name:'Send',exact:true});
+        assert.equal(await send.isEnabled(),false);
+        await page.getByRole('textbox',{name:'Message Ada Park'}).fill('A draft that will not be sent.');
+        assert.ok(await send.isEnabled());
+        assert.match(await send.getAttribute('class')??'',/btn-accent/);
+        assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'));
+        assert.ok(await send.evaluate(button=>button.getBoundingClientRect().bottom<=window.innerHeight),
+          'Send remains visible with the reason card open');
+      }else await page.getByRole('textbox',{name:'Message Ada Park'}).fill('A draft that will not be sent.');
+      await page.screenshot({path:`${output}/conversation-${phase}-${size}.png`,animations:'disabled'});
+      await ctx.close();
+    }
+    assert.equal((await state()).sent,0);
+    assert.equal((await db.query<{n:number}>('select count(*)::int n from notification_outbox')).rows[0].n,0);
+    console.log(`Captured Batch 6 ${phase} screens at both widths. No email was queued or sent.`);
+  }else{
   const a=await (await context(people[0])).newPage(),b=await (await context(people[1])).newPage();
   const signal=()=>console.log(`API and UI ${phase}: two separate attendee sessions, only local fixtures`);
   await a.goto(`${origin}/matches/${match}?event=${event.id}`);await b.goto(`${origin}/matches/${match}?event=${event.id}`);
@@ -220,7 +280,7 @@ try {
     const composer=b.getByRole('textbox',{name:'Message Ada Park'});
     await b.getByText('A first message to get you started. Edit it or write your own.').waitFor();
     assert.match(await composer.inputValue(),/^Hi Ada/);
-    await b.getByText('Their Dream',{exact:true}).waitFor();
+    await b.getByText("Ada's Dream",{exact:true}).waitFor();
     await b.getByText('Your Give',{exact:true}).waitFor();
     assert.equal(await b.getByTestId('button-toggle-why').count(),0);
     await b.getByRole('button',{name:/Copy email/}).click();
@@ -261,6 +321,7 @@ try {
   assert.equal((await state()).sent,0);
   assert.equal((await db.query<{n:number}>('select count(*)::int n from notification_outbox')).rows[0].n,0);
   signal();
+  }
 } finally {
   await browser?.close();
   server?.close();

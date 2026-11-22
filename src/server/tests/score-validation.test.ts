@@ -5,7 +5,7 @@ import {ScoreValidationError,validateScoreBatch,SCORING_FORMAT_RETRY_INSTRUCTION
 import {OpenAIProvider,OpenAIHTTP,structuredBody} from '../ai/openai.js';
 import {ProviderRetryError} from '../ai/retry.js';
 import {runScoreBatch,type BatchDependencies} from '../matching/score-batches.js';
-import {displayReason} from '../matching/reason-display.js';
+import {displayIntroductionReason,displayReason} from '../matching/reason-display.js';
 import type {AIProvider,ScoredCandidate} from '../ai/types.js';
 import type {BatchLease} from '../data/score-batches.js';
 
@@ -32,6 +32,8 @@ test('accept full 13–20-word reasons; reject empty, >20 and invalid whole batc
   assert.equal(displayReason(null),'');
   assert.equal(displayReason(words(12)),words(12));
   assert.equal(displayReason(words(20)),`${words(12)}…`);
+  assert.equal(displayIntroductionReason(words(22)),words(22));
+  assert.equal(displayIntroductionReason(words(23)),`${words(22)}…`);
 });
 
 test('retry adds only authorized formatting instruction, not base judgment/model/input/schema changes',()=>{
@@ -140,9 +142,8 @@ test('public matching projections shorten reasons, never moderation reports or m
   const communications=await readFile(new URL('../data/communications.ts',import.meta.url),'utf8');
   const emails=await readFile(new URL('../notification-templates.ts',import.meta.url),'utf8');
   assert.match(live,/displayReason\(s\.reason\)/);
-  assert.match(live,/explanation:displayReason\(row\.explanation\)/);
-  assert.match(communications,/reason:displayReason\(thread\.reason\)/);
+  assert.match(live,/explanation:displayIntroductionReason\(row\.explanation\)/);
+  assert.match(communications,/reason:displayIntroductionReason\(thread\.reason\)/);
   assert.match(communications,/operation==='inbox'/);
-  assert.match(emails,/displayReason\(context\.reason\)/);
-  assert.match(emails,/displayReason\(privateIntroductionReason/);
+  assert.match(emails,/displayIntroductionReason\(kind==='introduced'\?context\.reason:privateIntroductionReason/);
 });

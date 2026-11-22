@@ -37,9 +37,9 @@ function Conversation({thread,busy,act,preferences,accountId}:{thread:LiveThread
     setConfirmation('');
     if(await act({operation:'preferences',...preferences,messages:on}))setConfirmation(on?'Email alerts on.':'Email alerts off.');
   };
-  const safety=<details className="text-[13px] text-ink-muted">
-    <summary className="tlink w-fit cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-accent">Conversation options</summary>
-    <div className="mt-3 flex flex-wrap gap-2">
+  const options=<div className="text-[13px] text-ink-muted">
+    <p className="eyebrow">Conversation options</p>
+    <div className="mt-3 grid gap-2">
       {!thread.blocked&&<>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>void act({}, {id:matchId,accept:false})}>Withdraw consent</button>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>void act({operation:'block',matchId})}>Block conversation</button>
@@ -60,13 +60,13 @@ function Conversation({thread,busy,act,preferences,accountId}:{thread:LiveThread
       {thread.notifications.map(n=><p className="mt-1" key={n.id}>{n.kind}: {n.status==='submitted'?'Sent to the email provider; inbox delivery is not confirmed':n.status}{n.failure?`: ${n.failure}`:''}
         {n.status==='failed'&&<button type="button" className="tlink ml-2" disabled={busy} onClick={()=>void act({operation:'retry_notification',notificationId:n.id})}>Retry email</button>}</p>)}
     </details>}
-  </details>;
+  </div>;
   return <LiveThreadView thread={thread} messages={live.messages} cursor={live.cursor}
     historyLoading={live.loading} initialLoading={!!thread.conversation&&!live.ready} error={live.error}
     retryLoading={()=>void live.refresh()} older={()=>void live.older()} busy={busy} sending={sending}
     text={text} onText={value=>{touched.current=true;setText(value);}} onSend={()=>void send()} suggested={suggested}
     alerts={preferences.messages} alertConfirmation={confirmation} onAlerts={on=>void alerts(on)}
-    accept={()=>void act({}, {id:matchId,accept:true})} safety={safety}/>;
+    accept={()=>void act({}, {id:matchId,accept:true})} options={options}/>;
 }
 
 export function LiveMessages() {

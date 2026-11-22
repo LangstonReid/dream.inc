@@ -46,17 +46,12 @@ export async function introductionContext(n:Notice):Promise<IntroductionContext|
   const host=scope.branding?.organizerDisplayName||event?.presentation?.host||
     [organizer.first_name,organizer.last_name].filter(Boolean).join(' ');
   if(!host)throw Error('Event host name unavailable');
-  const context:IntroductionContext={host,reply_to:organizer.email,to:n.person_id===a.id?a.email:b.email,reason:match.intro_text,a,b};
+  const context:IntroductionContext={matchId:match.id,host,hostFirstName:organizer.first_name||undefined,reply_to:organizer.email,
+    to:n.person_id===a.id?a.email:b.email,reason:match.intro_text,a,b};
   if(n.kind==='introduced'){
-    const versions=checked(await db().from('entry_versions').select('id,entry_id,accepted_text')
-      .in('id',[match.matched_dream_version_id,match.matched_give_version_id]))??[];
-    const entries=checked(await db().from('entries').select('id,person_id').in('id',versions.map(v=>v.entry_id)))??[];
-    const matched=(id:string)=>{
-      const v=versions.find(v=>v.id===id),entry=entries.find(e=>e.id===v?.entry_id);
-      if(!v||!entry)throw Error('Matched text unavailable');
-      return {person_id:entry.person_id,text:v.accepted_text};
-    };
-    context.dream=matched(match.matched_dream_version_id);context.give=matched(match.matched_give_version_id);
+    const conversation=checked(await db().from('conversations').select('id').eq('match_id',match.id).single());
+    if(!conversation)throw Error('Conversation link unavailable');
+    context.conversationId=conversation.id;
   }else{
     // Intro prose may include names. Never let it bypass pre-consent privacy.
     context.reason=privateIntroductionReason(context.reason,[a,b]);

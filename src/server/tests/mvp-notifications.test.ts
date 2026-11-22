@@ -28,11 +28,11 @@ test('a thrown notification failure cannot prevent the next scoring claim',async
 });
 
 const context:IntroductionContext={
-  host:'Morgan',reply_to:'host@example.invalid',to:'avery@example.invalid',
-  reason:'You both care about making neighborhood gardens thrive.',
+  host:'Morgan Wells',hostFirstName:'Morgan',reply_to:'host@example.invalid',to:'avery@example.invalid',
+  reason:'Avery needs help starting a neighborhood garden, and Jordan offers practical advice on planning and organizing one.',
+  matchId:'match',conversationId:'thread',
   a:{id:'a',first_name:'Avery',last_name:'Rivera',email:'avery@example.invalid'},
   b:{id:'b',first_name:'Jordan',last_name:'Chen',email:'jordan@example.invalid'},
-  dream:{person_id:'a',text:'Start a neighborhood garden.'},give:{person_id:'b',text:'Help plan a community garden.'},
 };
 const matchesUrl='https://dream.example.invalid/matches';
 test('sender settings reuse the legacy configuration without a duplicate and reject untrusted origins',()=>{
@@ -68,18 +68,22 @@ test('the three transactional templates have exact subjects and pre-consent priv
   const initial=introductionEmail('introduction','a',context,matchesUrl);
   const reminder=introductionEmail('reminder','a',context,matchesUrl);
   const introduced=introductionEmail('introduced','a',context,matchesUrl);
-  assert.equal(initial.subject,'Morgan thinks you two should talk');
+  assert.equal(initial.subject,'Morgan Wells thinks you two should talk');
   assert.equal(reminder.subject,'Still want to meet Jordan?');
   assert.equal(introduced.subject,"You're introduced: Avery and Jordan");
-  for(const mail of [initial,reminder]){
+  for(const mail of [initial,reminder,introduced]){
     assert.doesNotMatch(mail.text,/Rivera|Chen|avery@|jordan@|Start a neighborhood garden/);
-    assert.match(mail.html,/>View Matches<\/a>/);
   }
-  assert.match(introduced.text,/Avery Rivera: avery@example.invalid/);
-  assert.match(introduced.text,/Jordan Chen: jordan@example.invalid/);
-  assert.match(introduced.text,/Start a neighborhood garden/);
-  assert.match(introduced.text,/Help plan a community garden/);
-  assert.match(introduced.text,/Avery, as the dreamer, why not write first\?/);
+  assert.match(reminder.html,/>View Matches<\/a>/);
+  assert.match(initial.text,/Morgan thinks you and Jordan should talk\./);
+  assert.match(initial.html,/href="https:\/\/dream\.example\.invalid\/matches\/match"[^>]*>See the introduction<\/a>/);
+  assert.match(introduced.html,/href="https:\/\/dream\.example\.invalid\/messages\/thread"[^>]*>Open the conversation<\/a>/);
+  for(const mail of [initial,introduced]){
+    assert.equal([...mail.html.matchAll(/<a /g)].length,1);
+    assert.ok(mail.text.includes(context.reason));
+    assert.ok(mail.html.includes(context.reason));
+    assert.equal([...mail.text.matchAll(/https:\/\//g)].length,1);
+  }
   for(const mail of [initial,reminder,introduced]){
     assert.doesNotMatch(mail.text,/\u2014|\b(?:AI|algorithm|model|generated)\b|Powered by/i);
   }
@@ -101,7 +105,7 @@ test('offline dispatcher isolates both transport and finish failures and reuses 
   };
   await dispatchNotifications(deps);
   assert.equal(sent.length,2);
-  assert.equal(sent[1].from,'"Morgan" <notice@dream.inc>');
+  assert.equal(sent[1].from,'"Morgan Wells" <notice@dream.inc>');
   assert.equal(sent[1].reply_to,'host@example.invalid');
   assert.deepEqual(finished,['one:failed','two:submitted']);
   assert.equal(failures,2);

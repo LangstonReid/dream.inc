@@ -33,7 +33,7 @@ export async function processJob(job:Job) {
     await recomputePairs(job.scope_id);
     for(const row of await pendingIntros(job.scope_id)){
       const match=await matchForIntro(row.id);
-      await saveIntro(row.id,await providerForScope(job.scope_id).writeIntro({dream:match.dream,give:match.give}));
+      await saveIntro(row.id,await providerForScope(job.scope_id).writeIntro(match.input));
     }
     return;
   }

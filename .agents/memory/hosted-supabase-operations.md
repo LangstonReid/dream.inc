@@ -28,3 +28,9 @@ exclusion before writes to either outbox. For bounded paid fixture work, keep
 the original ledger window when resuming partial work, and count unresolved
 reservations before each provider call. Skip exhausted invalid classifications
 and report them instead of relabeling a whole room or inventing data.
+
+Name the foreign key when embedding a relationship with links in both directions.
+
+**Why:** Supabase could not choose a relationship between an entry and its versions when both ownership and current-version links existed. The ambiguous read blocked even a single-match operation before any paid request.
+
+**How to apply:** Verify the exact hosted read and the named relationship before reserving spend for a repair.
