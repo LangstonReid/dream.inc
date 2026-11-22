@@ -41,3 +41,5 @@ Authentication emails should open a passive Dream page. Verify only on an explic
 **How to apply:** Preserve redirect destinations and keep credentials out of server-visible URLs. Test both reset and signup with provider-admin generated links, two ordinary GETs, and browser verification with no real email. For secure email changes, prefill the address receiving each message, not the same account address for both codes.
 
 Supabase's recovery verification emits `PASSWORD_RECOVERY`, not `SIGNED_IN`. Treat it as a sign-in for loading the authenticated account; otherwise the password form can depend on the timing of the first background account fetch.
+
+When Supabase has no explicit email redirect, `.RedirectTo` can equal `.SiteURL` instead of being empty. Treat both as a default and append the callback path. The Management API's `mailer_templates_custom_contents` is a map of derived booleans, not another copy of the template bodies.
