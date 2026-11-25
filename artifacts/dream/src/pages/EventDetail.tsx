@@ -9,7 +9,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/lib/store';
-import { eventPeople, getEvent, getMatches, getPerson } from '@/lib/selectors';
+import { demoIntroductionState, eventPeople, getEvent, getMatches, getPerson } from '@/lib/selectors';
+import { colivingDemo } from '@/lib/runtime-mode';
 import { buildReason, relevance } from '@/data/matches';
 import type { DreamEvent, Match, Person, PersonStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
@@ -244,7 +245,7 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
   const canSuggest = !liveEnabled && inNet.length >= 20 && runsLeft > 0;
 
   const scoped = personFilter ? ms.filter((match) => match.aId === personFilter || match.bId === personFilter) : ms;
-  const active = scoped.filter((m) => m.status === 'pending' || m.status === 'accepted').sort((a, b) => (a.status === b.status ? b.score - a.score : a.status === 'pending' ? -1 : 1));
+  const active = scoped.filter((m) => m.status === 'accepted'||(m.status==='pending'&&(!colivingDemo||m.score>=ev.strictness))).sort((a, b) => (a.status === b.status ? b.score - a.score : a.status === 'pending' ? -1 : 1));
   const archived = scoped.filter((m) => m.status === 'skipped' || m.status === 'archived');
   const list = sub === 'active' ? active : archived;
   const pendingIds = active.filter((m) => m.status === 'pending').map((m) => m.id);
@@ -541,15 +542,15 @@ export default function EventDetail() {
               {t.label}
               {t.id === 'people' && <span className="ml-1.5 opacity-60">{ppl.length}</span>}
               {t.id === 'matches' && (!liveEnabled || live.scope) && <span className="ml-1.5 opacity-60">{
-                (liveEnabled ? live.matches : ms).filter(m => m.status === 'pending' && (liveEnabled ? !m.filled : m.score >= ev.strictness)).length
+                (liveEnabled ? live.matches : ms).filter(m => colivingDemo ? m.status==='accepted'||(m.status==='pending'&&m.score>=ev.strictness) : m.status==='pending'&&(liveEnabled?!m.filled:m.score>=ev.strictness)).length
               }</span>}
             </button>
           ))}
         </div>
         <div className="mt-8">
           {tab === 'people' && <People ev={ev} ppl={ppl}
-            matchesMade={liveEnabled ? (live.scope ? live.matchesMade : 'Not available') : ms.filter(m => m.status !== 'skipped').length}
-            introsAccepted={liveEnabled ? (live.scope ? live.introsAccepted : 'Not available') : ms.filter(m => m.status === 'accepted').length} />}
+            matchesMade={liveEnabled ? (live.scope ? live.matchesMade : 'Not available') : ms.filter(m => m.status === 'accepted').length}
+            introsAccepted={liveEnabled ? (live.scope ? live.introsAccepted : 'Not available') : ms.filter(m => colivingDemo?demoIntroductionState(state,m).unlocked:m.status === 'accepted').length} />}
           {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} live={live} />}
           {tab === 'analytics' && <EventAnalytics key={ev.id} ev={ev} />}
           {tab === 'settings' && <Settings key={ev.id + JSON.stringify(state.eventPatches[ev.id] ?? {})} ev={ev} />}

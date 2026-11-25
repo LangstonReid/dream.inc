@@ -14,7 +14,7 @@ import { editableEvent,eventDateLabel,eventInitials,fileDataUrl,saveEventBrandin
 import { EventDetailsFields,EventDetailsPreview,EventLogoField,useLogoPreview } from '@/components/organizer/EventDetailsFields';
 
 import { ACCENT_SWATCHES } from '@/data/content';
-import { demoBase, demoMode } from '@/lib/runtime-mode';
+import { colivingDemo, demoBase, demoMode } from '@/lib/runtime-mode';
 
 export function joinUrl(token: string) {
   return `${window.location.origin}${demoMode?demoBase:import.meta.env.BASE_URL.replace(/\/$/, '')}/i/${token}`;
@@ -44,8 +44,8 @@ export function CopyLink({ url }: { url: string }) {
 export default function EventNew() {
   const { state, update, commit, refresh } = useStore();
   const [saving, setSaving] = useState(false);
-  const [details, setDetails] = useState(editableEvent);
-  const [kind, setKind] = useState<EventKind>('Dinner');
+  const [details, setDetails] = useState(()=>colivingDemo?{...editableEvent(),name:'Juniper House welcome dinner',host:'Lena Hart',hostLine:'Bring one thing you would love to do and one small way you can help a neighbor.',location:'Juniper House · Los Angeles',dateOverride:'Next Thursday evening'}:editableEvent());
+  const [kind, setKind] = useState<EventKind>(colivingDemo?'Residents community':'Dinner');
   const [logo, setLogo] = useState<File | null>(null);
   const [accent, setAccent] = useState(ACCENT_SWATCHES[0]);
   const [cats, setCats] = useState<GiveCategory[]>([...GIVE_CATEGORIES]);

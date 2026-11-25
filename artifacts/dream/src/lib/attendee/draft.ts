@@ -1,9 +1,9 @@
 import type { Draft, Step } from './types';
 import { uid } from './text';
-import { demoMode } from '../runtime-mode';
+import { demoMode, colivingDemo } from '../runtime-mode';
 
 const TTL = 48 * 3600e3;
-const key = (eventId: string) => `${demoMode?'dream-showcase-draft-v1':'attendee-draft-v1'}:${eventId}`;
+const key = (eventId: string) => `${colivingDemo?'dream-showcase-draft-coliving-v1':demoMode?'dream-showcase-draft-v1':'attendee-draft-v1'}:${eventId}`;
 
 export function newDraft(eventId: string): Draft {
   const now = new Date();

@@ -1,3 +1,5 @@
+import { colivingDemo } from '@/lib/runtime-mode';
+import { ColivingMatches } from '@/components/demo/coliving-resident';
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronRight, Undo2 } from 'lucide-react';
@@ -193,7 +195,7 @@ function Detail({ am, ctx, account, onPick, live }: { am: AccountMatch; ctx: Mat
   );
 }
 
-export default function Matches() {
+function ExistingMatches() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const { state } = useStore();
@@ -257,4 +259,7 @@ export default function Matches() {
       </Page>
     </PortalShell>
   );
+}
+export default function Matches() {
+  return colivingDemo?<ColivingMatches/>:<ExistingMatches/>;
 }

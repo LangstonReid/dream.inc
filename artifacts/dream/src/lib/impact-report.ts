@@ -111,7 +111,7 @@ export async function createImpactReport(metrics: CommunityMetrics, brand: Repor
     y += 4;
   }
   y += 5; heading('Are the connections continuing?'); paragraph(metrics.activityTakeaway);
-  paragraph('Themes are grouped by local word patterns, not AI. Conversations count only after at least three messages from both people. Progress is self-reported. Sample event and membership dates may not align with historical event windows.', 9);
+  paragraph('Themes reflect what people shared. Conversations count only after at least three messages from both people. Progress is self-reported. This report uses fictional community records.', 9);
   paragraph('This report contains no member lists, profile details, resumes, LinkedIn text, or message content. Review edited stories before distributing.', 9);
   paragraph(brand.shareUrl ? `Local preview (same browser only): ${brand.shareUrl}` : 'Read-only sharing is a browser-local preview in this demo, not a public report link.', 8);
   footer(2);

@@ -6,6 +6,8 @@ import { MANUAL_SEED } from '@/data/content';
 import type { DreamEvent, Match, Person, Thread } from '@/data/types';
 import type { StoreState } from './store';
 import { resolveBranding } from './branding';
+import { colivingDemo } from './runtime-mode';
+import { colivingStories } from '@/data/coliving';
 
 export function getBaseEvents(s: StoreState): DreamEvent[] {
   return [...(s.capture ? [] : events), ...s.createdEvents].map((event) => ({ ...event, ...s.eventPatches[event.id] }));
@@ -125,12 +127,25 @@ export function isNew(m: Match): boolean {
 export function getThreads(s: StoreState): Thread[] {
   if (s.capture) return [];
   return [...threads, ...s.extraThreads]
-    .map((t) => ({
+    .map((raw) => {
+      const match = colivingDemo ? getMatches(s).find(m=>m.id===raw.matchId) : undefined;
+      const incoming = match?.bId === ME_ID;
+      const t = incoming ? {...raw,personId:match!.aId,messages:raw.messages.map(msg=>({...msg,from:msg.from==='me'?'them' as const:'me' as const}))} : raw;
+      return ({
       ...t,
       unread: t.unread && !s.readThreads.includes(t.id),
       messages: [...t.messages, ...(s.sent[t.id] ?? [])],
-    }))
+    });})
     .sort((a, b) => lastAt(b).localeCompare(lastAt(a)));
+}
+
+export function demoIntroductionState(s:StoreState,m:Match){
+  const story=colivingStories[m.id];
+  const mine=m.aId===ME_ID?'A':'B';
+  const consentA=!!(s.demoConsents?.[`${m.id}:A`]??story?.consentA);
+  const consentB=!!(s.demoConsents?.[`${m.id}:B`]??story?.consentB);
+  return {accepted:mine==='A'?consentA:consentB,otherAccepted:mine==='A'?consentB:consentA,
+    unlocked:m.status==='accepted'&&consentA&&consentB};
 }
 
 function lastAt(t: Thread): string {

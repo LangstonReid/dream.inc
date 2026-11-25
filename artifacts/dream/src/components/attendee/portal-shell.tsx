@@ -11,6 +11,7 @@ import type { LocalAccount } from '@/lib/attendee/types';
 import { DreamCheckinBanner } from './dream-checkin';
 import { liveEnabled } from '@/lib/live/client';
 import {useUnreadTotal} from '@/lib/live/communications';
+import { demoMode } from '@/lib/runtime-mode';
 
 const TABS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/matches', label: 'Matches', icon: Sparkle },
@@ -103,7 +104,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
           <Avatar name={name} size={38} />
           <span className="min-w-0">
             <span className="block truncate text-[15px] font-medium text-ink" data-testid="text-identity-name">{name}</span>
-            <span className="block truncate text-[12px] text-ink-muted">My profile</span>
+            <span className="block truncate text-[12px] text-ink-muted">{demoMode?'Resident view · My profile':'My profile'}</span>
           </span>
         </Link>
         <nav className="mt-6 flex flex-col gap-1" aria-label="Portal">

@@ -1,4 +1,6 @@
 import { NOW } from './rng';
+import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingThreads } from './coliving';
 import { matches } from './matches';
 import { ME_ID, peopleById } from './people';
 import type { Message, Thread } from './types';
@@ -33,7 +35,7 @@ export function openingLine(firstName: string, giveShort: string, dreamShort: st
   return `Hi ${firstName}. We were matched because you ${giveShort}, and I'm ${dreamShort}. Would you have 20 minutes this week?`;
 }
 
-export const threads: Thread[] = mine.map((m, i) => {
+const defaultThreads: Thread[] = mine.map((m, i) => {
   const them = peopleById[m.bId];
   const me = peopleById[ME_ID];
   const base = new Date(m.createdAt).getTime();
@@ -52,3 +54,4 @@ export const threads: Thread[] = mine.map((m, i) => {
     messages: msgs,
   };
 });
+export const threads = colivingDemo ? colivingThreads : defaultThreads;

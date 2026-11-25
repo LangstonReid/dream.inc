@@ -1,5 +1,6 @@
 // Onboarding funnel log, kept in this browser. Contains no answer text.
 import type { OnboardMode } from './types';
+import { colivingDemo } from '../runtime-mode';
 
 export type FunnelType = 'view' | 'mode' | 'completed';
 export interface FunnelEvent {
@@ -11,7 +12,7 @@ export interface FunnelEvent {
   at: string;
 }
 
-const KEY = 'attendee-funnel-v1';
+const KEY = colivingDemo?'attendee-funnel-coliving-v1':'attendee-funnel-v1';
 
 export function readFunnel(): FunnelEvent[] {
   try {

@@ -8,6 +8,8 @@ import { organization } from '@/data/content';
 import { Avatar, EventMark, Wordmark } from './dream';
 import { liveEnabled, requireSupabase } from '@/lib/live/client';
 import { currentAccount } from '@/lib/attendee/account';
+import { demoMode } from '@/lib/runtime-mode';
+import { ROLE_INFO } from './demo/demo-config';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
 
@@ -31,7 +33,9 @@ const NAV: Record<Role, NavItem[]> = {
   ],
 };
 
-const ROLE_LABEL: Record<Role, string> = { attendee: 'Attendee', organizer: 'Organizer', admin: 'Super admin' };
+const ROLE_LABEL: Record<Role, string> = demoMode
+  ? { attendee: ROLE_INFO.attendee.label, organizer: ROLE_INFO.organizer.label, admin: ROLE_INFO.organizer.label }
+  : { attendee: 'Attendee', organizer: 'Organizer', admin: 'Super admin' };
 
 export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
   const { state, retry } = useStore();
@@ -57,6 +61,9 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
   const account = currentAccount(state);
   const who = liveEnabled ? `${account?.firstName ?? ''} ${account?.lastName ?? ''}`.trim() || account?.email || 'Your account' : role === 'attendee' ? state.me.name : role === 'organizer' ? organization.owner : 'Dream team';
   const sub = liveEnabled ? account?.email ?? 'Organizer' : role === 'attendee' ? 'Attendee' : role === 'organizer' ? organization.name : 'Super admin';
+  const demoInfo = demoMode ? ROLE_INFO[role === 'attendee' ? 'attendee' : 'organizer'] : null;
+  const shownWho = demoInfo?.persona ?? who;
+  const shownSub = demoInfo ? demoInfo.personaRole : sub;
   const signOut = async () => {
     try { await retry(); await requireSupabase().auth.signOut({scope:'local'}); } catch { /* The live save banner keeps the unsaved change visible. */ }
   };
@@ -66,7 +73,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
         <div className="px-3">
           <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} />
-          <p className="eyebrow mt-3">{ROLE_LABEL[role]}</p>
+          <p className="eyebrow mt-3" data-testid="text-shell-role">{demoMode ? 'Viewing as ' : ''}<span className={demoMode ? 'demo-role-tag' : undefined}>{ROLE_LABEL[role]}</span></p>
         </div>
         <nav className="mt-8 flex flex-col gap-1" aria-label="App">
           {items.map((it) => (
@@ -92,20 +99,20 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
         )}
         {liveEnabled && <button className="tlink mt-6 self-start px-3 text-sm" onClick={() => void signOut()}>Sign out</button>}
         <div className="mt-auto flex items-center gap-3 rounded-2xl px-3 py-2">
-          <Avatar name={who} size={34} />
+          <Avatar name={shownWho} size={34} />
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-medium text-ink">{who}</p>
-            <p className="truncate text-[12px] text-ink-muted">{sub}</p>
+            <p className="truncate text-[14px] font-medium text-ink">{shownWho}</p>
+            <p className="truncate text-[12px] text-ink-muted">{shownSub}</p>
           </div>
         </div>
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-paper px-6 lg:hidden">
         <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} className="text-[24px]" />
-        {liveEnabled ? <button className="tlink text-sm" onClick={() => void signOut()}>Sign out</button> : <span className="eyebrow">{ROLE_LABEL[role]}</span>}
+        {liveEnabled ? <button className="tlink text-sm" onClick={() => void signOut()}>Sign out</button> : <span className={cn('eyebrow', demoMode && 'demo-role-tag')}>{ROLE_LABEL[role]}</span>}
       </header>
 
-      <main className={cn(bare ? '' : 'mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-12 lg:py-12', !hideMobileTabs && !bare && 'pb-32 lg:pb-12')}>{children}</main>
+      <main data-tour="page" className={cn(bare ? '' : 'mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-12 lg:py-12', !hideMobileTabs && !bare && 'pb-32 lg:pb-12')}>{children}</main>
 
       {!hideMobileTabs && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper-2 lg:hidden" aria-label="Tabs" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>

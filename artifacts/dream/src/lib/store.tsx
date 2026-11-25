@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { liveEnabled, supabase } from './live/client';
-import { demoMode } from './runtime-mode';
+import { demoMode, demoPackId } from './runtime-mode';
 import { demoAttendee } from './demo-seed';
 import { loadCapture, saveCapture, fetchInvite, type CaptureData } from './live/data';
 import { people } from '@/data/people';
@@ -51,9 +51,10 @@ export interface StoreState {
   inviteEventId: string | null;
   joinedEvents: string[];
   attendee: AttendeeState;
+  demoConsents?: Record<string, boolean>;
 }
 
-const KEY = demoMode ? 'dream-showcase-state-v1' : 'dream-demo-state-v1';
+const KEY = demoMode ? (demoPackId==='default'?'dream-showcase-state-v1':`dream-showcase-state-${demoPackId}-v2`) : 'dream-demo-state-v1';
 
 function initialState(): StoreState {
   const p = people[0];

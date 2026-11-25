@@ -8,6 +8,7 @@ import { getEvents } from '@/lib/selectors';
 import { computeCommunityMetrics, emptyAnalytics, eventAnchor, type AnalyticsRange, type CommunityMetrics } from '@/lib/community-analytics';
 import { anonymousSnapshot, exportImpactReport } from '@/lib/impact-report';
 import type { DreamEvent } from '@/data/types';
+import { demoMode, demoBase } from '@/lib/runtime-mode';
 import { cn } from '@/lib/utils';
 import { ActivityChart, Funnel, PairedBars, StatusStrip, ThemeBars } from './charts';
 
@@ -67,7 +68,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
   const handled = (id: string) => !!prefs.actions[id] && Date.now() - Date.parse(prefs.actions[id]) < WEEK;
   const markHandled = (id: string) => { patchAnalytics(update, (a) => ({ ...a, actions: { ...a.actions, [id]: new Date().toISOString() } })); toast({ title: 'Marked as handled', description: 'Hidden from this list for 7 days. No message was sent by Dream.' }); setDraft(null); };
 
-  const shareUrl = share ? `${window.location.origin}${import.meta.env.BASE_URL}impact/${share.token}` : '';
+  const shareUrl = share ? `${window.location.origin}${demoMode?`${demoBase}/`:import.meta.env.BASE_URL}impact/${share.token}` : '';
   const createShare = () => {
     const bytes = new Uint8Array(12); crypto.getRandomValues(bytes);
     const token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');

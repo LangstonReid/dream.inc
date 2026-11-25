@@ -1,7 +1,9 @@
 import { GIVE_CATEGORIES, type DreamEvent } from './types';
 import { NOW } from './rng';
+import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingEvents } from './coliving';
 
-export const events: DreamEvent[] = [
+const defaultEvents: DreamEvent[] = [
   {
     id: 'e1',
     token: 'long-table',
@@ -69,3 +71,4 @@ export const events: DreamEvent[] = [
     createdAt: new Date(NOW - 120 * 86400e3).toISOString(),
   },
 ];
+export const events = colivingDemo ? colivingEvents : defaultEvents;

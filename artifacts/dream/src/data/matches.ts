@@ -1,4 +1,6 @@
 import { NOW } from './rng';
+import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingMatches } from './coliving';
 import { ME_ID, people, peopleById } from './people';
 import type { Match, MatchStatus, Person } from './types';
 import {tokens,topicsOf} from '@/lib/attendee/text';
@@ -62,4 +64,4 @@ const pairs=others.flatMap((a,i)=>others.slice(i+1).filter(b=>shared(a,b)).map(b
   .filter(p=>p.score>0).sort((a,b)=>b.score-a.score||a.a.id.localeCompare(b.a.id)||a.b.id.localeCompare(b.b.id));
 for(const {a,b} of pairs){if(out.length>=200)break;add(a,b,'pending',out.length+1);}
 
-export const matches: Match[] = out;
+export const matches: Match[] = colivingDemo ? colivingMatches : out;

@@ -1,4 +1,6 @@
 import { mulberry32, NOW } from './rng';
+import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingOrganization } from './coliving';
 import { people } from './people';
 import { events } from './events';
 import type { GiveCategory, ManualMatch, PlanId } from './types';
@@ -60,11 +62,12 @@ export const giveTemplates: Record<GiveCategory, { a: string; b: string; end: st
   Time: { a: 'I can give', b: 'to someone working on', end: '.', pa: 'two hours a month', pb: 'their first hire or first customer' },
 };
 
-export const organization = {
+const defaultOrganization = {
   name: 'Harbor House Community',
   owner: 'Celia Marchetti',
   email: 'celia@harborhouse.co',
 };
+export const organization = colivingDemo ? colivingOrganization : defaultOrganization;
 
 const r = mulberry32(99);
 export const invoices = Array.from({ length: 7 }, (_, i) => {
@@ -92,12 +95,12 @@ export const organizerBoard = [
   { name: 'Sal Okoro', org: 'EF', intros: 12 },
 ];
 
-export const MANUAL_SEED: ManualMatch[] = [
+export const MANUAL_SEED: ManualMatch[] = (colivingDemo ? [] : [
   [people[14], people[95], 'Hollis Grant'],
   [people[40], people[3], 'Dream team'],
   [people[61], people[102], 'Dream team'],
   [people[8], people[77], 'Dev Anand'],
-].map(([a, b, by], i) => ({
+]).map(([a, b, by], i) => ({
   id: `mm-seed-${i}`,
   aId: (a as (typeof people)[number]).id,
   bId: (b as (typeof people)[number]).id,

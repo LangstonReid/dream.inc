@@ -4,6 +4,8 @@ import { topicOf } from './attendee/text';
 import type { Topic } from './attendee/types';
 import type { StoreState } from './store';
 import type { DreamEvent } from '@/data/types';
+import { colivingDemo } from './runtime-mode';
+import { colivingMetrics } from './coliving-metrics';
 
 export type AnalyticsRange = 'night' | 'month' | 'all';
 export type DreamStatus = 'open' | 'in_progress' | 'done' | 'not_relevant';
@@ -100,6 +102,7 @@ function themes(items: AnalyticsText[]): Theme[] {
   return [...grouped].map(([label, examples]) => ({ label, examples, count: examples.length })).sort((a, b) => b.count - a.count);
 }
 export function computeCommunityMetrics(state: StoreState, eventId?: string, range: AnalyticsRange = 'all', now = Date.now()): CommunityMetrics {
+  if(colivingDemo)return colivingMetrics(state,eventId,range,now);
   const events = getEvents(state).filter((event) => !eventId || event.id === eventId);
   const ids = new Set(events.map((event) => event.id));
   const anchor = events.length ? Math.min(...events.map((event) => eventAnchor(event).time)) : now;
@@ -243,7 +246,7 @@ export function computeCommunityMetrics(state: StoreState, eventId?: string, ran
     summary: `${joinedPeople.length} people joined and ${sharedPeople.length} shared their dreams and what they can offer. ${matchedIds.size} have a suggested match, and ${talkingIds.size} have exchanged at least three messages with someone. ${helpedIds.size ? `${helpedIds.size} people have reported that a dream moved forward.` : 'No one has reported progress on a dream yet; a match or conversation alone does not count as getting help.'} ${topWanted && topOffered ? `People most want ${topWanted.label.toLowerCase()} and most offer ${topOffered.label.toLowerCase()}.` : 'As people share more, their needs and offers will become clearer.'}`,
     funnelTakeaway: joinedPeople.length ? biggestDrop?.count ? `The biggest step to help with is from “${biggestDrop.from}” to “${biggestDrop.to}”: ${biggestDrop.count} people have not taken that next step.` : 'Everyone who joined has taken each of these steps so far.' : 'No one has joined in this time period yet.',
     supplyTakeaway: gap ? `${gap.gap > 0 ? `${gap.label} has the largest unmet need: ${gap.wanted} wanted and ${gap.offered} offered.` : 'No category currently has more requests than offers.'} ${surplus && surplus.gap < 0 ? `${surplus.label} has ${Math.abs(surplus.gap)} more offers than requests.` : ''} ${gap.wanted > 0 && gap.offered === 0 ? `Consider inviting 3 to 5 people who can help with ${gap.label.toLowerCase()}.` : ''}` : 'There are no dreams or offers to compare for this period.',
-    themeTakeaway: dreamThemes.length ? `The most common direction is “${dreamThemes[0].label.toLowerCase()},” with ${dreamThemes[0].count} dreams. These groups are based on words people shared, not an AI interpretation.` : 'Themes will appear when people share their dreams.',
+    themeTakeaway: dreamThemes.length ? `The most common direction is “${dreamThemes[0].label.toLowerCase()},” with ${dreamThemes[0].count} dreams. These groups reflect the words people shared.` : 'Themes will appear when people share their dreams.',
     activityTakeaway: activity.some((row) => row.messages || row.matches) ? `${recentMessages} messages were sent in the latest ${range === 'night' ? 'hour' : !eventId ? 'month' : 'week'} shown. ${recentMessages ? 'People are continuing their conversations.' : 'A thoughtful follow-up may help people reconnect.'}` : 'No new matches or messages were recorded in this period.',
     stages, dreamStatus: [{ label: 'Open', count: dreams.filter((d) => d.status === 'open').length }, { label: 'In progress', count: dreams.filter((d) => d.status === 'in_progress').length }, { label: 'Done', count: dreams.filter((d) => d.status === 'done').length }],
     categories, dreams, gives, dreamThemes, giveThemes, activity,

@@ -4,6 +4,8 @@ import { ME_ID } from '@/data/people';
 import type { Person } from '@/data/types';
 import type { Membership, Topic } from './types';
 import { clip, lowerFirst, tokens, topicsOf, upperFirst } from './text';
+import { colivingDemo } from '../runtime-mode';
+import { colivingMatches, colivingStories } from '@/data/coliving';
 
 export type Direction = 'help-you' | 'help-other';
 
@@ -53,6 +55,15 @@ export function matchId(accountId: string, personId: string) {
 }
 
 export function computeMatches(accountId: string, m: Membership): LocalMatch[] {
+  if(colivingDemo){
+    return colivingMatches.filter(x=>x.eventId===m.eventId&&x.status==='accepted'&&(x.aId===ME_ID||x.bId===ME_ID)).map(x=>{
+      const mine=x.aId===ME_ID,other=people.find(p=>p.id===(mine?x.bId:x.aId))!,story=colivingStories[x.id];
+      return {id:x.id,person:other,direction:mine?'help-you' as const:'help-other' as const,strength:'Good' as const,score:x.score/10,
+        mine:mine?m.profile.dreams[story.dreamIndex]?.text??'':m.profile.gives[story.giveIndex]?.text??'',
+        theirs:mine?other.giveEntries?.[story.giveIndex]??other.give:other.dreamEntries?.[story.dreamIndex]??other.dream,
+        topic:'community' as Topic,explanation:x.reason,createdAt:x.createdAt};
+    });
+  }
   const p = m.profile;
   const dreams = p.dreams.filter((d) => d.text.trim());
   const gives = p.gives.filter((g) => g.text.trim());

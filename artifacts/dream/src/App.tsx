@@ -32,7 +32,15 @@ import LiveSignIn from '@/pages/LiveSignIn';
 import AuthCallback from '@/pages/AuthCallback';
 import AttendeeEmailLink from '@/pages/AttendeeEmailLink';
 import { LiveBoundary } from '@/components/live-boundary';
-import { demoBase, demoMode, DEMO_START_PATH } from '@/lib/runtime-mode';
+import { demoBase, demoMode, DEMO_START_PATH, DEMO_ADMIN_ENABLED } from '@/lib/runtime-mode';
+
+const demoAdminHidden = demoMode && !DEMO_ADMIN_ENABLED;
+
+// Demo pages must never be indexed, even before React mounts the chrome.
+if (demoMode && typeof document !== 'undefined') {
+  const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]') ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots' }));
+  robots.content = 'noindex, nofollow';
+}
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -140,8 +148,9 @@ function App() {
               <Route path="/org/events/new" element={<EventNew />} />
               <Route path="/org/events/:id" element={<EventDetail />} />
               <Route path="/org/billing" element={<Billing />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/admin/matching" element={<AdminMatching />} />
+              <Route path="/admin" element={demoAdminHidden ? <Navigate to="/org" replace /> : <Admin />} />
+              <Route path="/admin/matching" element={demoAdminHidden ? <Navigate to="/org" replace /> : <AdminMatching />} />
+              {demoAdminHidden && <Route path="/admin/*" element={<Navigate to="/org" replace />} />}
               <Route path="/404" element={<NotFound />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

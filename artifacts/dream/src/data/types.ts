@@ -4,6 +4,7 @@ export const GIVE_CATEGORIES: GiveCategory[] = ['Intros', 'Advice', 'Skills', 'S
 export type PersonStatus = 'invited' | 'onboarding' | 'network';
 
 export interface Person {
+  email?: string;
   dreamEntries?: string[];
   giveEntries?: string[];
   id: string;

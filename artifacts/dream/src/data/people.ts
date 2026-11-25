@@ -1,3 +1,5 @@
+import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingPeople } from './coliving';
 import type { GiveCategory, Person, PersonStatus } from './types';
 import { mulberry32, NOW } from './rng';
 
@@ -164,7 +166,7 @@ const dentalOffers: Record<number, Give> = {
   3: ['I help independent dental practices choose their software. I can review your demo and introduce you to a practice that is replacing its scheduling system.', 'Advice', 'helps dental practices choose scheduling software'],
 };
 
-export const people: Person[] = Array.from({ length: 120 }, (_, i) => {
+const defaultPeople: Person[] = Array.from({ length: 120 }, (_, i) => {
   const g = goals[i % 60];
   const gv = dentalOffers[i] ?? gives[(i * 37 + 11 + Math.floor(i / 60) * 7) % 60];
   const help = i < 60 ? g[2] : altHelps[i % altHelps.length];
@@ -191,4 +193,5 @@ export const people: Person[] = Array.from({ length: 120 }, (_, i) => {
   };
 });
 
+export const people = colivingDemo ? colivingPeople : defaultPeople;
 export const peopleById: Record<string, Person> = Object.fromEntries(people.map((p) => [p.id, p]));

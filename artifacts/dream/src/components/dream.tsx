@@ -1,5 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { demoMode } from '@/lib/runtime-mode';
+import { ROLE_INFO, demoRoleFor } from './demo/demo-config';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { avatarTone, initials } from '@/lib/selectors';
@@ -9,6 +11,7 @@ import { savedEventLogo } from '@/lib/live/event-branding';
 export const SPRING: [number, number, number, number] = [0.34, 1.56, 0.64, 1];
 
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
+  const { pathname } = useLocation();
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -16,6 +19,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
       transition={{ duration: 0.2, ease: 'easeOut' }}
       className={className}
     >
+      {demoMode && <p className="demo-page-role" data-testid="text-page-role">Viewing as {ROLE_INFO[demoRoleFor(pathname)].label}</p>}
       {children}
     </motion.div>
   );

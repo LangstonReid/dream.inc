@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 import type { Thread } from '@/data/types';
 import {liveEnabled} from '@/lib/live/client';
 import {LiveMessages} from '@/components/live-messages';
+import { colivingDemo } from '@/lib/runtime-mode';
+import { ColivingMessages } from '@/components/demo/coliving-resident';
 
 function ThreadList({ threads, activeId }: { threads: Thread[]; activeId?: string }) {
   const { state } = useStore();
@@ -184,5 +186,5 @@ function DemoMessages() {
 }
 
 export default function Messages() {
-  return liveEnabled?<LiveMessages/>:<DemoMessages/>;
+  return colivingDemo?<ColivingMessages/>:liveEnabled?<LiveMessages/>:<DemoMessages/>;
 }
