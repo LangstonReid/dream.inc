@@ -63,7 +63,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
   const [draft, setDraft] = useState<Draft | null>(null);
   const [exporting, setExporting] = useState(false);
   const [compareId, setCompareId] = useState<string>('');
-  const [asPercent, setAsPercent] = useState(false);
+  const [asPercent, setAsPercent] = useState(colivingDemo);
   const prefs = state.analytics ?? emptyAnalytics();
   const share = prefs.shares[m.scope];
   const events = useMemo(() => getEvents(state), [state]);
@@ -124,9 +124,10 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
 
   const cmpRows = cmp ? ([['Joined', 'joined'], ['Shared dreams', 'shared'], ['Matched', 'matched'], ['Talking', 'talking'], ['Got help', 'gotHelp']] as const).map(([label, k]) => {
     const a = m[k], b = cmp[k];
-    const va = asPercent && k !== 'joined' ? (m.joined ? Math.round((a / m.joined) * 100) : 0) : a;
-    const vb = asPercent && k !== 'joined' ? (cmp.joined ? Math.round((b / cmp.joined) * 100) : 0) : b;
-    return { label, va, vb, d: va - vb, unit: asPercent && k !== 'joined' ? '%' : '' };
+    const percent = asPercent && (colivingDemo || k !== 'joined');
+    const va = percent ? (m.joined ? Math.round((a / m.joined) * 100) : 0) : a;
+    const vb = percent ? (cmp.joined ? Math.round((b / cmp.joined) * 100) : 0) : b;
+    return { label, va, vb, d: va - vb, unit: percent ? '%' : '' };
   }) : [];
   const cmpTakeaway = cmp ? (() => {
     if (!m.joined || !cmp.joined) return "There isn't enough activity in both selected time windows to make a fair comparison yet.";
@@ -404,7 +405,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
               <ul className="mt-4 flex flex-col gap-4">
                 {m.stories.map((s) => (
                   <li key={s.id} className="rounded-2xl border border-line p-4">
-                    <textarea className="field min-h-[96px] text-[15px]" maxLength={600} value={s.text} aria-label="Story text" onChange={(e) => { const text = e.target.value; patchAnalytics(update, (a) => ({ ...a, stories: { ...a.stories, [s.id]: { text, approved: a.stories[s.id]?.approved ?? s.approved } } })); }} data-testid={`input-story-${s.id}`} />
+                    {colivingDemo ? <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink" data-testid={`text-story-${s.id}`}>{s.text}</p> : <textarea className="field min-h-[96px] text-[15px]" maxLength={600} value={s.text} aria-label="Story text" onChange={(e) => { const text = e.target.value; patchAnalytics(update, (a) => ({ ...a, stories: { ...a.stories, [s.id]: { text, approved: a.stories[s.id]?.approved ?? s.approved } } })); }} data-testid={`input-story-${s.id}`} />}
                     <label className="mt-3 flex cursor-pointer items-center gap-2 text-[14px] text-ink-2">
                       <input type="checkbox" className="h-4 w-4 accent-[var(--ink)]" checked={s.approved} onChange={(e) => { const approved = e.target.checked; patchAnalytics(update, (a) => ({ ...a, stories: { ...a.stories, [s.id]: { text: a.stories[s.id]?.text ?? s.text, approved } } })); }} data-testid={`toggle-story-${s.id}`} />
                       Approved for the impact report

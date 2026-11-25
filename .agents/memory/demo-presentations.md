@@ -15,3 +15,9 @@ The coliving pack represents **Linden Houses in Brussels**, with residents aged 
 **Why:** The owner rejected Common Ground as too close to a real operator, Los Angeles as the wrong setting, and repeated neighbourhood-and-weekday text as unnatural. These are prospect-demo constraints, not changes to the default pack.
 
 **How to apply:** Write residents as individuals with a job, a time in the house and distinct everyday or ambitious hopes. Do not replace names and places inside one shared prose template. Demand and supply should reveal believable gaps, not identical topic counts or the same three topic slots for everyone. A resident's five sample introductions should make cross-house and alumni value visible.
+
+Use British spelling in the coliving pack. Treat its tour as optional guidance: manual navigation or a role switch must minimise it to Guide, not force the viewer back or leave another role's card open. Welcome is once per browser and returns only through an explicit restart.
+
+**Why:** The owner found a community-team closing card on resident pages and a repeating welcome on return visits.
+
+**How to apply:** Preserve independent exploration, intentional dismissal and the viewer's current role when changing tour persistence or routing. Do not apply coliving content changes to the default pack.

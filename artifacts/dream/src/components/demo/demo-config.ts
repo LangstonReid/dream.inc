@@ -116,8 +116,8 @@ function colivingSteps(role: DemoRole, ctx: { eventId?: string; token?: string; 
   const onboard = (t: string) => ctx.eventId ? `/onboard?e=${ctx.eventId}&tour=${t}` : '/profile';
   if (role === 'attendee') return [
     { id: 'invite', screen: 'res-invite', title: 'An invitation, not a sign up form', body: `${first} opens the link for this community. One page explains who lives here and how sharing what she wants and what she can offer leads to useful introductions.`, to: ctx.token ? `/i/${ctx.token}?welcome=1` : '/matches', target: ['main h1', 'h1', 'main'] },
-    { id: 'dreams', screen: 'res-dreams', title: 'Her three Dreams, through guided questions', body: `Try ${first}'s real guided questions. Change a choice and use Continue on the page. After four questions, choose three Dreams. Next continues the tour. Practice stays in this browser.`, to: onboard('dreams'), target: ['[data-tour="guided-questions"]', 'main h1', 'h1', 'main'] },
-    { id: 'gives', screen: 'res-gives', title: 'Then three things she can offer', body: `The real Gives pages. A short background is already pasted in for ${first}. Continue with the page button to see the offers Dream suggests, keep three, and stop before account creation. No account is made and nothing leaves this browser.`, to: onboard('gives'), target: ['main textarea', 'main h1', 'h1', 'main'] },
+    { id: 'dreams', screen: 'res-dreams', title: 'Her three Dreams, through guided questions', body: `Try ${first}'s real guided questions. Change a choice and use Continue on the page. After four questions, choose three Dreams. Next continues the tour. Practise here without changing her saved profile.`, to: onboard('dreams'), target: ['[data-tour="guided-questions"]', 'main h1', 'h1', 'main'] },
+    { id: 'gives', screen: 'res-gives', title: 'Then three things she can offer', body: `${first}'s background and main goal are filled in. Use Continue on the page to review her background and choose three Gives, all within this fictional walkthrough.`, to: onboard('gives'), target: ['main textarea', 'main h1', 'h1', 'main'] },
     { id: 'intro', screen: 'res-matches', title: 'An introduction with a reason, and a yes', body: `Each introduction says why two residents might help each other, drawn from what they wrote. Both choose whether to meet. Owen has already offered ${first} feedback on her portfolio. Read the reason, then try saying yes. It changes only this fictional walkthrough.`, to: '/matches', target: ['[data-tour="intro-consent"]', '[data-tour="resident-matches"]', '[data-testid^="card-match"]', 'main'] },
     { id: 'conversation', screen: 'res-messages', title: 'A conversation opens', body: 'Once both say yes, a private thread starts with the reason they were introduced at the top.', to: ctx.threadId ? `/messages/${ctx.threadId}` : '/messages', target: ['[data-tour="conversation"]', '[data-tour="composer"]', '[data-testid^="thread-"]', 'main'] },
     { id: 'profile', screen: 'res-profile', title: 'A profile that grows with her', body: `${first} can update what she wants and what she offers as life in the house changes.`, to: '/profile', target: ['main h1', 'main'] },
@@ -152,6 +152,10 @@ export const DEFAULT_DRAFT = {
 export type TourState = { welcomed: boolean; role?: DemoRole; step: number; active: boolean; seen: string[]; run: number; draft?: typeof DEFAULT_DRAFT };
 const DEFAULT: TourState = { welcomed: false, step: 0, active: false, seen: [], run: 0 };
 const KEY = coliving ? 'dream-demo-tour-coliving-v2' : `dream-demo-tour-${demoPackId ?? 'default'}-v1`;
+const WELCOME_KEY = 'dream-demo-welcome-coliving';
+export function rememberWelcome() {
+  if (coliving) try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* memory/session fallback */ }
+}
 let memory: TourState | null = null;
 const subs = new Set<() => void>();
 
@@ -160,6 +164,11 @@ function read(): TourState {
   try {
     const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(KEY) : null;
     memory = raw ? { ...DEFAULT, ...JSON.parse(raw) } : DEFAULT;
+    if (coliving) {
+      // A fresh document never resumes a card over an unrelated destination.
+      memory = { ...memory!, active: false };
+      try { if (localStorage.getItem(WELCOME_KEY)) memory.welcomed = true; } catch { /* session fallback */ }
+    }
   } catch { memory = DEFAULT; }
   return memory!;
 }
@@ -167,6 +176,7 @@ export function setTour(fn: (t: TourState) => TourState) {
   const next = fn(read());
   if (next === memory) return;
   memory = next;
+  if (next.welcomed) rememberWelcome();
   try { sessionStorage.setItem(KEY, JSON.stringify(next)); } catch { /* memory fallback */ }
   subs.forEach((f) => f());
 }

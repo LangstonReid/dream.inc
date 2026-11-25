@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { colivingDemo } from '@/lib/runtime-mode';
 
 const help:Record<string,[string,string]>={
+  Suggested:['All current suggestions, including introductions accepted by the community team and those still awaiting review.','Tip: The note separates team acceptance from waiting; both residents still choose whether to meet.'],
   Invited:['Everyone who has joined this community, including residents still finishing their profile.','Tip: Compare this with In the network to see who still needs a little help getting started.'],
   'In the network':['Residents who have finished sharing their Dreams and Gives.','Tip: Read a few profiles before deciding which introductions to make.'],
   'Matches made':['Introductions the community team has approved, not just suggestions waiting for review.','Tip: Both residents still choose whether to meet.'],

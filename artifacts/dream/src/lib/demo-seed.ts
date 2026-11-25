@@ -13,7 +13,7 @@ export function demoAttendee(): LocalAccount {
     const myThreads=threads.filter(t=>{const m=colivingMatches.find(x=>x.id===t.matchId);return m?.aId===me.id||m?.bId===me.id;});
     const memberships:Membership[]=events.filter(e=>me.eventIds.includes(e.id)).map(event=>({
       eventId:event.id,completedAt:me.joinedAt,mode:'typed',
-      profile:{northStar:'Feel at home in this city and help my neighbors feel at home too.',
+      profile:{northStar:'Feel at home in this city and help my neighbours feel at home too.',
         dreams:me.dreamEntries!.map((text,i)=>({id:`${event.id}-${me.id}-d${i}`,text,category:'community',source:'user_added'})),
         gives:me.giveEntries!.map((text,i)=>({id:`${event.id}-${me.id}-g${i}`,text,category:'community',source:'user_added'})),
         givesStatus:'ready',givesBannerSeen:true,linkedin:'',resume:null,

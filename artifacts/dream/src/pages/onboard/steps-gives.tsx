@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { colivingDemo } from '@/lib/runtime-mode';
 import { AlertCircle, CheckCircle2, ClipboardPaste, FileText, Globe, Instagram, Lock, Upload, X, Youtube } from 'lucide-react';
 import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { Dots } from '@/components/dream';
@@ -80,7 +81,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
       {...frame}
       footer={
         <PrimaryBar
-          label={busy ? 'Reading your file' : 'Organize my background'}
+          label={busy ? 'Reading your file' : colivingDemo?'Organise my background':'Organize my background'}
           onClick={() => go('structure')}
           disabled={blocked}
           note={!enough ? `Paste or extract your resume or LinkedIn text to continue. ${Math.max(0, MIN_SOURCE_CHARS - text.trim().length)} more characters.` : undefined}
@@ -186,7 +187,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
               <li>Come back here and paste in the box below. Or upload the PDF or DOCX above and we read it on this device.</li>
             </ol>
           )}
-          <p className="mt-3 text-[12px] leading-[1.5] text-ink-muted">On a computer: Cmd or Ctrl + A selects everything, Cmd or Ctrl + C copies, Cmd or Ctrl + V pastes. On a phone: long press the text, choose Select, then Copy, then long press the box below and choose Paste. One long paragraph or messy, unformatted text is fine. We organize it next and you check it.</p>
+          <p className="mt-3 text-[12px] leading-[1.5] text-ink-muted">On a computer: Cmd or Ctrl + A selects everything, Cmd or Ctrl + C copies, Cmd or Ctrl + V pastes. On a phone: long press the text, choose Select, then Copy, then long press the box below and choose Paste. One long paragraph or messy, unformatted text is fine. We {colivingDemo?'organise':'organize'} it next and you check it.</p>
         </section>
 
         <div>

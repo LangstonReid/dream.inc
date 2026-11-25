@@ -6,7 +6,7 @@ import { getEvents, getMatches, getThreads } from '@/lib/selectors';
 import { activeMembership, currentAccount, patchAccount } from '@/lib/attendee/account';
 import { cn } from '@/lib/utils';
 import { DEMO_ADMIN_ENABLED, DEMO_START_PATH } from '@/lib/runtime-mode';
-import { COLIVING, HELP, OPERATOR, ROLE_INFO, clearPackPractice, demoRoleFor, equivalentPath, markSeen, screenOf, startTour, tourSteps, useTour, type DemoRole } from './demo-config';
+import { COLIVING, HELP, OPERATOR, ROLE_INFO, clearPackPractice, demoRoleFor, equivalentPath, markSeen, screenOf, setTour, startTour, tourSteps, useTour, type DemoRole } from './demo-config';
 import { CopyDemoLink, DemoTour, DemoWelcome } from './demo-tour';
 
 function ensureRobots() {
@@ -44,6 +44,7 @@ export function DemoChrome() {
 
   const switchRole = (to: DemoRole) => {
     if (to === role) return;
+    if (COLIVING) setTour(t => ({ ...t, active: false, welcomed: true }));
     syncCommunity(activeId, to);
     nav(equivalentPath(pathname, search, to, activeId));
   };
@@ -138,7 +139,7 @@ export function DemoChrome() {
             </ul>
             <div className="mt-3 grid gap-2 border-t border-line pt-3">
               {DEMO_ADMIN_ENABLED&&<><Link className="demo-btn" to="/admin" onClick={()=>setGuideOpen(false)}>Super Admin overview</Link><Link className="demo-btn" to="/admin/matching" onClick={()=>setGuideOpen(false)}>Super Admin matching desk</Link></>}
-              <button type="button" className="demo-btn demo-btn-primary" onClick={() => { onTourRole(role); startTour(role); setGuideOpen(false); }} data-testid="button-restart-tour"><RotateCcw size={14} aria-hidden />Restart {info.label.toLowerCase()} tour</button>
+              <button type="button" className="demo-btn demo-btn-primary" onClick={() => { if(COLIVING)setTour(t=>({...t,welcomed:false,active:false}));else {onTourRole(role);startTour(role);} setGuideOpen(false); }} data-testid="button-restart-tour"><RotateCcw size={14} aria-hidden />Restart {info.label.toLowerCase()} tour</button>
               <button type="button" className="demo-btn" onClick={() => { const o: DemoRole = role === 'attendee' ? 'organizer' : 'attendee'; onTourRole(o); startTour(o); setGuideOpen(false); }}>Take the {ROLE_INFO[role === 'attendee' ? 'organizer' : 'attendee'].label.toLowerCase()} tour</button>
               {COLIVING && <CopyDemoLink testId="button-copy-demo-link-guide" />}
               <button type="button" className="tlink justify-self-start text-[12px]" onClick={() => { reset(); clearPackPractice(); setGuideOpen(false); nav(DEMO_START_PATH); }}>Reset fictional data</button>

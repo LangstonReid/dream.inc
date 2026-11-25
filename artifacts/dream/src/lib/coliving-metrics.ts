@@ -90,6 +90,7 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
     {event:'e3',id:'cg-e3-berlin-supper',text:'Two former residents in Berlin met through an alumni introduction and started a shared supper. They reported that it made staying connected easier than another group chat.'},
   ].filter(s=>ids.has(s.event)&&helped.some(m=>m.id===s.id)).slice(0,2);
   const rangeLabel=range==='all'?'All time':range==='night'?'First day':'First 30 days';
+  const careerOffers=categories.find(c=>c.label==='Career introductions')?.offered??0;
   return {
     scope:eventId??'organization',title:eventId?events[0]?.name??'Community':'Linden Houses communities',range,rangeLabel,eventCount:events.length,
     start:Number.isFinite(start)?new Date(start).toISOString():'',end:new Date(end).toISOString(),anchor:new Date(anchor).toISOString(),dateEstimated:false,
@@ -97,7 +98,7 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
     matchesMade:approved.length,acceptedMatches:unlocked.length,
     summary:`${shared.length} residents have shared three Dreams and three Gives. ${unlocked.length} introductions have been welcomed by both people and ${talking.length} two-way conversations have started. ${helpedIds.size} ${helpedIds.size===1?'resident has':'residents have'} reported progress on a Dream.`,
     funnelTakeaway:'Each step counts people, not clicks. A suggestion, two yeses, a conversation and reported help are different moments.',
-    supplyTakeaway:`${categories.find(c=>c.label==='Career introductions')?.wanted??0} requests involve career introductions, compared with ${categories.find(c=>c.label==='Career introductions')?.offered??0} offers. Language practice is easier to find. Bring an alumnus into a career conversation, and help neighbours discover the language partners already here.`,
+    supplyTakeaway:`${categories.find(c=>c.label==='Career introductions')?.wanted??0} requests involve career introductions, compared with ${careerOffers} ${careerOffers===1?'offer':'offers'}. Language practice is easier to find. Bring an alumnus into a career conversation, and help neighbours discover the language partners already here.`,
     themeTakeaway:'These are the interests residents wrote about, from shared dinners and running partners to practical help at work.',
     activityTakeaway:`${threads.reduce((n,t)=>n+t.messages.filter(m=>inside(m.at)).length,0)} messages were exchanged in this period. Messages alone do not count as a dream helped.`,
     stages,dreamStatus:[{label:'Open',count:dreams.filter(d=>d.status==='open').length},{label:'Done',count:dreams.filter(d=>d.status==='done').length}],

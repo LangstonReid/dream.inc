@@ -105,7 +105,15 @@ function load(): StoreState {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
-    return { ...initialState(), ...JSON.parse(raw) };
+    const loaded: StoreState = { ...initialState(), ...JSON.parse(raw) };
+    if (demoPackId === 'coliving') {
+      for (const account of Object.values(loaded.attendee.accounts)) for (const membership of account.memberships) {
+        if (membership.profile.northStar === 'Feel at home in this city and help my neighbors feel at home too.') {
+          membership.profile.northStar = 'Feel at home in this city and help my neighbours feel at home too.';
+        }
+      }
+    }
+    return loaded;
   } catch {
     return initialState();
   }

@@ -5,7 +5,7 @@ import { useStore } from '@/lib/store';
 import { activeMembership, currentAccount, patchMembership } from '@/lib/attendee/account';
 import { colivingDemo } from '@/lib/runtime-mode';
 import {
-  COLIVING, DEFAULT_DRAFT, OPERATOR, copyText, packRootUrl, ROLE_INFO, routeMatches, setTour, startTour, tourSteps, trapTab, usePrefersReducedMotion, useTour, type DemoRole,
+  COLIVING, DEFAULT_DRAFT, OPERATOR, copyText, demoRoleFor, packRootUrl, rememberWelcome, ROLE_INFO, routeMatches, setTour, startTour, tourSteps, trapTab, usePrefersReducedMotion, useTour, type DemoRole,
 } from './demo-config';
 
 export function CopyDemoLink({ className = 'demo-btn w-full', testId = 'button-copy-demo-link' }: { className?: string; testId?: string }) {
@@ -41,6 +41,7 @@ export function DemoWelcome({ onRole }: { onRole: (r: DemoRole) => void }) {
   const open = !tour.welcomed;
   useEffect(() => {
     if (!open) return;
+    rememberWelcome();
     prev.current = document.activeElement;
     ref.current?.querySelector<HTMLElement>('button')?.focus();
     return () => { (prev.current as HTMLElement | null)?.focus?.(); };
@@ -120,6 +121,7 @@ export function DemoTour({ eventId, token, threadId, onRole }: { eventId?: strin
   const [compact, setCompact] = useState(false);
   useEffect(()=>{setCompact(COLIVING&&window.matchMedia('(max-width: 639px)').matches);},[index,role,tour.run]);
   const navigated = useRef('');
+  const expectedRoute = useRef('');
   const card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const restore = useRef<Element | null>(null);
@@ -127,11 +129,17 @@ export function DemoTour({ eventId, token, threadId, onRole }: { eventId?: strin
 
   // Navigate once per step so a user can still wander away freely.
   useEffect(() => {
-    if (!step?.to) return;
+    if (!step) return;
     const key = `${tour.run}:${role}:${step.id}`;
-    if (navigated.current === key) return;
+    if (navigated.current === key) {
+      if (COLIVING && (demoRoleFor(pathname) !== role || !routeMatches(expectedRoute.current, pathname, search))) {
+        setTour(t => ({ ...t, active: false, welcomed: true }));
+      }
+      return;
+    }
     navigated.current = key;
-    if (!routeMatches(step.to, pathname, search)) nav(step.to);
+    expectedRoute.current = step.to ?? `${pathname}${search}`;
+    if (step.to && !routeMatches(step.to, pathname, search)) nav(step.to);
   }, [step, role, tour.run, pathname, search, nav]);
 
   // Find, scroll to and follow the target once the route is ready.
@@ -172,7 +180,8 @@ export function DemoTour({ eventId, token, threadId, onRole }: { eventId?: strin
   useEffect(() => { if (tour.active) heading.current?.focus({ preventScroll: true }); }, [tour.active, index]);
   useEffect(() => { if (step?.screen) setTour((t) => (t.seen.includes(step.screen!) ? t : { ...t, seen: [...t.seen, step.screen!] })); }, [step]);
 
-  if (!step) return null;
+  if (!step || (COLIVING && (demoRoleFor(pathname) !== role || offRoute ||
+    (navigated.current === `${tour.run}:${role}:${step.id}` && !routeMatches(expectedRoute.current, pathname, search))))) return null;
   const close = () => setTour((t) => ({ ...t, active: false }));
   const go = (n: number) => setTour((t) => ({ ...t, step: Math.max(0, Math.min(steps.length - 1, n)) }));
   const other: DemoRole = role === 'attendee' ? 'organizer' : 'attendee';

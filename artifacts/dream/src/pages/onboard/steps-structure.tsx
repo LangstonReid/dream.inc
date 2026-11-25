@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { colivingDemo } from '@/lib/runtime-mode';
 import { AlertCircle, FileSearch, Info, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { MIN_SOURCE_CHARS, sourceKeyOf } from '@/lib/attendee/contributions';
@@ -65,7 +66,7 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
   if (tooShort) {
     return (
       <OnboardFrame {...frame}>
-        <StepHead title="We need your background text first" sub="There is not enough pasted or extracted text to organize." />
+        <StepHead title="We need your background text first" sub={colivingDemo?'There is not enough pasted or extracted text to organise.':'There is not enough pasted or extracted text to organize.'} />
         <div className="card-flat flex flex-col items-start gap-3 p-5" data-testid="panel-structure-empty-source">
           <FileSearch size={22} className="text-accent" />
           <p className="text-[14px] text-ink-2">Go back and paste your LinkedIn or resume text, or upload a PDF or DOCX we can read on this device.</p>
@@ -104,7 +105,7 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
         />
       }
     >
-      <StepHead title="Here is your background, organized" sub="We sorted your own words into sections. Rename a section, fix a point, or delete anything you would rather not use." />
+      <StepHead title={colivingDemo?'Here is your background, organised':'Here is your background, organized'} sub="We sorted your own words into sections. Rename a section, fix a point, or delete anything you would rather not use." />
 
       <p className="mb-4 flex gap-2.5 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-structure-explainer">
         <Info size={15} className="mt-0.5 shrink-0 text-accent" />
@@ -149,7 +150,7 @@ export function StructureStep({ draft, set, go, frame }: StepProps) {
         ))}
       </div>
 
-      <article className="card overflow-hidden" aria-label="Your organized background" data-testid="panel-structure">
+      <article className="card overflow-hidden" aria-label={colivingDemo?'Your organised background':'Your organized background'} data-testid="panel-structure">
         {s.sections.length === 0 && (
           <div className="p-6 text-center text-[14px] text-ink-muted" data-testid="text-structure-empty">No sections left. Add one above, or rebuild from your text.</div>
         )}

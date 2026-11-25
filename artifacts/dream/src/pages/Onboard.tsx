@@ -35,7 +35,7 @@ function prepDraft(eventId: string, prep: Prep, profile?: AttendeeProfile): Draf
   const sourceText = `Recently moved into the house. Background in community work and small repairs. Happy to help with: ${gives || 'cooking, languages and paperwork'}.`;
   return saveDraft({
     ...base, step: 'background', history: ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review'], sourceText,
-    review: { northStar: '', dreams: dreams.map((d, i) => ({ ...d, selected: true, dreamIndex: i })), regenerations: 0, sourceKey: '', fallback: true, selectionPolicy: 2 },
+    review: { northStar: (profile?.northStar || 'Feel at home in Brussels and help my neighbours feel at home too.').replace(/\bneighbors\b/g,'neighbours'), dreams: dreams.map((d, i) => ({ ...d, selected: true, dreamIndex: i })), regenerations: 0, sourceKey: '', fallback: true, selectionPolicy: 2 },
   });
 }
 

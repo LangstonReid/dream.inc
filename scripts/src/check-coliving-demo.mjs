@@ -63,6 +63,11 @@ async function residentTour(p,prefix,exercise=false){
     if(i===2){
       await p.locator('main textarea').first().waitFor();
       check(`${prefix}: Gives uses the real background screen`,p.url().includes('tour=gives'));
+      if(exercise) {
+        await p.getByRole('button',{name:'Organise my background',exact:true}).click();
+        await p.getByTestId('panel-structure').waitFor();
+        check('Gives has a main goal and advances without the goal error',!(await p.locator('main').innerText()).includes('Write your main goal at the top to continue'));
+      }
     }
     if(i===3)await p.getByTestId('demo-match-cg-e1-maya-portfolio').waitFor();
     if(i===6){
@@ -83,6 +88,7 @@ async function teamTour(p,prefix,exercise=false){
   await p.getByTestId('button-copy-demo-link-guide').waitFor();
   check(`${prefix}: guide offers a forwardable demo link`,await p.getByTestId('button-copy-demo-link-guide').isVisible());
   await p.getByTestId('button-restart-tour').click();
+  await p.getByTestId('button-welcome-organizer').click();
   const titles=[];
   for(let i=0;i<8;i++){
     await p.getByTestId('demo-tour-card').waitFor();titles.push(await p.locator('#demo-step-title').innerText());
@@ -126,6 +132,9 @@ try{
   await teamTour(p,'desktop',true);
   }else await dismiss(p);
   await p.goto(`${origin}/demo/coliving/org/events/e1?tab=analytics`);
+  check('Comparison starts with percentages',await p.getByTestId('toggle-percent').isChecked());
+  check('Joined comparison does not default to minus 32 people',!(await p.getByTestId('card-q5').innerText()).includes('-32 people'));
+  check('One offer uses singular grammar',(await p.getByTestId('card-q2').innerText()).includes('compared with 1 offer.')&&!(await p.getByTestId('card-q2').innerText()).includes('1 offers'));
   await p.getByTestId('info-card-q2').click();
   check('Inline help contains an explanation and a tip',await p.getByText('Tip: A gap in career introductions might be a reason to invite an alumnus, not ask residents to write more.',{exact:true}).isVisible());
   await p.keyboard.press('Escape');
@@ -158,6 +167,38 @@ try{
   check('Seeded conversations require both yeses',invariants.coherentThreads);
   check('Willow has five residents helped and nine talking',invariants.rows[0].helped===5&&invariants.rows[0].talking===9);
   check('Two approved stories appear in each community',invariants.rows.every(r=>r.stories.length===2&&r.stories.every(s=>s.approved)));
+  const visibleStories=p.getByTestId('card-stories').locator('[data-testid^="text-story-"]');
+  check('Both approved story texts render on the page',await visibleStories.count()===2&&(await visibleStories.allTextContents()).every(s=>s.length>80)&&await visibleStories.first().isVisible());
+  await p.goto(`${origin}/demo/coliving/org/events/e1?tab=people`);
+  const suggested=p.getByTestId('stat-suggested');
+  const tabCount=Number((await p.getByTestId('tab-event-matches').innerText()).replace(/\D/g,''));
+  check('Suggested total equals Matches badge',Number(await suggested.locator('[data-stat]').innerText())===tabCount);
+  check('Team acceptance and waiting are explicit',(await suggested.innerText()).includes('9 accepted by the team · 2 awaiting review'));
+  check('Finished tour stays closed after reload',!await p.getByTestId('demo-tour-card').count()&&!await p.getByTestId('demo-welcome').count());
+  const returned=await c.newPage();await go(returned,'/demo/coliving/matches');
+  check('A return visit in a new tab does not repeat welcome',!await returned.getByTestId('demo-welcome').count());await returned.close();
+  const restartTeam=async()=>{
+    await p.getByTestId('button-role-toggle').click();
+    await p.getByTestId('button-restart-tour').click();
+    await p.getByTestId('button-welcome-organizer').click();
+    await p.getByTestId('demo-tour-card').waitFor();
+  };
+  await restartTeam();
+  await p.getByRole('link',{name:'Analytics',exact:true}).first().click();
+  await p.getByTestId('demo-tour-card').waitFor({state:'hidden'});
+  check('Sidebar navigation minimises the tour to Guide',await p.getByTestId('button-role-toggle').isVisible());
+  await restartTeam();
+  for(let i=0;i<7;i++){await p.getByTestId('button-tour-next').click();await p.waitForTimeout(100);}
+  await p.getByTestId('button-tour-finish').waitFor();
+  await p.getByTestId('ribbon-role-attendee').click();
+  await p.getByTestId('demo-tour-card').waitFor({state:'hidden'});
+  check('Switching role closes the final card',!await p.getByTestId('demo-tour-card').count());
+  await p.goto(`${origin}/demo/coliving/matches`);
+  check('A direct URL never resumes an unrelated tour card',!await p.getByTestId('demo-tour-card').count());
+  check('Resident detail does not duplicate the house',!(await p.locator('main').innerText()).includes('Willow House · Willow House'));
+  await restartTeam();
+  await p.getByTestId('button-tour-close').click();await p.reload();await p.getByTestId('demo-role-ribbon').waitFor();
+  check('X stays closed after a reload',!await p.getByTestId('demo-tour-card').count()&&!await p.getByTestId('demo-welcome').count());
   check('Every community shows two or three attention cases',invariants.rows.every(r=>r.attention.length>=2&&r.attention.length<=3));
   check('Every community shows four contributors',invariants.rows.every(r=>r.connectors.length===4));
   check('Both ambassadors appear among house and city contributors',invariants.rows.slice(0,2).every(r=>['p001','p006'].every(id=>r.connectors.some(c=>c.id===id))));
@@ -174,6 +215,9 @@ try{
   check('Demo keeps noindex',await p.locator('meta[name="robots"]').getAttribute('content')==='noindex, nofollow');
   await p.goto(`${origin}/demo/org/events/e2?tab=people`);await dismiss(p);
   check('Default demo keeps the original cohort',(await p.locator('h1').innerText()).includes('Foundry Cohort'));
+  check('Default pack also hides Super Admin',!await p.getByRole('link',{name:/super admin/i}).count()&&!await p.getByRole('button',{name:/super admin/i}).count());
+  await p.goto(`${origin}/demo/admin`);await p.waitForURL(/\/demo\/org/);
+  check('Default admin routes redirect to the community team',!p.url().includes('/admin'));
   const originalStorage=await p.evaluate(()=>localStorage.getItem('dream-showcase-state-v1'));
   await p.goto(`${origin}/demo/coliving/org/events/e1?tab=people`);
   await p.evaluate(()=>{localStorage.setItem('dream-showcase-draft-v1:e1','default sentinel');localStorage.setItem('dream-showcase-draft-coliving-v2:e1','coliving sentinel');});

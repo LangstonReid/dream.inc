@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { colivingDemo } from '@/lib/runtime-mode';
 import { FileSearch, Plus, Quote, RotateCcw } from 'lucide-react';
 import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { ItemCard } from '@/components/attendee/item-card';
@@ -58,7 +59,7 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
         <StepHead title="Confirm your background first" sub="Suggestions are built only from the overview you approve, and we will not guess." />
         <div className="card-flat flex flex-col items-start gap-3 p-5" data-testid="panel-contrib-empty-source">
           <FileSearch size={22} className="text-accent" />
-          <p className="text-[14px] text-ink-2">Check and approve your organized background, or add more text if it is too short.</p>
+          <p className="text-[14px] text-ink-2">Check and approve your {colivingDemo?'organised':'organized'} background, or add more text if it is too short.</p>
           <button type="button" className="btn btn-accent" onClick={() => go(draft.structure ? 'structure' : 'background')} data-testid="button-contrib-to-background">{draft.structure ? 'Review my overview' : 'Add background text'}</button>
         </div>
       </OnboardFrame>

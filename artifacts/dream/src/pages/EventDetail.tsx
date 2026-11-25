@@ -82,7 +82,7 @@ function NumberedEntries({ entries }: { entries: string[] }) {
   );
 }
 
-function People({ ev, ppl, matchesMade, introsAccepted }: { ev: DreamEvent; ppl: Person[]; matchesMade: number | string; introsAccepted: number | string }) {
+function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { ev: DreamEvent; ppl: Person[]; matchesMade: number | string; introsAccepted: number | string; suggested?:number; waiting?:number }) {
   const [q, setQ] = useState('');
   const [st, setSt] = useState<PersonStatus | 'all'>('all');
   const list = ppl.filter((p) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.dream} ${p.give}`.toLowerCase().includes(q.toLowerCase())));
@@ -91,7 +91,7 @@ function People({ ev, ppl, matchesMade, introsAccepted }: { ev: DreamEvent; ppl:
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats">
         <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
         <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
-        <Stat label="Matches made" value={matchesMade} />
+        <Stat label={colivingDemo?'Suggested':'Matches made'} value={colivingDemo?suggested:matchesMade} note={colivingDemo?`${matchesMade} accepted by the team · ${waiting} awaiting review`:undefined} />
         <Stat label="Intros accepted" value={introsAccepted} />
       </div>
       {ppl.length === 0 ? (
@@ -550,6 +550,8 @@ export default function EventDetail() {
         </div>
         <div className="mt-8">
           {tab === 'people' && <People ev={ev} ppl={ppl}
+            suggested={ms.filter(m=>m.status==='accepted'||(m.status==='pending'&&m.score>=ev.strictness)).length}
+            waiting={ms.filter(m=>m.status==='pending'&&m.score>=ev.strictness).length}
             matchesMade={liveEnabled ? (live.scope ? live.matchesMade : 'Not available') : ms.filter(m => m.status === 'accepted').length}
             introsAccepted={liveEnabled ? (live.scope ? live.introsAccepted : 'Not available') : ms.filter(m => colivingDemo?demoIntroductionState(state,m).unlocked:m.status === 'accepted').length} />}
           {tab === 'matches' && <Matches ev={ev} ppl={ppl} ms={ms} live={live} />}

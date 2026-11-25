@@ -36,7 +36,7 @@ People cards count organizer approval separately from mutual consent. The Matche
 
 ## Walkthrough
 
-The welcome uses the approved paragraph and says “About 3 minutes each.”
+The welcome uses the approved paragraph and says “About 3 minutes each.” It is shown once per browser, with an explicit return through Guide > Restart.
 
 Resident path, seven stages:
 
@@ -60,7 +60,7 @@ Community team path, eight stages:
 8. A closing card with the other path, pilot details, contact and Copy demo link.
 
 The Guide also has Copy demo link, restart, screen navigation and a seen-screen checklist.
-Tour cards have a scrolling body and pinned Back/Next controls. On phones guidance starts minimised so the underlying page remains usable; Read guide opens the explanation.
+Tour cards have a scrolling body and pinned Back/Next controls. On phones guidance starts minimised so the underlying page remains usable; Read guide opens the explanation. Manual navigation or switching role closes the card to Guide, including at the final stage. Reloading does not resume it. Finish and X stay closed until an explicit restart.
 
 Practice drafts do not replace Maya's profile and never reach real account creation.
 Forward the demo pack link, not a browser-local impact snapshot. The snapshot's limited sharing is stated in its controls.
@@ -77,13 +77,15 @@ Forward the demo pack link, not a browser-local impact snapshot. The snapshot's 
 
 ## Verification
 
-The final run of `node scripts/src/check-coliving-demo.mjs` passed **156 checks**:
+The final run of `node scripts/src/check-coliving-demo.mjs` passed **172 checks**:
 
 - Desktop at 1440×789 and mobile at 375×812.
 - Seven resident stages and eight team stages, with visible, bounded navigation controls.
 - Actual guided-question navigation, real Gives entry screen and preserved saved persona.
 - Five resident matches, cross-house and alumni labels, local consent and messaging.
 - Inline help, Escape/focus restoration, copy or selectable-link fallback.
+- Tour exit, role switching, closing-card exit, once-per-browser welcome and explicit restart.
+- A prefilled main goal on Gives, singular offer wording, percentage comparisons, visible story paragraphs and reconciled Suggested/Matches counts.
 - Scope member counts, deduplicated overall membership, unique three-Dream/three-Give records.
 - Wanted/offered gaps, separate outcomes, ambassadors, attention cases and approved stories.
 - Default pack isolation, restricted storage, hidden admin and noindex.
