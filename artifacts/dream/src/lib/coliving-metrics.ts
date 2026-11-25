@@ -1,6 +1,6 @@
 import type { StoreState } from './store';
 import type { AnalyticsRange, AnalyticsPerson, AnalyticsText, CommunityMetrics } from './community-analytics';
-import { colivingStories } from '@/data/coliving';
+import { colivingStories, colivingDetails, residentTopics } from '@/data/coliving';
 import { people } from '@/data/people';
 import { demoIntroductionState, eventPeople, getEvents, getMatches, getThreads } from './selectors';
 
@@ -34,7 +34,7 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
         const item=side==='dream'?membership?.profile.dreams[i]:undefined;
         const checkin=item?state.dreamCheckins[`${resident!.id}:${e.id}:${item.id}`]:undefined;
         const achieved=membership?.outcomes?.some(o=>o.kind==='dream-achieved'&&o.dreamText===text);
-        const status=checkin?.status??(achieved||side==='dream'&&i===0&&helped.some(m=>m.aId===p.id&&m.eventId===e.id)?'done':'open');
+        const status=checkin?.status??(achieved||side==='dream'&&helped.some(m=>m.aId===p.id&&m.eventId===e.id&&colivingStories[m.id]?.dreamIndex===i)?'done':'open');
         if(side==='dream'&&status==='done')helpedIds.add(p.id);
         out.push({id:`${e.id}:${p.id}:${side}:${i}`,personId:p.id,name:p.name,text,category:'community',eventId:e.id,status});
       });
@@ -44,9 +44,12 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
   const dreams=texts('dream'),gives=texts('give');
   const themes=(side:'dream'|'give')=>{
     const rows=side==='dream'?dreams:gives;
-    return [...new Set(people.map(p=>p.theme))].map(theme=>{
-      const examples=rows.filter(t=>people.find(p=>p.id===t.personId)?.theme===theme);
-      return {label:theme.charAt(0).toUpperCase()+theme.slice(1),count:examples.length,examples};
+    return Object.entries(residentTopics).map(([topic,label])=>{
+      const examples=rows.filter(t=>{
+        const i=Number(t.id.split(':').at(-1));
+        return colivingDetails(t.personId)?.[side==='dream'?'dreams':'gives'][i]?.topic===topic;
+      });
+      return {label,count:examples.length,examples};
     }).filter(x=>x.count).sort((a,b)=>b.count-a.count);
   };
   const dreamThemes=themes('dream'),giveThemes=themes('give');
@@ -60,23 +63,47 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
     {key:'talking',label:'Had a real conversation',ids:talkingIds},
     {key:'helped',label:'Reported getting help',ids:helpedIds},
   ].map(s=>({key:s.key,label:s.label,count:s.ids.size,people:joined.filter(p=>s.ids.has(p.id))}));
-  const categories=dreamThemes.map(t=>({key:t.label,label:t.label,wanted:t.count,offered:giveThemes.find(g=>g.label===t.label)?.count??0,gap:t.count-(giveThemes.find(g=>g.label===t.label)?.count??0)}));
-  const connectors=[...new Set(helped.map(m=>m.bId))].map(id=>({id,name:people.find(p=>p.id===id)?.name??'',count:helped.filter(m=>m.bId===id).length,becameGiver:false,eventName:events.find(e=>e.id===helped.find(m=>m.bId===id)?.eventId)?.name??''})).sort((a,b)=>b.count-a.count);
+  const categories=Object.values(residentTopics).map(label=>{
+    const wanted=dreamThemes.find(t=>t.label===label)?.count??0,offered=giveThemes.find(t=>t.label===label)?.count??0;
+    return {key:label,label,wanted,offered,gap:wanted-offered};
+  }).filter(t=>t.wanted||t.offered);
+  const connectors=[...new Set(unlocked.map(m=>m.bId))].map(id=>({id,name:people.find(p=>p.id===id)?.name??'',count:unlocked.filter(m=>m.bId===id).length,becameGiver:false,eventName:events.find(e=>e.id===unlocked.find(m=>m.bId===id)?.eventId)?.name??''}))
+    .sort((a,b)=>b.count-a.count||Number(!!colivingDetails(b.id)?.ambassador)-Number(!!colivingDetails(a.id)?.ambassador)||a.name.localeCompare(b.name)).slice(0,4);
+  const attention=events.flatMap(e=>{
+    const candidates=e.id==='e1'?['p010','p013']:e.id==='e2'?['p041','p047','p045']:['p065','p059'];
+    return candidates.flatMap(id=>{
+      const p=joined.find(p=>p.id===id);if(!p)return [];
+      const waiting=approved.find(m=>m.eventId===e.id&&m.aId===id&&!colivingStories[m.id]?.consentA);
+      if(acceptedIds.has(id)&&!waiting)return [];
+      return [{id:`${e.id}-attention-${id}`,personId:id,name:p.name,eventId:e.id,eventName:e.name,
+        reason:waiting?'Has not replied to an introduction':`Joined ${Math.floor((now-Date.parse(p.joinedAt))/86400000)} days ago, with no accepted introduction`,
+        action:waiting?'Send a nudge' as const:'Find a match' as const,
+        text:waiting?`Check whether ${p.name.split(' ')[0]} has seen the invitation. A personal hello can help.`:'Offer a small, specific first connection rather than another general invitation.'}];
+    });
+  }).slice(0,3);
+  const outcomeStories=[
+    {event:'e1',id:'cg-e1-maya-run',text:'A new arrival joined an easy early run after an introduction to a house ambassador. She reported that having someone waiting at the door helped her build a routine.'},
+    {event:'e1',id:'cg-e1-commune',text:'A resident was putting off her commune appointment. A housemate sat with her to check the letter and documents. She later reported completing her registration.'},
+    {event:'e2',id:'cg-e2-website',text:'A resident testing a repair business met a developer from another house. They agreed a small scope, built the first booking page and reported moving the project forward.'},
+    {event:'e2',id:'cg-e2-market-lunch',text:'Two residents from different houses met for a market visit and stayed to cook lunch. One reported that a familiar weekly plan made Brussels feel less temporary.'},
+    {event:'e3',id:'cg-e3-lisbon-climbing',text:'An alum in Lisbon wanted a regular activity outside work. Another introduced her to a beginner climbing group. She reported returning the following week on her own.'},
+    {event:'e3',id:'cg-e3-berlin-supper',text:'Two former residents in Berlin met through an alumni introduction and started a shared supper. They reported that it made staying connected easier than another group chat.'},
+  ].filter(s=>ids.has(s.event)&&helped.some(m=>m.id===s.id)).slice(0,2);
   const rangeLabel=range==='all'?'All time':range==='night'?'First day':'First 30 days';
   return {
-    scope:eventId??'organization',title:eventId?events[0]?.name??'Community':'Common Ground communities',range,rangeLabel,eventCount:events.length,
+    scope:eventId??'organization',title:eventId?events[0]?.name??'Community':'Linden Houses communities',range,rangeLabel,eventCount:events.length,
     start:Number.isFinite(start)?new Date(start).toISOString():'',end:new Date(end).toISOString(),anchor:new Date(anchor).toISOString(),dateEstimated:false,
     joined:joined.length,shared:shared.length,matched:matchedIds.size,accepted:acceptedIds.size,talking:talkingIds.size,gotHelp:helpedIds.size,
     matchesMade:approved.length,acceptedMatches:unlocked.length,
     summary:`${shared.length} residents have shared three Dreams and three Gives. ${unlocked.length} introductions have been welcomed by both people and ${talking.length} two-way conversations have started. ${helpedIds.size} ${helpedIds.size===1?'resident has':'residents have'} reported progress on a Dream.`,
     funnelTakeaway:'Each step counts people, not clicks. A suggestion, two yeses, a conversation and reported help are different moments.',
-    supplyTakeaway:'See what residents want alongside what neighbors can offer. Small invitations can turn shared interests into a regular part of house life.',
+    supplyTakeaway:`${categories.find(c=>c.label==='Career introductions')?.wanted??0} requests involve career introductions, compared with ${categories.find(c=>c.label==='Career introductions')?.offered??0} offers. Language practice is easier to find. Bring an alumnus into a career conversation, and help neighbours discover the language partners already here.`,
     themeTakeaway:'These are the interests residents wrote about, from shared dinners and running partners to practical help at work.',
     activityTakeaway:`${threads.reduce((n,t)=>n+t.messages.filter(m=>inside(m.at)).length,0)} messages were exchanged in this period. Messages alone do not count as a dream helped.`,
     stages,dreamStatus:[{label:'Open',count:dreams.filter(d=>d.status==='open').length},{label:'Done',count:dreams.filter(d=>d.status==='done').length}],
     categories,dreams,gives,dreamThemes,giveThemes,
     activity:Array.from({length:8},(_,i)=>{const at=now-(7-i)*7*86400000;const within=(s:string)=>{const d=Date.parse(s);return d>=at&&d<at+7*86400000&&inside(s);};return {at:new Date(at).toISOString(),label:new Date(at).toLocaleDateString('en-US',{month:'short',day:'numeric'}),people:unique(members.filter(m=>within(m.joinedAt))).length,matches:matches.filter(m=>within(m.createdAt)).length,accepted:unlocked.filter(m=>within(colivingStories[m.id]?.acceptedAt??m.createdAt)).length,messages:threads.flatMap(t=>t.messages).filter(m=>within(m.at)).length};}),
-    attention:[],connectors,
-    stories:helped.slice(0,4).map(m=>({id:m.id,text:`A resident looking for help with ${people.find(p=>p.id===m.aId)?.theme} met a neighbor through an introduction and later reported progress. This is a fictional example of a resident-reported outcome.`,approved:true})),
+    attention,connectors,
+    stories:outcomeStories.map(s=>({id:s.id,text:s.text,approved:true})),
   };
 }

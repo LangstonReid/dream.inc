@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { colivingDemo } from '@/lib/runtime-mode';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { EventMark, Page } from '@/components/dream';
@@ -160,7 +161,7 @@ export default function Settings() {
             <Switch label="Email me on a new message" sub="When a message remains unread for 10 minutes" on={account.notify.newMessage} onChange={(v) => patch((a) => ({ ...a, notify: { ...a.notify, newMessage: v } }))} />}
         </Section>
 
-        <Section title="Event memberships">
+        <Section title={colivingDemo?'Your communities':'Event memberships'}>
           <ul className="flex flex-col gap-2">
             {account.memberships.map((m) => {
               const ev = getEvent(state, m.eventId);

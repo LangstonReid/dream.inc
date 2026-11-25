@@ -54,7 +54,7 @@ export interface StoreState {
   demoConsents?: Record<string, boolean>;
 }
 
-const KEY = demoMode ? (demoPackId==='default'?'dream-showcase-state-v1':`dream-showcase-state-${demoPackId}-v2`) : 'dream-demo-state-v1';
+const KEY = demoMode ? (demoPackId==='default'?'dream-showcase-state-v1':`dream-showcase-state-${demoPackId}-v3`) : 'dream-demo-state-v1';
 
 function initialState(): StoreState {
   const p = people[0];

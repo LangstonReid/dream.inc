@@ -1,82 +1,103 @@
-# Self-serve coliving demo review
+# Linden Houses coliving demo review
 
-## Open in preview
+## Preview
 
-Use `/demo/coliving`. This is part of the Dream website, not a separate service.
-Deep links such as `/demo/coliving/org/events/e2?tab=analytics` select the same pack in a fresh browser.
-Nothing has been published.
+Open `/demo/coliving`. Deep links under that prefix keep the coliving pack.
+The original `/demo` data and its existing saved state remain separate.
+This revision is for preview only. Nothing was published.
 
-The original `/demo` fixture records and existing browser-state key remain intact.
-Super Admin is hidden in both packs. The real administration routes are unchanged.
+## What changed
 
-## What to try
+- The fictional operator is Linden Houses, in Brussels. Communities are Willow House, Linden Houses · Brussels and Linden Alumni.
+- All 73 profiles have individually written bios, three Dreams and three Gives. Every Dream and Give is unique. Residents are 22 to 35, with roles and time in their house stated in their bios.
+- Conversations and reasons describe specific exchanges. Brussels references include Saint-Gilles, Flagey, the commune, Bois de la Cambre, the EU quarter, Marolles, Ghent and the Ardennes.
+- Maya has five introductions: three in Willow, Ruby at Cedar and Sana, a Willow alum in Paris. Each card identifies the other person's house or alumni city.
+- Wanted and offered totals come from each individual entry's topic, not a single topic assigned to its author. Career introductions are scarce; language offers exceed requests. Topic slots vary between profiles.
+- Two house ambassadors, Owen and Amara, appear among the four leading contributors in the house and city views. Their labels are visible.
+- Each community has two approved anonymous stories and two or three attention cases grounded in the local introduction records.
+- Inline help is placed beside stats, scores, reasons, review decisions, strictness, join links, analytics questions, impact export, resident introductions, consent, Dreams and Gives.
+- Community wording, neutral or hidden fictional contact details and readable Instrument Sans stat figures are scoped to this pack.
 
-1. Open the pack in a fresh tab. Choose **See it as a resident**, **See it as the community team**, or **Explore on my own**.
-2. Each role has seven tour stages including a closing pilot card. Back, Next, Skip, Escape and Restart are available.
-3. In the resident tour, edit three Dreams and three Gives, inspect the reason for an introduction, and say yes to Owen. His fictional consent already exists, so the conversation unlocks without a reload.
-4. Write a message. It stays in this browser. Changing the notification switch changes only the fictional account preference and sends nothing.
-5. In the team tour, save the prefilled fictional community and copy its pack-scoped join link. Then explore the seeded house, match review, event analytics, organization impact and settings.
-6. Switch roles or communities using the bar. Event-specific views keep the same community. Profile/People and Matches/Matches are paired. Role-specific views use the closest equivalent, with Messages returning to team Matches.
-7. Use **Guide** to see visited screens, navigate, restart either path or reset the current pack. Reset also clears only this pack's onboarding practice.
+## Starting counts
 
-## Fictional roster and baseline counts
+These are baseline counts before local practice actions.
 
-Common Ground is a fictional operator. Every scope uses Residents community.
-Maya Chen is the resident persona. Lena Hart is the community manager.
-House ambassadors are identified in their bios and have concrete offers.
-
-| Scope | Completed members | Team-approved introductions | Both people said yes | Two-way conversations | People reporting progress |
+| Community | Completed residents/members | Team-approved pairs | Both said yes | Residents talking | Residents reporting help |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Willow House | 18 | 6 | 4 | 4 | 1 |
-| Common Ground · Los Angeles | 50 | 29 | 22 | 22 | 9 |
-| Common Ground · Alumni | 24 | 9 | 7 | 7 | 2 |
-| Organization, people deduplicated | 73 | 44 | 33 | 33 | 11 |
+| Willow House | 18 | 9 | 6 | 9 | 5 |
+| Linden Houses · Brussels | 50 | 24 | 22 | 31 | 14 |
+| Linden Alumni | 24 | 10 | 9 | 14 | 7 |
 
-Scope membership totals intentionally overlap. The house's 18 people belong to the city community, and Maya also belongs to the alumni network. Organization totals count each person once.
+There are 73 distinct people overall. House members also belong to the city community. Maya has access to the alumni network, so the per-community member counts intentionally overlap.
 
-There are 219 Gives, all unique, and three Dreams per person. Email addresses use the reserved `.invalid` domain. Approval, mutual consent, messages and reported progress are separate records. Opening a screen, sending a message or accepting an introduction does not create a reported-help outcome.
+The house has eight requests for career introductions and one offer. Language exchange has two requests and ten offers. The city has 21 requests for career introductions and two offers, versus six language requests and 26 offers.
 
-The coliving Matches badge and Active filter count the same current suggestions and approved pairs. Pending suggestions below the selected band are excluded; already-approved pairs stay visible. People cards show organizer approval separately from mutual consent. Analytics funnels count **people**, while the introduction totals and summary explicitly count **pairs** and **conversations**.
+People cards count organizer approval separately from mutual consent. The Matches badge and Active filter use the same visible pair set. Analytics funnels count people, not pairs. Conversations and reported help are separate outcomes.
 
-Counts change when fictional actions are taken. The test audit saved under `generated-artifacts/coliving-demo/fixture-audit.json` is captured after a local introduction acceptance, so that house's consent total is one above the baseline table.
+## Walkthrough
 
-## Isolation and persistence
+The welcome uses the approved paragraph and says “About 3 minutes each.”
 
-- Pack selection comes from the URL, not another person's saved preferences.
-- Coliving account state, onboarding drafts, funnel practice, tour progress and reset are isolated from the default pack.
-- Fictional account and interaction records stay in browser storage; tour position and seen screens use session storage.
-- When storage is unavailable, navigation and practice still work in memory. Reload cannot preserve unsaved browser memory in that case.
-- Live data clients are disabled on demo paths. Tests fence API, authentication, email-provider and mutation requests and assert that none were attempted.
-- No schema changes, production writes, real auth sessions, real messages, emails or paid calls were made.
-- Demo pages set `noindex, nofollow`.
-- Impact report previews are browser-local, as their UI explains. The public pack link, rather than a locally saved impact snapshot, is the link to forward to another person.
+Resident path, seven stages:
+
+1. The real fictional invitation.
+2. The real guided Dream questions, with editable, selected answers.
+3. The real background and Gives screens.
+4. The reason for Owen's portfolio introduction and the local consent controls.
+5. A conversation.
+6. Maya's editable profile.
+7. A closing card with the free pilot, roughly one-week setup, contact and Copy demo link.
+
+Community team path, eight stages:
+
+1. Create a browser-local community and its join link.
+2. People.
+3. Review introductions.
+4. What residents want.
+5. What residents offer.
+6. Impact report download and the browser-local share preview.
+7. Settings.
+8. A closing card with the other path, pilot details, contact and Copy demo link.
+
+The Guide also has Copy demo link, restart, screen navigation and a seen-screen checklist.
+Tour cards have a scrolling body and pinned Back/Next controls. On phones guidance starts minimised so the underlying page remains usable; Read guide opens the explanation.
+
+Practice drafts do not replace Maya's profile and never reach real account creation.
+Forward the demo pack link, not a browser-local impact snapshot. The snapshot's limited sharing is stated in its controls.
+
+## Isolation
+
+- Fictional person addresses remain non-deliverable in the fixture. Visible contact details are hidden or use reserved example.com addresses.
+- The coliving fixture revision uses a new local state namespace so previous Los Angeles practice does not override it. Earlier saved browser records are not deleted.
+- Drafts, local preferences, messages, consents and tours stay in the selected pack.
+- Restricted browser storage falls back to memory so exploration still works.
+- No live database changes, provider calls, real sessions, emails or production writes.
+- Super Admin stays hidden and direct demo admin routes redirect to Community team.
+- Demo pages remain `noindex, nofollow`.
 
 ## Verification
 
-Run `node scripts/src/check-coliving-demo.mjs` against the managed preview.
-It covers both seven-step paths at desktop and 375px, local consent, editable drafts, messages, notification preferences, scope-preserving role switches, reload, pack reset isolation, admin redirects, noindex, restricted storage, console errors and transport isolation.
-It also checks roster membership, deduplicated organization totals, three Dreams per person, unique Gives and reconciliation of approved and consented introductions.
-The final run passed 95 checks with zero console errors and zero attempted live-service or mutation requests.
+The final run of `node scripts/src/check-coliving-demo.mjs` passed **156 checks**:
 
-Screenshots and the test log are under `generated-artifacts/coliving-demo/`, excluded from Git and deployment.
+- Desktop at 1440×789 and mobile at 375×812.
+- Seven resident stages and eight team stages, with visible, bounded navigation controls.
+- Actual guided-question navigation, real Gives entry screen and preserved saved persona.
+- Five resident matches, cross-house and alumni labels, local consent and messaging.
+- Inline help, Escape/focus restoration, copy or selectable-link fallback.
+- Scope member counts, deduplicated overall membership, unique three-Dream/three-Give records.
+- Wanted/offered gaps, separate outcomes, ambassadors, attention cases and approved stories.
+- Default pack isolation, restricted storage, hidden admin and noindex.
+- Zero console errors and zero attempted live-service or mutation requests.
 
-Commands:
+The fixture audit is captured after the script says yes to Owen, so Willow's mutual-consent count is seven there rather than the starting six. Sending one message in that new thread does not create another two-way conversation or reported-help outcome.
+
+Commands passed:
 
 ```sh
 pnpm --filter @workspace/dream run typecheck
 PORT=21491 BASE_PATH=/ pnpm --filter @workspace/dream run build
-NODE_ENV=production pnpm --filter @workspace/api-server run build
+node scripts/src/check-coliving-demo.mjs
 ```
 
-Both production builds and the browser-secret isolation check passed. The frontend build emits non-blocking sourcemap and large-chunk warnings. The server bundle also emits a size warning.
-Automated Chromium checks are not a substitute for a real VoiceOver or TalkBack session.
-
-## Main implementation areas
-
-- Pack routing, local storage and live-mode guards: `src/lib/runtime-mode.ts`, `src/lib/store.tsx`, `src/lib/attendee/draft.ts`, `src/lib/attendee/funnel.ts`.
-- Fictional records and canonical metrics: `src/data/coliving.ts`, fixture selection wrappers, `src/lib/coliving-metrics.ts`, `src/lib/selectors.ts`, `src/lib/demo-seed.ts`.
-- Role context, tour, help and local resident interactions: `src/components/demo/`, `src/components/role-switcher.tsx`, both portal shells, `src/App.tsx`, `src/index.css`.
-- Organizer counts, creation and pack-scoped report previews: `src/pages/EventDetail.tsx`, `src/pages/EventNew.tsx`, `src/components/analytics/CommunityAnalytics.tsx`.
-
-Paths above are relative to `artifacts/dream/`.
-External provider spend for this work: $0. Replit Agent usage is separate.
+The build's client-secret isolation check also passed. Existing non-blocking source-map and large-chunk warnings remain.
+Screenshots, the fixture audit and check results are under `generated-artifacts/coliving-demo/`, excluded from Git and deployment.

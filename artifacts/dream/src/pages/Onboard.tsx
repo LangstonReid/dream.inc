@@ -18,12 +18,32 @@ import { StructureStep } from './onboard/steps-structure';
 import { ContributionsStep } from './onboard/steps-contributions';
 import { HowStep } from './onboard/step-how';
 import { AccountStep } from './onboard/step-account';
+import { colivingDemo } from '@/lib/runtime-mode';
+import { activeMembership, currentAccount } from '@/lib/attendee/account';
+import type { AttendeeProfile } from '@/lib/attendee/types';
 
-function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
+/** Coliving walkthrough only: ?tour=dreams|gives seeds a browser-local draft from the persona's saved profile. No account is created. */
+type Prep = 'dreams' | 'gives';
+function prepDraft(eventId: string, prep: Prep, profile?: AttendeeProfile): Draft {
+  const dreams = (profile?.dreams ?? []).slice(0, 3);
+  const typed = [0, 1, 2].map((i) => dreams[i]?.text ?? '') as [string, string, string];
+  // Guided mode with answers that fit a new Brussels resident, so the visitor can step through the real guided questions.
+  const coaching = { situation: ['new-city'], hardest: ['shared-interests'], progress: ['real-friends'], people: ['local-guide'], other: '' };
+  const base = { ...newDraft(eventId), mode: 'coaching' as const, coaching, typed };
+  if (prep === 'dreams') return saveDraft({ ...base, step: 'coach-1', history: ['mode'] });
+  const gives = (profile?.gives ?? []).map((g) => g.text).join('. ');
+  const sourceText = `Recently moved into the house. Background in community work and small repairs. Happy to help with: ${gives || 'cooking, languages and paperwork'}.`;
+  return saveDraft({
+    ...base, step: 'background', history: ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review'], sourceText,
+    review: { northStar: '', dreams: dreams.map((d, i) => ({ ...d, selected: true, dreamIndex: i })), regenerations: 0, sourceKey: '', fallback: true, selectionPolicy: 2 },
+  });
+}
+
+function Flow({ eventId, resumed, prep }: { eventId: string; resumed: boolean; prep?: Prep }) {
   const { state } = useStore();
   const nav = useNavigate();
   const ev = getEvent(state, eventId)!;
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(eventId) ?? saveDraft(newDraft(eventId)));
+  const [draft, setDraft] = useState<Draft>(() => prep ? prepDraft(eventId, prep, activeMembership(currentAccount(state))?.profile) : loadDraft(eventId) ?? saveDraft(newDraft(eventId)));
   const [banner, setBanner] = useState<string | null>(resumed ? 'Welcome back, picking up where you left off.' : null);
 
   const set = useCallback((fn: (d: Draft) => Draft) => setDraft((d) => saveDraft(fn(d))), []);
@@ -70,6 +90,7 @@ function Flow({ eventId, resumed }: { eventId: string; resumed: boolean }) {
   );
   const p: StepProps = { ev, draft, set, go, back, frame };
 
+  if (prep && draft.step === 'account') return <AttendeeError event={ev} title="This is where a new resident saves their profile" body="In the walkthrough this profile is already saved, so nothing new is created. Your practice answers stay in this browser only." action={{ label: 'Open her profile', onClick: () => nav('/profile') }} />;
   const body = (() => {
     switch (draft.step) {
       case 'mode': return <ModeStep {...p} />;
@@ -110,5 +131,7 @@ export default function Onboard() {
     if(account?.memberships.some(m=>m.eventId===eventId))return <AttendeeError event={ev} title="Your profile is already saved" body="You have already joined this community. Open your profile to review or update your information." action={{label:'Open my profile',onClick:()=>nav('/profile')}} />;
     return <AttendeeError event={ev} title="Your earlier answers are on another browser" body="We could not find an active draft in this browser. Your account can still be used here, but private onboarding answers do not transfer between browsers or devices. Return to the browser where you started, or begin again here." action={{label:'Start again here',onClick:()=>setRestart(eventId)}} />;
   }
-  return <Flow key={ev.id} eventId={ev.id} resumed={params.get('resume') === '1'&&restart!==eventId} />;
+  const tourPrep = params.get('tour');
+  const prep: Prep | undefined = colivingDemo && (tourPrep === 'dreams' || tourPrep === 'gives') ? tourPrep : undefined;
+  return <Flow key={`${ev.id}:${prep ?? ''}`} eventId={ev.id} prep={prep} resumed={!prep && params.get('resume') === '1'&&restart!==eventId} />;
 }

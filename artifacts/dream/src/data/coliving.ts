@@ -1,129 +1,129 @@
 import type { DreamEvent, Match, Person, Thread } from './types';
+import { willowResidents } from './coliving-willow';
+import { cityResidents } from './coliving-city';
+import { alumniResidents } from './coliving-alumni';
+import { residentTopics } from './coliving-roster-types';
+import { colivingConversations } from './coliving-conversations';
 
-// Fictional, deterministic and browser-only. No addresses here can receive email.
 export const COLIVING_NOW = Date.UTC(2026, 10, 24, 12);
 const ago = (days: number) => new Date(COLIVING_NOW - days * 86400000).toISOString();
+export const colivingResidents = [...willowResidents, ...cityResidents, ...alumniResidents].map((r,i)=>({
+  ...r,id:`p${String(i).padStart(3,'0')}`,
+  dreams:r.dreams.map(([topic,text])=>({topic,text})),gives:r.gives.map(([topic,text])=>({topic,text})),
+}));
+export const colivingDetails = (id:string) => colivingResidents.find(p=>p.id===id);
+export { residentTopics };
+
 export const colivingEvents: DreamEvent[] = [
-  { id:'e1',token:'willow-house',name:'Willow House',host:'Lena Hart',logoText:'WH',location:'Los Angeles · 18 residents',
-    hostLine:'The person who makes this city feel like home might live down the hall.',
-    dreamExamples:[{trying:'find two neighbors to run with before work',help:'someone who enjoys an easy morning pace'},{trying:'make friends over a shared dinner',help:'a housemate who would like to cook together'},{trying:'practice Spanish without feeling shy',help:'a neighbor who enjoys language exchange'}] },
-  { id:'e2',token:'common-ground-city',name:'Common Ground · Los Angeles',host:'Lena Hart',logoText:'CG',location:'Los Angeles · Willow, Cedar and Juniper houses',
-    hostLine:'Three houses, one city, and plenty of reasons to meet beyond your own kitchen.',
-    dreamExamples:[{trying:'find a climbing partner from another house',help:'someone who enjoys beginner-friendly routes'},{trying:'meet a designer for my freelance project',help:'a neighbor with portfolio experience'},{trying:'plan a weekend trip with new friends',help:'people who want to explore together'}] },
-  { id:'e3',token:'common-ground-alumni',name:'Common Ground · Alumni',host:'Lena Hart',logoText:'CA',location:'Los Angeles and abroad · 24 alumni',
-    hostLine:'Moving out does not mean losing your people. Keep sharing what you know.',
-    dreamExamples:[{trying:'meet alumni hiring for a first design role',help:'someone who will review my portfolio'},{trying:'settle into a new city abroad',help:'a former housemate with local tips'},{trying:'find a collaborator for a weekend project',help:'an alum who wants to build something small'}] },
-].map(e => ({
-  ...e, kind:'Residents community',accent:'#5B3FE3',dateLabel:'An ongoing community',strictness:60,
-  attendeeLabel:'residents',giveCategories:['Intros','Advice','Skills','Space','Time'],active:true,createdAt:ago(70),startsAt:ago(60),
+  {id:'e1',token:'willow-house',name:'Willow House',host:'Lena Hart',logoText:'WH',location:'Saint-Gilles, Brussels · 18 residents',
+    hostLine:'New here? There is room at the table, and someone who remembers their first week.',
+    dreamExamples:[{trying:'find people for an easy run before 8am',help:'a housemate who will meet me at the door'},{trying:'move from consulting into design',help:'someone willing to read my portfolio honestly'},{trying:'stop spending Sundays on my own',help:'a neighbour with a spare seat at dinner'}]},
+  {id:'e2',token:'linden-brussels',name:'Linden Houses · Brussels',host:'Lena Hart',logoText:'LH',location:'Brussels · Willow, Cedar and Juniper houses',
+    hostLine:'Your next friend, collaborator or climbing partner might live in the next house.',
+    dreamExamples:[{trying:'find a climbing partner outside my own house',help:'someone happy to go slowly'},{trying:'find my first local freelance client',help:'a neighbour who knows a business needing my skills'},{trying:'take a train to Ghent with new friends',help:'a small group who would rather explore than rush'}]},
+  {id:'e3',token:'linden-alumni',name:'Linden Alumni',host:'Lena Hart',logoText:'LA',location:'Brussels and beyond · 24 members',
+    hostLine:'Leave the house, keep the people. Share a first job, a new city or a Sunday invitation.',
+    dreamExamples:[{trying:'find a first design role',help:'an alum who hires junior designers'},{trying:'settle into another country',help:'someone who has already made that move'},{trying:'reconnect over a meal in Brussels',help:'a former housemate who is around next weekend'}]},
+].map(e=>({...e,kind:'Residents community',accent:'#5B3FE3',dateLabel:'An ongoing community',strictness:60,attendeeLabel:'residents',
+  giveCategories:['Intros','Advice','Skills','Space','Time'],active:true,createdAt:ago(70),startsAt:ago(60),
   welcomeHeadline:'Your people could be closer than you think.',
-  welcomeBullets:['Share three things you would love to do or move forward.','Offer three small ways you could help a neighbor.','Choose which introductions feel right for you.'],
-  givesIntro:'A useful offer can be as simple as a local tip, an hour of your time or a seat at dinner.',
+  welcomeBullets:['Share three things you would love to do or move forward.','Offer three small ways you could help a neighbour.','Choose which introductions feel right for you.'],
+  givesIntro:'A local tip, a useful introduction or a seat at dinner can be a very good offer.',
 })) as DreamEvent[];
 
-const names = [
-  'Maya Chen','Owen Brooks','Sofia Reyes','Arjun Patel','Nora Ellis','Leo Martin','Amara Okafor','Theo Park',
-  'Ines Costa','Felix Ward','Zara Ali','Hugo Silva','Elena Rossi','Sam Rivera','Priya Shah','Miles Reed',
-  'Ava Bennett','Kai Tanaka','Freya Lund','Adam Farah','Yara Salem','Ben Cooper','Clara Novak','Ravi Mehta',
-  'Isla Grant','Mateo Cruz','Ruby Evans','Idris Bello','Lina Haddad','Max Fischer','Ana Duarte','Jonah Price',
-  'Mei Lin','Luca Moretti','Dalia Hassan','Finn Walker','Esme Laurent','Nikhil Rao','Lola Garcia','Jasper Bell',
-  'Leila Mansour','Eli Foster','Anika Das','Oscar James','Camila Torres','Noah Kim','Tessa Young','Malik Scott',
-  'Iris Campbell','Rohan Sen','Alma Flores','Daniel Wu','Sana Ahmed','Oliver Dean','Lucia Vega','Ethan Hall',
-  'Mina Sato','Gabriel Lima','Aisha Khan','Julian Stone','Nina Keller','Aaron Cole','Valeria Diaz','Isaac King',
-  'Nadia Aziz','Louis Moreau','Simone Gray','Akira Mori','Paula Santos','Caleb West','Hana Lee','Andre Moss',
-  'Sasha Volkov','Dina Youssef',
-];
-const places = ['Silver Lake','Echo Park','Los Feliz','Atwater Village','Highland Park','Eagle Rock','Koreatown'];
-const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-// Matching stories pair a concrete request with a neighbor who explicitly offers it.
-const interests = [
-  ['running','Find two people for an easy run before work','Join a beginner-friendly weekend trail outing','Feel comfortable going to a local running group',
-    'Lead an easy 5 km run','Share a beginner training plan over coffee','Introduce a neighbor to my welcoming running group'],
-  ['language exchange','Practice conversational Spanish over dinner','Meet a patient partner for weekly language exchange','Order confidently at the neighborhood market',
-    'Practice conversational Spanish with a beginner','Host a Spanish and English language exchange','Share my guide to ordering at the local market'],
-  ['shared dinners','Cook a shared dinner with three new friends','Learn to make a comforting meal on a small budget','Join a regular house supper instead of eating alone',
-    'Cook a vegetarian dinner for four housemates','Teach a simple one-pot meal in our kitchen','Host a bring-a-dish house supper'],
-  ['climbing','Meet a patient beginner climbing partner','Try an indoor climbing session without going alone','Find someone to split a gym guest pass',
-    'Belay a beginner at an indoor climbing session','Explain basic bouldering technique','Share a spare guest pass for a climbing session'],
-  ['local tips','Get a short list of affordable neighborhood dinners','Explore a new neighborhood with someone who knows it','Find a quiet place to work outside my bedroom',
-    'Share my tested list of affordable neighborhood dinners','Show a newcomer around my favorite local streets','Walk someone to three quiet places to work'],
-  ['freelance clients','Meet someone who needs help with a small website','Find a first local client for my freelance work','Learn to price a small freelance project fairly',
-    'Introduce a freelancer to a local shop needing a website','Review a first freelance proposal with practical feedback','Explain how I price a small website project'],
-  ['design','Get kind feedback on my first design portfolio','Find a designer to talk through a small project','Improve the welcome page for my side project',
-    'Review a beginner design portfolio','Sketch a clearer welcome page with a neighbor','Explain a simple way to test a design with friends'],
-  ['career introductions','Meet someone hiring for an entry-level design role','Practice talking about my experience in an interview','Understand what a local hiring manager looks for',
-    'Introduce a neighbor to a team hiring a junior designer','Run a friendly practice interview','Review a short job application before it is sent'],
-  ['weekend trips','Find a small group for a nearby weekend train trip','Explore a coastal town without renting a car','Meet people who enjoy low-key day trips',
-    'Plan a relaxed weekend train trip for four neighbors','Share my car-free coastal day-trip itinerary','Organize a small group visit to a nearby town'],
-  ['cofounders','Meet a technical collaborator for a community side project','Find someone to build a small idea with on weekends','Talk honestly about sharing a project with a new partner',
-    'Build a small community website with a weekend collaborator','Review the technical scope of a first side project','Share lessons from starting a project with a friend'],
-  ['creative hobbies','Join a regular board game night with housemates','Learn a few guitar chords from a patient neighbor','Find someone to explore a local film night with',
-    'Host a beginner-friendly board game evening','Teach three easy guitar chords','Organize a small group outing to a local film night'],
-  ['settling in','Meet someone who remembers being new to the city','Find a neighbor to explore with on my first weekend','Get practical tips for settling into a shared house',
-    'Welcome a new arrival with a neighborhood walk','Help a newcomer plan a relaxed first weekend','Share my practical checklist for settling into a shared house'],
-];
-export const colivingPeople: Person[] = names.slice(0,73).map((name,i) => {
-  const group = interests[i % interests.length], place = places[Math.floor(i / interests.length)], day = days[i % 7];
-  const dreams = group.slice(1,4).map(text => `${text} near ${place}.`);
-  const gives = group.slice(4).map(text => `${text} near ${place} on ${day.toLowerCase()}s.`);
-  const ambassador = [1,6,12,21,36,51,60].includes(i);
-  return {
-    id:`p${String(i).padStart(3,'0')}`,name,email:`${name.split(' ')[0].toLowerCase()}.p${String(i).padStart(3,'0')}@residents.example.invalid`,
-    bio:`${ambassador?'House ambassador. ':''}${i>=50?'Former resident staying connected':i<18?'Willow House resident':'Cedar and Juniper resident'} who enjoys ${group[0]} and making newcomers feel welcome.`,
-    trying:dreams[0],help:'A neighbor who can share time, experience or a useful introduction.',
-    dream:dreams[0],dreamShort:dreams[0],dreamEntries:dreams,
-    give:gives[0],giveShort:gives[0],giveEntries:gives,
-    theme:group[0],giveCategory:i%12===7?'Intros':i%12===5?'Advice':'Time',
-    eventIds:i<18?['e1','e2']:i<50?['e2']:['e3'],status:'network',joinedAt:ago(56-i%22),
-  };
-});
-
+export const colivingPeople: Person[] = colivingResidents.map((r,i)=>({
+  id:r.id,name:r.name,email:`resident.${i}@residents.example.invalid`,bio:r.bio,
+  trying:r.dreams[0].text,help:r.dreams[0].text,dream:r.dreams[0].text,dreamShort:r.dreams[0].text,dreamEntries:r.dreams.map(x=>x.text),
+  give:r.gives[0].text,giveShort:r.gives[0].text,giveEntries:r.gives.map(x=>x.text),theme:residentTopics[r.dreams[0].topic],giveCategory:'Time',
+  eventIds:i===0?['e1','e2','e3']:i<18?['e1','e2']:i<50?['e2']:['e3'],status:'network',
+  joinedAt:ago(i===0?21:i===10?16:i===41?15:i===20?21:56-i%22),
+}));
 export interface ColivingStory {
-  matchId: string; dreamIndex: number; giveIndex: number;
-  consentA: boolean; consentB: boolean; helped: boolean; acceptedAt?: string;
+  matchId:string; dreamIndex:number; giveIndex:number; consentA:boolean; consentB:boolean;
+  helped:boolean; acceptedAt?:string; conversation?:[string,string,string];
 }
-export const colivingStories: Record<string, ColivingStory> = {};
-export const colivingMatches: Match[] = [];
-colivingPeople[0].eventIds.push('e3');
-colivingPeople[0].dreamEntries![1]='Practice conversational Spanish over a shared dinner near Silver Lake.';
-colivingPeople[0].dreamEntries![2]='Cook a shared dinner with three new friends near Silver Lake.';
-const pairKeys=new Set<string>();
-for (const event of colivingEvents) {
-  const members = colivingPeople.filter(p=>p.eventIds.includes(event.id));
-  members.forEach((a,i)=>{
-    // A neighbor in the same interest group can offer the help the request names.
-    const peers = members.filter(b=>b.id!==a.id && b.theme===a.theme);
-    const b = peers[i%Math.max(1,peers.length)];
-    if(!b)return;
-    const pairKey=`${event.id}:${[a.id,b.id].sort().join(':')}`;
-    if(pairKeys.has(pairKey))return;
-    pairKeys.add(pairKey);
-    const id=`cg-${event.id}-${a.id}`;
-    const status:Match['status']=i===0?'accepted':i%5===0?'pending':i%11===0?'skipped':'accepted';
-    const accepted=status==='accepted',unlocked=accepted&&(i===0||i%4!==0||i===12||i===24);
-    const first=(p:Person)=>p.name.split(' ')[0];
-    const reason=`${first(a)} wants help with ${a.theme}, and ${first(b)} can ${b.giveEntries![0].charAt(0).toLowerCase()+b.giveEntries![0].slice(1)}`;
-    colivingMatches.push({id,eventId:event.id,aId:a.id,bId:b.id,score:78+i%18,reason,status,createdAt:ago(12-i%9),filled:false});
-    colivingStories[id]={matchId:id,dreamIndex:0,giveIndex:0,consentA:unlocked,consentB:unlocked||accepted&&i%3===0,
-      helped:unlocked&&(i%3===1||i===24),acceptedAt:accepted?ago(10-i%7):undefined};
-  });
+interface Connection {
+  id:string; eventId:string; a:number; b:number; dream:number; give:number; reason:string;
+  state:'talking'|'helped'|'waiting'|'suggested'|'skipped'; conversation?:[string,string,string];
 }
-for(const eventId of ['e1','e2']){
-  const m:Match={id:`cg-${eventId}-maya-language`,eventId,aId:'p000',bId:'p001',score:91,
-    reason:'Maya wants to practice Spanish over dinner, and Owen offers a patient weekly language exchange.',
-    status:'accepted',createdAt:ago(2),filled:false};
-  colivingMatches.push(m);
-  colivingStories[m.id]={matchId:m.id,dreamIndex:1,giveIndex:0,consentA:false,consentB:true,helped:false,acceptedAt:ago(1)};
-}
-// Maya belongs to the alumni pack as a recently moved-out house ambassador in this view.
-// Keep her as the same account/person, and count her once in organization totals.
-export const colivingThreads: Thread[] = colivingMatches.filter(m=>colivingStories[m.id].consentA&&colivingStories[m.id].consentB).map((m,i)=>{
-  const a=colivingPeople.find(p=>p.id===m.aId)!,b=colivingPeople.find(p=>p.id===m.bId)!;
-  const messages=[
-    {id:`${m.id}-1`,from:'me' as const,text:`Hi ${b.name.split(' ')[0]}, I would love to take you up on this: ${b.giveEntries![0]}`,at:ago(5)},
-    {id:`${m.id}-2`,from:'them' as const,text:`Absolutely, ${a.name.split(' ')[0]}. Let us meet in the shared kitchen first and make a plan.`,at:ago(4.9)},
-    {id:`${m.id}-3`,from:'me' as const,text:'That sounds lovely. Saturday at ten works for me. I am glad we found each other here.',at:ago(4.8)},
-  ];
-  return {id:`cg-thread-${m.id}`,matchId:m.id,personId:b.id,unread:i%4===0,messages};
+const c=(id:string,eventId:string,a:number,b:number,dream:number,give:number,reason:string,state:Connection['state'],conversation?:Connection['conversation']):Connection=>
+  ({id,eventId,a,b,dream,give,reason,state,conversation});
+// These are explicit, authored relationships. Counts below are read from this graph.
+const connections:Connection[]=[
+  c('maya-run','e1',0,6,0,0,'Maya wants company for an early run. Amara already runs a gentle loop before work.','helped',
+    ["Hi Amara, could I join your Thursday run? I'm slow and still learning the route.","Of course. I'll wait by the front door at 6:55. We can walk the first bit.","Perfect. I went twice last week and finally feel like I have a morning routine here."]),
+  c('maya-portfolio','e1',0,1,1,0,'Maya is moving into product design. Owen will give her portfolio an honest review.','waiting'),
+  c('maya-dinner','e1',0,2,2,0,'Maya misses having people around for Sunday dinner. Sofia keeps a seat open at her table.','talking',
+    ["Is the Sunday dinner invitation still open? I can bring something.","Always. We're eating at seven. Bring yourself, or fruit if you feel like it.","Thank you for last Sunday. It was the first evening here that felt like home."]),
+  c('commune','e1',4,1,0,1,'Nora is nervous about her commune appointment. Owen has done the paperwork and can sit with her.','helped',
+    ["Could we look at my commune checklist together? I think one document is missing.","Yes, bring the letter downstairs after dinner. We'll go through it slowly.","All registered this morning. Having someone explain that letter made such a difference."]),
+  c('climb','e1',12,5,2,2,'Elena wants to try bouldering without going alone. Leo is looking for a patient climbing partner.','helped',
+    ["Leo, would a total beginner be welcome at your next session?","Absolutely. Tuesday at seven? I'll explain the shoes and the easy routes.","I made it to the top of one! Thank you for being so patient."]),
+  c('games','e1',3,17,0,0,'Arjun wants a friendly board game evening. Kai hosts a Wednesday table and explains the rules.','helped',
+    ["Can I join Wednesday? I promise enthusiasm, not skill.","That's the right qualification. Come down at eight and I'll explain the first round.","That was brilliant. I know five more people in the house now."]),
+  c('owen-dinner','e1',1,2,1,0,"Owen wants to join someone else's plans for a change. Sofia has a place for him at Sunday dinner.",'helped'),
+  c('dinner-host','e1',6,2,1,0,'Amara would like to co-host rather than organise alone. Sofia already makes Sunday dinner for the house.','waiting'),
+  c('new-arrival','e1',10,6,0,1,'Zara is still finding her feet. Amara can offer a first walk and a practical welcome.','suggested'),
+  c('film-club','e1',13,4,1,0,'Sam wants to restart a film club. Nora has a projector and a Friday shortlist ready.','waiting'),
+  c('beginner-run','e1',8,6,1,0,'Ines wants an easy running start. Amara keeps her morning loop conversational.','suggested'),
+  c('maya-cedar','e2',0,26,1,0,'Maya is changing careers into design. Ruby at Cedar has made that move and will review her portfolio.','talking',
+    ["Hi Ruby, Owen mentioned you also started in consulting. Could I ask how you changed careers?","Yes, I remember feeling quite stuck. Send me two projects and we can talk on Sunday.","Sent. It is good to talk to someone who has actually done this."]),
+  c('web-client','e2',15,30,0,0,'Miles needs natural photographs of his furniture. Ana is looking for makers to photograph.','helped'),
+  c('bike-leaflet','e2',9,31,0,0,'Felix needs a simple website for his repair business. Jonah can help build a small web project.','helped'),
+  c('ghent','e2',7,49,2,2,'Theo wants a relaxed train trip. Rohan has a low-cost Ghent day out ready to organise.','helped'),
+  c('french','e2',19,28,2,0,'Adam needs French for work. Lina offers real conversations without grammar drills.','helped'),
+  c('plant','e2',28,24,1,2,'Lina wants quiet company on a walk. Isla can lead a slow route through Bois de la Cambre.','talking'),
+  c('website','e2',49,31,0,0,'Rohan needs a developer for a repair booking website. Jonah can help build a small web project.','helped'),
+  c('beginner-climbing','e2',32,33,0,0,'Mei misses her climbing group. Luca can belay someone getting started in a new gym.','helped'),
+  c('first-workshop','e2',37,26,0,2,'Nikhil wants a designer to challenge his learning app. Ruby can test a rough design with real people.','helped'),
+  c('storyboard','e2',25,42,0,0,'Mateo is shaping a documentary story. Anika can turn a rough idea into a clear storyboard.','talking'),
+  c('running-juniper','e2',36,47,2,0,'Esme wants a forgiving first run. Malik offers walking breaks and an easy park session.','helped'),
+  c('ines-run','e2',8,6,1,0,'Ines wants a gentle running start. Amara can meet her at the door before an easy park loop.','helped'),
+  c('isla-run','e2',24,6,1,0,'Isla wants a conversational 5 km rather than a race. Amara keeps her morning route easy.','helped'),
+  c('esme-early','e2',36,6,2,0,'Esme wants running to feel less intimidating. Amara is happy to walk the first part together.','talking'),
+  c('sam-portfolio','e2',13,1,0,0,'Sam wants a portfolio review before approaching local studios. Owen can give specific feedback over an hour.','talking'),
+  c('dalia-commune','e2',34,1,1,1,'Dalia is confused about the communes. Owen has worked through registration and can explain the practical steps.','helped'),
+  c('guitar','e2',44,3,2,2,'Camila would like to learn guitar. Arjun has a guitar in the lounge and can teach four chords.','helped'),
+  c('train-trip','e2',17,49,2,2,'Kai wants a weekend without his laptop. Rohan has a low-cost Ghent day trip ready to organise.','talking'),
+  c('city-welcome','e2',20,1,0,1,'Yara wants help with registration. Owen can sit beside her while she checks the commune paperwork.','helped'),
+  c('film-outing','e2',12,46,0,2,'Elena wants a museum companion. Tessa enjoys organising small visits to free exhibitions.','talking'),
+  c('market-lunch','e2',48,30,1,2,'Iris wants company at the market. Ana knows the Marolles stalls and enjoys a slow visit.','helped'),
+  c('quiet-reading','e2',40,7,2,0,'Leila wants a gentle creative afternoon. Theo can show her how to bind a small notebook.','talking'),
+  c('new-juniper','e2',41,6,0,1,'Eli has just arrived and wants a first invitation. Amara makes time for a newcomer walk.','suggested'),
+  c('cooking-group','e2',47,2,2,0,'Malik wants a cooking group. Sofia makes dinner for eight and welcomes another pair of hands.','waiting'),
+  c('first-job','e2',46,21,0,0,'Tessa wants an editor to notice her work. Ben can help her introduction sound clear and personal.','suggested'),
+  c('climbing-partner','e2',45,5,1,2,'Noah wants a regular climbing partner. Leo is also tired of arriving at the gym alone.','waiting'),
+  c('maya-alumni','e3',0,52,1,0,'Maya wants a first product design role. Sana, a Willow alum in Paris, hires junior designers and reads portfolios.','talking',
+    ["Hi Sana, I'm living at Willow now and trying to change careers into product design.","Lovely to meet another Willow person. Send two projects, even if they aren't finished yet.","Thank you. I've sent them and added the questions I keep getting stuck on."]),
+  c('junior-research','e3',50,64,0,0,'Alma wants to meet another research lead. Nadia can introduce her to a colleague supervising research placements.','helped'),
+  c('accessible-streets','e3',59,67,2,1,'Julian wants feedback on a road safety proposal. Akira can help refine the research questions.','suggested'),
+  c('lisbon-climbing','e3',54,68,1,1,'Lucia wants company in Lisbon. Paula can introduce her to a welcoming climbing group.','helped'),
+  c('first-policy-job','e3',55,58,0,0,'Ethan wants to compare public-health policy work. Aisha hires analysts and can talk through her team.','helped'),
+  c('paid-photo-work','e3',57,69,0,1,'Gabriel needs natural photographs for his restaurant. Caleb can introduce him to the maker photographers he works with.','suggested'),
+  c('berlin-supper','e3',70,55,1,1,'Hana wants a Berlin alumni supper. Ethan is hoping to start a regular dinner too.','helped'),
+  c('paris-walk','e3',58,71,1,1,'Aisha would like company in Paris. Andre can show a newcomer his side of the city.','helped'),
+  c('new-manager','e3',68,51,0,2,'Paula wants an honest conversation about managing a team. Daniel offers to share his first-time management mistakes.','helped'),
+  c('brussels-return','e3',72,52,0,2,'Sasha misses the Willow dinner table. Sana is planning a return and would like to reconnect too.','helped'),
+  c('utrecht-diagram','e3',67,56,2,1,'Akira needs a clear research diagram. Mina can help explain a design without unnecessary polish.','talking'),
+  c('lille-film','e3',65,60,1,1,'Louis is looking for a film companion. Nina would welcome a quiet alumni evening with a story to discuss.','waiting'),
+];
+// Keep every suggested exchange grounded in the exact request and offer shown.
+// Connections outside the same community are never included in a team's counts.
+export const colivingStories:Record<string,ColivingStory>={};
+export const colivingMatches:Match[]=connections.map((x,i)=>{
+  const id=`cg-${x.eventId}-${x.id}`;
+  const accepted=x.state!=='suggested'&&x.state!=='skipped';
+  const unlocked=x.state==='talking'||x.state==='helped';
+  colivingStories[id]={matchId:id,dreamIndex:x.dream,giveIndex:x.give,consentA:unlocked,consentB:unlocked||x.state==='waiting',
+    helped:x.state==='helped',acceptedAt:accepted?ago(9-i%6):undefined,conversation:x.conversation??colivingConversations[x.id]};
+  return {id,eventId:x.eventId,aId:colivingPeople[x.a].id,bId:colivingPeople[x.b].id,score:94-i%17,reason:x.reason,
+    status:x.state==='skipped'?'skipped':accepted?'accepted':'pending',createdAt:ago(12-i%8),filled:false};
 });
-export const colivingOrganization = {name:'Common Ground · fictional community',owner:'Lena Hart',email:'lena@common-ground.example.invalid',initials:'CG'};
+export const colivingThreads:Thread[]=colivingMatches.filter(m=>colivingStories[m.id].consentA&&colivingStories[m.id].consentB).map((m,i)=>{
+  const words=colivingStories[m.id].conversation;
+  if(!words)throw new Error(`Missing fictional conversation for ${m.id}`);
+  return {id:`cg-thread-${m.id}`,matchId:m.id,personId:m.bId,unread:i===0,messages:words.map((text,j)=>({
+    id:`${m.id}-${j}`,from:j===1?'them' as const:'me' as const,text,at:ago(5-j/10),
+  }))};
+});
+export const colivingOrganization={name:'Linden Houses',owner:'Lena Hart',email:'team@example.com',initials:'LH'};

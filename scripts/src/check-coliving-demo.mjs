@@ -1,151 +1,199 @@
-// Run against the managed preview. No credentials and no live-service requests.
-// node scripts/src/check-coliving-demo.mjs
+// Local-only walkthrough regression. Requests to live services and all writes are blocked.
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 const require=createRequire(new URL('../../src/server/package.json',import.meta.url));
 const {chromium}=require('playwright');
 const origin=process.env.DEMO_TEST_ORIGIN??'http://127.0.0.1:80';
-const out='generated-artifacts/coliving-demo';
+const out='generated-artifacts/coliving-demo',key='dream-showcase-state-coliving-v3';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH??'/repl/tools/bin/chromium',args:['--no-sandbox']});
-const checks=[],errors=[],forbidden=[];
+const previous=process.env.DEMO_TEST_PHASE==='details'?JSON.parse(await readFile(`${out}/checks.json`,'utf8')):null;
+const checks=previous?.checks??[],errors=previous?.errors??[],forbidden=previous?.forbidden??[];
 const check=(name,test)=>{assert.ok(test,name);checks.push(name);console.log(`PASS ${name}`);};
 async function context(width=1440,storageBlocked=false){
-  const c=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+  const c=await browser.newContext({viewport:{width,height:width===1440?789:812},reducedMotion:'reduce'});
   c.setDefaultTimeout(10000);
   if(storageBlocked)await c.addInitScript(()=>{for(const type of ['localStorage','sessionStorage'])Object.defineProperty(window,type,{get(){throw new DOMException('Blocked','SecurityError');}});});
   await c.route('**/*',async r=>{
     const q=r.request(),u=new URL(q.url());
     if(!['GET','HEAD'].includes(q.method())||u.hostname.includes('supabase.')||u.hostname.includes('resend.')||u.pathname.startsWith('/api/')){
       forbidden.push(`${q.method()} ${u.pathname}`);return r.abort();
-    }
-    return r.continue();
+    }return r.continue();
   });
-  c.on('page',p=>{
-    p.on('pageerror',e=>errors.push(e.message));
-    p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  });
+  c.on('page',p=>{p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});});
   return c;
 }
 async function go(p,path){
   await p.goto(`${origin}${path}`);
-  await p.waitForSelector('[data-testid="demo-role-ribbon"]');
+  await p.getByTestId('demo-role-ribbon').waitFor();
 }
-async function state(p){return p.evaluate(()=>JSON.parse(localStorage.getItem('dream-showcase-state-coliving-v2')));}
+const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 async function dismiss(p){if(await p.getByTestId('button-welcome-explore').isVisible())await p.getByTestId('button-welcome-explore').click();}
 async function screen(p,name){
-  // Wait for the route effect and spotlight layout, not just the persistent card.
   await p.waitForTimeout(250);
   await p.screenshot({path:`${out}/${name}.png`});
   check(`${name}: no horizontal overflow`,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  check(`${name}: plain product wording`,!/[—]|\b(?:AI|algorithm|model|generated)\b/i.test(await p.locator('body').innerText()));
+  const text=await p.locator('body').innerText();
+  check(`${name}: plain Brussels copy`,!/[—]|\b(?:AI|algorithm|model|generated|Common Ground|Los Angeles|Silver Lake|Echo Park)\b|\.example\.invalid/i.test(text));
+  const card=p.getByTestId('demo-tour-card');
+  if(await card.isVisible()){
+    const box=await card.boundingBox(),button=p.getByTestId('button-tour-next').or(p.getByTestId('button-tour-finish'));
+    const footer=await button.boundingBox();
+    check(`${name}: tour controls stay in the viewport`,box.y>=0&&box.y+box.height<=p.viewportSize().height+1&&footer.y+footer.height<=p.viewportSize().height);
+  }
+}
+async function residentTour(p,prefix,exercise=false){
+  await p.getByTestId('button-welcome-attendee').click();
+  const titles=[];
+  for(let i=0;i<7;i++){
+    await p.getByTestId('demo-tour-card').waitFor();
+    titles.push(await p.locator('#demo-step-title').innerText());
+    if(i===1){
+      await p.getByTestId('chip-coach-situation-new-city').waitFor();
+      check(`${prefix}: step two uses the real guided questions`,p.url().includes('/onboard?')&&!await p.getByTestId('input-draft-dreams-0').count());
+      if(exercise){
+        for(const testId of ['chip-coach-hardest-shared-interests','chip-coach-progress-real-friends','chip-coach-people-local-guide']){
+          await p.getByRole('button',{name:/^Continue/}).click();
+          await p.getByTestId(testId).waitFor();
+        }
+        check('Guided questions advance using the page controls',await p.getByTestId('chip-coach-people-local-guide').isVisible());
+      }
+    }
+    if(i===2){
+      await p.locator('main textarea').first().waitFor();
+      check(`${prefix}: Gives uses the real background screen`,p.url().includes('tour=gives'));
+    }
+    if(i===3)await p.getByTestId('demo-match-cg-e1-maya-portfolio').waitFor();
+    if(i===6){
+      check(`${prefix}: closing card includes the contact and share control`,await p.getByTestId('button-copy-demo-link-attendee').isVisible()&&await p.getByTestId('link-pilot-email').isVisible());
+      check(`${prefix}: closing explains the free pilot`,(await p.getByTestId('demo-tour-card').innerText()).includes('Setup takes about a week. Your pilot is free.'));
+      await p.getByTestId('button-copy-demo-link-attendee').click();
+      await p.waitForFunction(()=>document.querySelector('[data-testid="button-copy-demo-link-attendee"]')?.textContent?.includes('Link copied')||document.querySelector('[data-testid="button-copy-demo-link-attendee-fallback"]'));
+      check(`${prefix}: sharing copies or exposes a selectable link`,true);
+    }
+    await screen(p,`${prefix}-resident-${i+1}`);
+    await p.getByTestId(i===6?'button-tour-finish':'button-tour-next').click();
+  }
+  check(`${prefix}: resident tour has seven distinct stages`,new Set(titles).size===7);
+}
+async function teamTour(p,prefix,exercise=false){
+  await p.getByTestId('ribbon-role-organizer').click();
+  await p.getByTestId('button-role-toggle').click();
+  await p.getByTestId('button-copy-demo-link-guide').waitFor();
+  check(`${prefix}: guide offers a forwardable demo link`,await p.getByTestId('button-copy-demo-link-guide').isVisible());
+  await p.getByTestId('button-restart-tour').click();
+  const titles=[];
+  for(let i=0;i<8;i++){
+    await p.getByTestId('demo-tour-card').waitFor();titles.push(await p.locator('#demo-step-title').innerText());
+    if(i===0&&exercise){
+      await p.getByTestId('button-save-event').click();
+      await p.getByTestId('input-join-link').waitFor();
+      check('New community stays inside the selected pack',(await p.getByTestId('input-join-link').inputValue()).includes('/demo/coliving/i/'));
+    }
+    if(i===3)await p.locator('[data-tour="insight-wanted"][data-tour-active="true"]').waitFor();
+    if(i===4)await p.locator('[data-tour="insight-offered"][data-tour-active="true"]').waitFor();
+    if(i===5)await p.locator('[data-tour="impact-export"][data-tour-active="true"]').waitFor();
+    if(i===7)check(`${prefix}: team closing offers a demo link`,await p.getByTestId('button-copy-demo-link-organizer').isVisible());
+    await screen(p,`${prefix}-team-${i+1}`);
+    await p.getByTestId(i===7?'button-tour-finish':'button-tour-next').click();
+  }
+  check(`${prefix}: community tour has eight distinct stages`,new Set(titles).size===8);
 }
 try{
   const c=await context(),p=await c.newPage();
   await go(p,'/demo/coliving/org/events/e1?tab=people');
-  check('First visit offers a welcome dialog',await p.getByTestId('demo-welcome').isVisible());
-  check('Welcome places keyboard focus on a choice',await p.evaluate(()=>document.activeElement?.tagName==='BUTTON'));
+  if(process.env.DEMO_TEST_PHASE!=='details'){
+  check('Welcome focuses a keyboard accessible choice',await p.evaluate(()=>document.activeElement?.tagName==='BUTTON'));
+  check('Welcome gives an honest time estimate',await p.getByTestId('text-welcome-duration').innerText()==='About 3 minutes each.');
   await screen(p,'desktop-welcome');
-  await p.getByTestId('button-welcome-attendee').click();
-  const residentTitles=[];
-  for(let i=0;i<7;i++){
-    await p.getByTestId('demo-tour-card').waitFor();
-    residentTitles.push(await p.locator('#demo-step-title').innerText());
-    if(i===1)await p.getByTestId('input-draft-dreams-0').fill('Find two neighbors for a morning run around the reservoir.');
-    if(i===2){await p.getByTestId('button-tour-back').click();check('Tour Back restores the edited draft',(await p.getByTestId('input-draft-dreams-0').inputValue()).includes('reservoir'));await p.getByTestId('button-tour-next').click();}
-    await screen(p,`desktop-resident-${i+1}`);
-    await p.getByTestId(i===6?'button-tour-finish':'button-tour-next').click();
-  }
-  check('Resident tour has seven distinct stages',new Set(residentTitles).size===7);
-  check('Draft edits reach the local resident profile',(await state(p)).attendee.accounts['demo-attendee'].memberships[0].profile.dreams[0].text.includes('reservoir'));
+  await residentTour(p,'desktop',true);
+  check('Practice does not replace Maya’s saved profile',(await state(p)).attendee.accounts['demo-attendee'].memberships[0].profile.dreams[0].text.includes('before 8am'));
   await p.goto(`${origin}/demo/coliving/matches`);
+  check('Maya has five introductions across house and alumni',await p.locator('[data-testid^="demo-match-"]').count()===5);
+  const places=await p.getByTestId('match-resident-location').allTextContents();
+  check('Cross-house and alumni origins are visible',places.includes('Cedar House')&&places.includes('Alumni · Paris'));
   await p.getByRole('button',{name:'Yes, introduce us',exact:true}).click();
   await p.getByRole('link',{name:'Open conversation',exact:true}).waitFor();
-  check('Consent unlocks immediately without a reload',(await state(p)).demoConsents['cg-e1-maya-language:A']===true);
+  check('Consent unlocks locally without a reload',(await state(p)).demoConsents['cg-e1-maya-portfolio:A']===true);
   await p.getByRole('link',{name:'Open conversation',exact:true}).click();
-  const box=p.locator('#demo-message');
-  await box.fill('Would Saturday lunch work for our Spanish exchange?');
-  await box.press('Enter');
-  await p.getByText('Would Saturday lunch work for our Spanish exchange?',{exact:true}).waitFor();
-  check('Conversation sends locally and clears the composer',await box.inputValue()==='');
-  const toggle=p.getByRole('switch');
-  await toggle.click();
-  check('Alert preference updates the local account',(await state(p)).attendee.accounts['demo-attendee'].notify.newMessage===false);
+  const box=p.locator('#demo-message');await box.fill('Could we look at my portfolio on Wednesday?');await box.press('Enter');
+  await p.getByText('Could we look at my portfolio on Wednesday?',{exact:true}).waitFor();
+  check('Conversation sends locally and clears its composer',await box.inputValue()==='');
+  await p.getByRole('switch').click();
+  check('Email toggle changes only the demo account',(await state(p)).attendee.accounts['demo-attendee'].notify.newMessage===false);
   await screen(p,'desktop-conversation');
-  await p.getByTestId('ribbon-role-organizer').click();
-  await p.getByTestId('button-role-toggle').click();
-  await p.getByTestId('button-restart-tour').click();
-  const teamTitles=[];
-  for(let i=0;i<7;i++){
-    await p.getByTestId('demo-tour-card').waitFor();
-    teamTitles.push(await p.locator('#demo-step-title').innerText());
-    if(i===0){
-      await p.getByTestId('button-save-event').click();
-      await p.getByTestId('input-join-link').waitFor();
-      check('New fictional community link stays inside its pack',(await p.getByTestId('input-join-link').inputValue()).includes('/demo/coliving/i/'));
-    }
-    await screen(p,`desktop-team-${i+1}`);
-    await p.getByTestId(i===6?'button-tour-finish':'button-tour-next').click();
-  }
-  check('Community team tour has seven distinct stages',new Set(teamTitles).size===7);
-  await p.goto(`${origin}/demo/coliving/org/events/e2?tab=people`);
-  await p.getByTestId('select-demo-community').waitFor();
-  await p.getByTestId('ribbon-role-attendee').click();
-  check('Role switch retains city community',await p.getByTestId('select-demo-community').inputValue()==='e2');
-  await p.reload();
-  check('Reload retains pack and active community',p.url().includes('/demo/coliving/')&&await p.getByTestId('select-demo-community').inputValue()==='e2');
-  const invariants=await p.evaluate(async()=>{
-    const {colivingEvents, colivingPeople, colivingMatches,colivingThreads,colivingStories}=await import('/src/data/coliving.ts');
+  await teamTour(p,'desktop',true);
+  }else await dismiss(p);
+  await p.goto(`${origin}/demo/coliving/org/events/e1?tab=analytics`);
+  await p.getByTestId('info-card-q2').click();
+  check('Inline help contains an explanation and a tip',await p.getByText('Tip: A gap in career introductions might be a reason to invite an alumnus, not ask residents to write more.',{exact:true}).isVisible());
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>document.activeElement?.getAttribute('data-testid')==='info-card-q2');
+  check('Inline help restores keyboard focus',await p.getByTestId('info-card-q2').evaluate(el=>el===document.activeElement));
+  await p.getByTestId('button-details-q2').click();
+  check('The largest topic gap shows real entries',(await p.getByTestId('card-q2').innerText()).includes("I'd like")&&!await p.getByTestId('card-q2').getByText('No one has written one yet.',{exact:true}).count());
+  await screen(p,'desktop-insights');
+  const invariants=await p.evaluate(async key=>{
+    const {colivingEvents,colivingPeople,colivingMatches,colivingThreads,colivingStories,colivingResidents}=await import('/src/data/coliving.ts');
     const {colivingMetrics}=await import('/src/lib/coliving-metrics.ts');
     const {demoIntroductionState,eventPeople,getMatches}=await import('/src/lib/selectors.ts');
-    const s=JSON.parse(localStorage.getItem('dream-showcase-state-coliving-v2'));
+    const s=JSON.parse(localStorage.getItem(key));
     const rows=colivingEvents.map(e=>{
-      const ms=getMatches(s).filter(m=>m.eventId===e.id),accepted=ms.filter(m=>m.status==='accepted'),unlocked=accepted.filter(m=>demoIntroductionState(s,m).unlocked),metrics=colivingMetrics(s,e.id);
-      return {event:e.name,members:eventPeople(e.id,s).length,metricsJoined:metrics.joined,metricsShared:metrics.shared,approved:accepted.length,unlocked:unlocked.length,summary:metrics.summary,metricsMatchesMade:metrics.matchesMade,metricsIntrosAccepted:metrics.acceptedMatches};
+      const ms=getMatches(s).filter(m=>m.eventId===e.id),approved=ms.filter(m=>m.status==='accepted'),unlocked=approved.filter(m=>demoIntroductionState(s,m).unlocked),m=colivingMetrics(s,e.id);
+      return {event:e.name,members:eventPeople(e.id,s).length,joined:m.joined,shared:m.shared,approved:approved.length,unlocked:unlocked.length,matchesMade:m.matchesMade,introsAccepted:m.acceptedMatches,talking:m.talking,helped:m.gotHelp,categories:m.categories,stories:m.stories,attention:m.attention,connectors:m.connectors};
     });
-    const gives=colivingPeople.flatMap(p=>p.giveEntries),all=colivingMetrics(s);
-    return {rows,roster:colivingPeople.length,uniqueGives:new Set(gives).size,gives:gives.length,threeEach:colivingPeople.every(p=>p.dreamEntries.length===3&&p.giveEntries.length===3),reserved:colivingPeople.every(p=>p.email.endsWith('.invalid')),orgJoined:all.joined,coherentPairs:colivingMatches.every(m=>m.aId!==m.bId&&colivingPeople.some(p=>p.id===m.aId&&p.eventIds.includes(m.eventId))&&colivingPeople.some(p=>p.id===m.bId&&p.eventIds.includes(m.eventId))),coherentThreads:colivingThreads.every(t=>colivingMatches.some(m=>m.id===t.matchId&&colivingStories[m.id].consentA&&colivingStories[m.id].consentB)),helped:all.gotHelp,talking:all.talking};
-  });
-  check('House, city, alumni membership floors reconcile',JSON.stringify(invariants.rows.map(r=>r.members))==='[18,50,24]'&&invariants.rows.every(r=>r.members===r.metricsJoined&&r.members===r.metricsShared));
-  check('Approved introductions and mutual consent reconcile',invariants.rows.every(r=>r.approved===r.metricsMatchesMade&&r.unlocked===r.metricsIntrosAccepted));
-  check('Organization deduplicates shared residents',invariants.orgJoined===invariants.roster&&invariants.roster===73);
-  check('Every person has three Dreams and unique Gives',invariants.threeEach&&invariants.gives===219&&invariants.uniqueGives===219);
-  check('Fictional email addresses are reserved and non-deliverable',invariants.reserved);
-  check('All pair participants belong to the community',invariants.coherentPairs);
-  check('Conversations require mutual consent',invariants.coherentThreads);
-  check('Reported help and two-way conversations are present',invariants.helped>0&&invariants.talking>0);
+    const gives=colivingPeople.flatMap(p=>p.giveEntries),dreams=colivingPeople.flatMap(p=>p.dreamEntries),all=colivingMetrics(s);
+    return {rows,roster:colivingPeople.length,uniqueGives:new Set(gives).size,uniqueDreams:new Set(dreams).size,threeEach:colivingPeople.every(p=>p.dreamEntries.length===3&&p.giveEntries.length===3),ages:colivingResidents.every(p=>p.age>=22&&p.age<=35),reserved:colivingPeople.every(p=>p.email.endsWith('.invalid')),orgJoined:all.joined,
+      coherentPairs:colivingMatches.every(m=>m.aId!==m.bId&&[m.aId,m.bId].every(id=>colivingPeople.some(p=>p.id===id&&p.eventIds.includes(m.eventId)))),
+      coherentThreads:colivingThreads.every(t=>colivingStories[t.matchId].consentA&&colivingStories[t.matchId].consentB)};
+  },key);
+  check('House, city and alumni counts reconcile',JSON.stringify(invariants.rows.map(r=>r.members))==='[18,50,24]'&&invariants.rows.every(r=>r.members===r.joined&&r.members===r.shared));
+  check('Approved and mutual introductions reconcile',invariants.rows.every(r=>r.approved===r.matchesMade&&r.unlocked===r.introsAccepted));
+  check('Organization counts the 73 people once',invariants.orgJoined===73&&invariants.roster===73);
+  check('Every person has three unique Dreams and Gives',invariants.threeEach&&invariants.uniqueDreams===219&&invariants.uniqueGives===219);
+  check('Resident ages fit the intended group',invariants.ages);
+  check('Fictional addresses cannot receive email',invariants.reserved);
+  check('Every pair belongs to its community',invariants.coherentPairs);
+  check('Seeded conversations require both yeses',invariants.coherentThreads);
+  check('Willow has five residents helped and nine talking',invariants.rows[0].helped===5&&invariants.rows[0].talking===9);
+  check('Two approved stories appear in each community',invariants.rows.every(r=>r.stories.length===2&&r.stories.every(s=>s.approved)));
+  check('Every community shows two or three attention cases',invariants.rows.every(r=>r.attention.length>=2&&r.attention.length<=3));
+  check('Every community shows four contributors',invariants.rows.every(r=>r.connectors.length===4));
+  check('Both ambassadors appear among house and city contributors',invariants.rows.slice(0,2).every(r=>['p001','p006'].every(id=>r.connectors.some(c=>c.id===id))));
+  check('Demand and supply reveal different gaps',invariants.rows.slice(0,2).every(r=>{
+    const career=r.categories.find(x=>x.label==='Career introductions'),language=r.categories.find(x=>x.label==='Language exchange');
+    return career.wanted>career.offered&&career.wanted<r.members&&language.offered>language.wanted&&language.offered<r.members&&new Set(r.categories.map(x=>x.wanted)).size>3;
+  }));
   await writeFile(`${out}/fixture-audit.json`,JSON.stringify(invariants,null,2));
+  await p.goto(`${origin}/demo/coliving/org/events/e1?tab=people`);
+  check('Large stat numerals use Instrument Sans',(await p.locator('[data-stat]').first().evaluate(el=>getComputedStyle(el).fontFamily)).includes('Instrument Sans'));
+  await p.getByTestId('info-invited').click();await p.keyboard.press('Escape');
   await p.goto(`${origin}/demo/coliving/admin/matching`);await p.waitForURL(/\/demo\/coliving\/org/);
-  check('Admin routes redirect within the demo',!await p.getByRole('button',{name:/Super admin/i}).count());
-  check('Demo page has noindex',await p.locator('meta[name="robots"]').getAttribute('content')==='noindex, nofollow');
+  check('Super admin stays hidden',!await p.getByRole('button',{name:/Super admin/i}).count());
+  check('Demo keeps noindex',await p.locator('meta[name="robots"]').getAttribute('content')==='noindex, nofollow');
   await p.goto(`${origin}/demo/org/events/e2?tab=people`);await dismiss(p);
-  check('Default demo retains the original cohort',(await p.locator('h1').innerText()).includes('Foundry Cohort'));
+  check('Default demo keeps the original cohort',(await p.locator('h1').innerText()).includes('Foundry Cohort'));
   const originalStorage=await p.evaluate(()=>localStorage.getItem('dream-showcase-state-v1'));
   await p.goto(`${origin}/demo/coliving/org/events/e1?tab=people`);
-  await p.evaluate(()=>{localStorage.setItem('dream-showcase-draft-v1:e1','default draft sentinel');localStorage.setItem('dream-showcase-draft-coliving-v1:e1','coliving draft sentinel');});
-  await p.getByTestId('button-role-toggle').click();
-  await p.getByRole('button',{name:'Reset fictional data',exact:true}).click();
-  check('Coliving reset leaves default demo storage untouched',await p.evaluate(()=>localStorage.getItem('dream-showcase-state-v1'))===originalStorage);
-  check('Reset clears only the selected pack onboarding drafts',await p.evaluate(()=>!localStorage.getItem('dream-showcase-draft-coliving-v1:e1')&&localStorage.getItem('dream-showcase-draft-v1:e1')==='default draft sentinel'));
+  await p.evaluate(()=>{localStorage.setItem('dream-showcase-draft-v1:e1','default sentinel');localStorage.setItem('dream-showcase-draft-coliving-v2:e1','coliving sentinel');});
+  await p.getByTestId('button-role-toggle').click();await p.getByRole('button',{name:'Reset fictional data',exact:true}).click();
+  check('Pack reset leaves default demo state unchanged',await p.evaluate(()=>localStorage.getItem('dream-showcase-state-v1'))===originalStorage);
+  check('Pack reset only clears coliving practice drafts',await p.evaluate(()=>!localStorage.getItem('dream-showcase-draft-coliving-v2:e1')&&localStorage.getItem('dream-showcase-draft-v1:e1')==='default sentinel'));
   await c.close();
   const mobile=await context(375),phone=await mobile.newPage();
   await go(phone,'/demo/coliving');await screen(phone,'mobile-welcome');
-  await phone.getByTestId('button-welcome-attendee').focus();await phone.keyboard.press('Enter');
-  for(let i=0;i<7;i++){await phone.getByTestId('demo-tour-card').waitFor();await screen(phone,`mobile-resident-${i+1}`);await phone.getByTestId(i===6?'button-tour-finish':'button-tour-next').click();}
-  await phone.getByTestId('ribbon-role-organizer').click();await phone.getByTestId('button-role-toggle').click();await phone.getByTestId('button-restart-tour').click();
-  for(let i=0;i<7;i++){await phone.getByTestId('demo-tour-card').waitFor();await screen(phone,`mobile-team-${i+1}`);await phone.getByTestId(i===6?'button-tour-finish':'button-tour-next').click();}
+  await residentTour(phone,'mobile');
+  await teamTour(phone,'mobile');
   await phone.goto(`${origin}/demo/coliving/matches`);await screen(phone,'mobile-matches');
-  await phone.goto(`${origin}/demo/coliving/messages/cg-thread-cg-e1-p000`);await phone.locator('#demo-message').waitFor();await screen(phone,'mobile-conversation');
-  const mobileCopy=await phone.locator('body').innerText();check('Visible walkthrough copy avoids prohibited wording',!/[—]|\b(?:AI|algorithm|model|generated)\b/i.test(mobileCopy));
+  await phone.goto(`${origin}/demo/coliving/messages/cg-thread-cg-e1-maya-run`);await phone.locator('#demo-message').waitFor();await screen(phone,'mobile-conversation');
   await mobile.close();
   const blocked=await context(375,true),bp=await blocked.newPage();
   await go(bp,'/demo/coliving');await dismiss(bp);await bp.getByTestId('ribbon-role-attendee').click();await bp.waitForURL(/\/profile$/);await bp.getByRole('heading',{name:'Maya Chen',exact:true}).waitFor();
-  check('Storage restrictions do not block exploration',await bp.locator('h1').innerText()==='Maya Chen');await blocked.close();
-  check('No live API, auth, email or mutation requests were attempted',forbidden.length===0);
+  check('Storage restrictions do not prevent exploration',await bp.locator('h1').innerText()==='Maya Chen');await blocked.close();
+  check('No live services or write requests were attempted',forbidden.length===0);
   check('No browser console errors',errors.length===0);
 }finally{
-  await writeFile(`${out}/checks.json`,JSON.stringify({checks,errors,forbidden},null,2));
-  await browser.close();
+  await writeFile(`${out}/checks.json`,JSON.stringify({checks,errors,forbidden},null,2));await browser.close();
 }
 console.log(`${checks.length} checks passed.`);

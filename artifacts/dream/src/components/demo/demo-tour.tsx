@@ -1,12 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Mail, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Link2, Mail, RotateCcw, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { activeMembership, currentAccount, patchMembership } from '@/lib/attendee/account';
 import { colivingDemo } from '@/lib/runtime-mode';
 import {
-  DEFAULT_DRAFT, OPERATOR, ROLE_INFO, routeMatches, setTour, startTour, tourSteps, trapTab, usePrefersReducedMotion, useTour, type DemoRole,
+  COLIVING, DEFAULT_DRAFT, OPERATOR, copyText, packRootUrl, ROLE_INFO, routeMatches, setTour, startTour, tourSteps, trapTab, usePrefersReducedMotion, useTour, type DemoRole,
 } from './demo-config';
+
+export function CopyDemoLink({ className = 'demo-btn w-full', testId = 'button-copy-demo-link' }: { className?: string; testId?: string }) {
+  const [status, setStatus] = useState<'idle' | 'ok' | 'fail'>('idle');
+  const url = typeof window !== 'undefined' ? packRootUrl() : '';
+  useEffect(() => { if (status !== 'ok') return; const t = setTimeout(() => setStatus('idle'), 2400); return () => clearTimeout(t); }, [status]);
+  return (
+    <div>
+      <button type="button" className={className} onClick={async () => setStatus((await copyText(url)) ? 'ok' : 'fail')} data-testid={testId}>
+        {status === 'ok' ? <Check size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}{status === 'ok' ? 'Link copied' : 'Copy demo link'}
+      </button>
+      <p role="status" aria-live="polite" className="mt-1.5 text-[12px] text-ink-muted" data-testid={`${testId}-status`}>
+        {status === 'fail' && <>Your browser blocked copying. Select this link instead: <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="demo-input mt-1" aria-label="Demo link" data-testid={`${testId}-fallback`} /></>}
+      </p>
+    </div>
+  );
+}
 
 function findTarget(selectors: string[]): HTMLElement | null {
   for (const s of selectors) {
@@ -36,11 +52,13 @@ export function DemoWelcome({ onRole }: { onRole: (r: DemoRole) => void }) {
     <div className="demo-scrim" data-testid="demo-welcome">
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="demo-welcome-title" className="demo-dialog demo-rise"
         onKeyDown={(e) => { if (e.key === 'Escape') explore(); trapTab(e, ref.current); }}>
-        <p className="demo-kicker">{OPERATOR} · a fictional community</p>
+        <p className="demo-kicker">{OPERATOR} · {COLIVING ? 'Brussels · fictional' : 'a fictional community'}</p>
         <h2 id="demo-welcome-title" className="demo-serif mt-3 text-[34px] leading-[1.05] sm:text-[42px]">Welcome in.</h2>
         <p className="mt-4 text-[16px] leading-[1.6] text-ink-2">
-          Dream helps a new resident turn specific everyday hopes and useful offers into personal introductions.
-          The community team sees, quietly and clearly, whether people are actually connecting.
+          {COLIVING
+            ? 'Each resident shares three things they want and three things they can offer. Dream introduces the people who can help each other, and the community team sees who is connecting and what residents need.'
+            : <>Dream helps a new resident turn specific everyday hopes and useful offers into personal introductions.
+          The community team sees, quietly and clearly, whether people are actually connecting.</>}
         </p>
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
           {(['attendee', 'organizer'] as const).map((r) => (
@@ -53,6 +71,7 @@ export function DemoWelcome({ onRole }: { onRole: (r: DemoRole) => void }) {
             </button>
           ))}
         </div>
+        {COLIVING && <p className="mt-3 text-[13px] text-ink-muted" data-testid="text-welcome-duration">About 3 minutes each.</p>}
         <button type="button" className="tlink mt-6 text-[14px]" onClick={explore} data-testid="button-welcome-explore">Explore on my own</button>
       </div>
     </div>
@@ -98,6 +117,8 @@ export function DemoTour({ eventId, token, threadId, onRole }: { eventId?: strin
   const step = tour.active ? steps[index] : undefined;
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [missing, setMissing] = useState(false);
+  const [compact, setCompact] = useState(false);
+  useEffect(()=>{setCompact(COLIVING&&window.matchMedia('(max-width: 639px)').matches);},[index,role,tour.run]);
   const navigated = useRef('');
   const card = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -167,35 +188,47 @@ export function DemoTour({ eventId, token, threadId, onRole }: { eventId?: strin
       <div ref={card} role="dialog" aria-modal="false" aria-labelledby="demo-step-title" aria-describedby="demo-step-body"
         className={`demo-card ${step.kind === 'closing' ? 'demo-card-center' : ''}`} data-testid="demo-tour-card"
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}>
+        <div className="demo-card-body">
         <div className="flex items-center justify-between gap-3">
           <p className="demo-kicker">{ROLE_INFO[role].label} tour · {index + 1} of {steps.length}</p>
-          <button type="button" className="demo-icon" onClick={close} aria-label="Skip tour" data-testid="button-tour-close"><X size={15} /></button>
+          <div className="flex items-center gap-2">
+            {COLIVING&&step.kind!=='closing'&&<button type="button" className="tlink whitespace-nowrap text-[12px]" onClick={()=>setCompact(v=>!v)} aria-expanded={!compact} aria-controls="demo-step-body" data-testid="button-tour-guidance">{compact?'Read guide':'Minimise'}</button>}
+            <button type="button" className="demo-icon" onClick={close} aria-label="Skip tour" data-testid="button-tour-close"><X size={15} /></button>
+          </div>
         </div>
         <div className="mt-3 flex gap-1" aria-hidden>
           {steps.map((s, i) => <span key={s.id} className="demo-pip" data-on={i <= index ? 'true' : 'false'} />)}
         </div>
         <h2 id="demo-step-title" ref={heading} tabIndex={-1} className="demo-serif mt-4 text-[24px] leading-[1.15] text-ink outline-none">{step.title}</h2>
-        <div id="demo-step-body" aria-live="polite">
+        <div id="demo-step-body" aria-live="polite" hidden={compact&&step.kind!=='closing'}>
           {step.kind === 'closing' ? (
             <div className="mt-3 space-y-3 text-[15px] leading-[1.55] text-ink-2">
-              <p>Run a free pilot with one house or one event. Setup takes about a week, and we do most of it with you.</p>
-              <a className="demo-btn demo-btn-primary w-full" href="mailto:hello@dream.inc?subject=Dream%20pilot" data-testid="link-pilot-email"><Mail size={15} aria-hidden />hello@dream.inc</a>
+              {COLIVING ? <>
+                <p>You have seen how residents share what they want and offer, and how the community team sees who is connecting. Pass the walkthrough to a colleague so they can try it themselves.</p>
+                <p>Start with one house or one community gathering. Setup takes about a week. Your pilot is free.</p>
+                <a className="demo-btn demo-btn-primary w-full" href="mailto:hello@dream.inc?subject=Dream%20for%20Linden%20Houses" data-testid="link-pilot-email"><Mail size={15} aria-hidden />hello@dream.inc</a>
+                <CopyDemoLink testId={`button-copy-demo-link-${role}`} />
+              </> : <>
+                <p>Run a free pilot with one house or one event. Setup takes about a week, and we do most of it with you.</p>
+                <a className="demo-btn demo-btn-primary w-full" href="mailto:hello@dream.inc?subject=Dream%20pilot" data-testid="link-pilot-email"><Mail size={15} aria-hidden />hello@dream.inc</a>
+              </>}
               <button type="button" className="demo-btn w-full" onClick={switchPath} data-testid="button-tour-switch">Now see the {ROLE_INFO[other].label.toLowerCase()} side</button>
             </div>
           ) : (
             <p className="mt-2 text-[15px] leading-[1.55] text-ink-2">{step.body}</p>
           )}
-          {step.kind === 'draft' && <DraftPanel />}
+          {step.kind === 'draft' && !COLIVING && <DraftPanel />}
           {offRoute && <button type="button" className="tlink mt-3 text-[13px]" onClick={() => nav(step.to!)}>Take me back to this step</button>}
           {!offRoute && missing && <p className="mt-3 text-[13px] text-ink-muted">This part of the page has not appeared yet. You can carry on with the tour.</p>}
         </div>
-        <div className="mt-5 flex items-center justify-between gap-2">
+        </div>
+        <div className="demo-card-foot">
           <button type="button" className="demo-btn" onClick={() => go(index - 1)} disabled={index === 0} data-testid="button-tour-back"><ArrowLeft size={15} aria-hidden />Back</button>
           {last
             ? <button type="button" className="demo-btn demo-btn-primary" onClick={close} data-testid="button-tour-finish">Finish</button>
             : <button type="button" className="demo-btn demo-btn-primary" onClick={() => go(index + 1)} data-testid="button-tour-next">Next<ArrowRight size={15} aria-hidden /></button>}
         </div>
-        {!last && <button type="button" className="tlink mt-3 text-[12px] text-ink-muted" onClick={close} data-testid="button-tour-skip">Skip tour</button>}
+        {!last && <button type="button" className="tlink mt-2 self-start text-[12px] text-ink-muted" onClick={close} data-testid="button-tour-skip">Skip tour</button>}
       </div>
     </>
   );

@@ -8,6 +8,7 @@ import { computeCommunityMetrics } from '@/lib/community-analytics';
 import { organization } from '@/data/content';
 import { liveEnabled } from '@/lib/live/client';
 import { CaptureAnalytics } from '@/components/analytics/CaptureAnalytics';
+import { colivingDemo } from '@/lib/runtime-mode';
 
 export default function OrganizationAnalytics() {
   const { state } = useStore();
@@ -21,7 +22,7 @@ export default function OrganizationAnalytics() {
       <Page>
         <p className="eyebrow">Community analytics</p>
         <h1 className="h2 mt-2">Did people find <em>real help?</em></h1>
-        <p className="mt-2 max-w-[60ch] text-[15px] text-ink-muted">The story across every event you have run, told in plain words. Each person counts once, even if they joined more than one event.</p>
+        <p className="mt-2 max-w-[60ch] text-[15px] text-ink-muted">{colivingDemo?'The story across your communities, told in plain words. Each resident counts once, even if they belong to more than one community.':'The story across every event you have run, told in plain words. Each person counts once, even if they joined more than one event.'}</p>
         <div className="mt-8">{liveEnabled ? <CaptureAnalytics /> : <CommunityAnalytics metrics={metrics} mode="organization" primary={primary} accent={accent} brandName={organization.name} host={host} />}</div>
       </Page>
     </AppShell>

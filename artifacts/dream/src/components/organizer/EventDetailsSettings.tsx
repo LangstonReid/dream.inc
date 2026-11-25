@@ -4,6 +4,7 @@ import {useStore} from '@/lib/store';
 import {liveEnabled} from '@/lib/live/client';
 import {editableEvent,eventDateLabel,eventInitials,fileDataUrl,saveEventBranding,savedEventLogo} from '@/lib/live/event-branding';
 import {EventDetailsFields,EventDetailsPreview,EventLogoField,useLogoPreview} from './EventDetailsFields';
+import { colivingDemo } from '@/lib/runtime-mode';
 
 export default function EventDetailsSettings({event}:{event:DreamEvent}){
   const {state,refresh,commit}=useStore();
@@ -41,15 +42,15 @@ export default function EventDetailsSettings({event}:{event:DreamEvent}){
         }}}));
         setOrigin(draft);
       }
-      setLogo(undefined);setNotice('Event settings saved.');
+      setLogo(undefined);setNotice(colivingDemo?'Community settings saved.':'Event settings saved.');
     }catch(err){setError(err instanceof Error?err.message:'Could not save the event. Please try again.');}
     finally{setWorking(false);}
   };
   return <section className="space-y-5" aria-labelledby="event-details-title">
     <header>
       <p className="eyebrow">Settings / Branding</p>
-      <h2 id="event-details-title" className="h3 mt-2">Event details and logo</h2>
-      <p className="mt-2 text-[14px] text-ink-muted">Update what guests see without changing the invite link.</p>
+      <h2 id="event-details-title" className="h3 mt-2">{colivingDemo?'Community':'Event'} details and logo</h2>
+      <p className="mt-2 text-[14px] text-ink-muted">Update what {colivingDemo?'residents':'guests'} see without changing the invite link.</p>
     </header>
     <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
       <form className="card card-lg flex min-w-0 flex-col gap-5 p-6 sm:p-8" onSubmit={e=>{e.preventDefault();void save();}}>
@@ -58,7 +59,7 @@ export default function EventDetailsSettings({event}:{event:DreamEvent}){
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-5">
           <button className="btn btn-outline" type="button" disabled={!dirty||working} onClick={()=>{setDraft(origin);setLogo(undefined);setError('');setNotice('');}}>Discard</button>
           <button className="btn btn-ink" type="submit" disabled={!dirty||working||draft.name.trim().length<3||draft.host.trim().length<3}>
-            {working?'Saving…':'Save event details'}
+            {working?'Saving…':`Save ${colivingDemo?'community':'event'} details`}
           </button>
         </div>
         {error&&<p className="text-[13px] text-red-800" role="alert">{error}</p>}

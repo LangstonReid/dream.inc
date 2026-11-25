@@ -32,7 +32,7 @@ import LiveSignIn from '@/pages/LiveSignIn';
 import AuthCallback from '@/pages/AuthCallback';
 import AttendeeEmailLink from '@/pages/AttendeeEmailLink';
 import { LiveBoundary } from '@/components/live-boundary';
-import { demoBase, demoMode, DEMO_START_PATH, DEMO_ADMIN_ENABLED } from '@/lib/runtime-mode';
+import { demoBase, demoMode, colivingDemo, DEMO_START_PATH, DEMO_ADMIN_ENABLED } from '@/lib/runtime-mode';
 
 const demoAdminHidden = demoMode && !DEMO_ADMIN_ENABLED;
 
@@ -117,7 +117,7 @@ function App() {
   return (
     <StoreProvider>
       <TooltipProvider delayDuration={150}>
-        <div className={demoMode?'demo-shell':undefined}>
+        <div className={demoMode?`demo-shell${colivingDemo?' coliving-demo':''}`:undefined}>
         <BrowserRouter basename={demoMode?demoBase:import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <ScrollTop />
           <AttendeeMetadata />

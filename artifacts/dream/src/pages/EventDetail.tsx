@@ -24,6 +24,7 @@ import type { OrganizerMatch } from '@/lib/live/organizer-matching';
 import { displayScore } from '@/lib/display-score';
 
 type Tab = 'people' | 'matches' | 'analytics' | 'settings';
+import { InlineDemoInfo } from '@/components/demo/inline-info';
 const STATUS_LABEL: Record<PersonStatus, string> = { invited: 'Invited', onboarding: 'Onboarding', network: 'In the network' };
 
 function StatusBadge({ s }: { s: PersonStatus }) {
@@ -37,7 +38,7 @@ function EventJoinLink({ ev }: { ev: DreamEvent }) {
     <div className="min-w-0 border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0" data-testid="banner-join-link">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">Join link</p>
+          <p className="eyebrow">Join link <InlineDemoInfo topic="join link"/></p>
           <p className="mt-1 text-[12px] text-ink-muted">Anyone with this link can take a seat.</p>
         </div>
         <button
@@ -198,17 +199,17 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
             <span className="text-ink-muted" aria-hidden>↔</span>
             <span className="flex items-center gap-2"><Avatar name={b.name} size={28} /><span className="text-[14px] font-medium text-ink">{b.name}</span></span>
           </div>
-          <p className="mt-1.5 text-[13px] text-ink-muted"><span className="text-ink-2">For:</span> {m.reason}</p>
+          <p className="mt-1.5 text-[13px] text-ink-muted"><span className="text-ink-2">For:</span> {m.reason}<InlineDemoInfo topic="reason"/></p>
           {below && <p className="mt-1.5 inline-block rounded-full bg-paper-3 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">below your strictness, added to reach 3</p>}
         </div>
       </div>
       <div className="flex items-center gap-3 pl-8 lg:pl-0">
-        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score">{displayScore(m.score)}</span>
+        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score">{displayScore(m.score)}</span><InlineDemoInfo topic="score"/>
         {m.status === 'pending' && (
           <>
             {m.organizerStatus && <span className="badge">{m.organizerStatus}</span>}
             <button className="btn btn-ink btn-sm" onClick={() => onDecide('accepted')} data-testid={`button-accept-${m.id}`}>Accept</button>
-            <button className="btn btn-outline btn-sm" onClick={() => onDecide('skipped')} data-testid={`button-skip-${m.id}`}>Skip</button>
+            <button className="btn btn-outline btn-sm" onClick={() => onDecide('skipped')} data-testid={`button-skip-${m.id}`}>Skip</button><InlineDemoInfo topic="review"/>
           </>
         )}
         {m.status === 'accepted' && (
@@ -441,7 +442,7 @@ function Settings({ ev }: { ev: DreamEvent }) {
       <BrandingSettings event={ev} />
 
       <section className="card p-6 sm:p-8">
-        <h2 className="h3">Strictness</h2>
+        <h2 className="h3">Strictness<InlineDemoInfo topic="strictness"/></h2>
         <p className="mt-2 text-[14px] text-ink-muted">The lowest score a match needs before it reaches your queue. When someone would get fewer than 3 matches, we fill from just below and label it.</p>
         <div className="mt-5 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Strictness">
           {options.map((o) => (
@@ -464,10 +465,10 @@ function Settings({ ev }: { ev: DreamEvent }) {
       )}
 
       <section className="mt-8 border-t border-line pt-6">
-        <h2 className="text-[15px] font-medium text-ink">{ev.active ? 'Deactivate this event' : 'This event is paused'}</h2>
+        <h2 className="text-[15px] font-medium text-ink">{ev.active ? `Deactivate this ${colivingDemo?'community':'event'}` : `This ${colivingDemo?'community':'event'} is paused`}</h2>
         <p className="mt-1 text-[14px] text-ink-muted">{ev.active ? 'The join link stops working and no new matches are made. Existing conversations stay open.' : 'The join link is off. Turn it back on any time.'}</p>
         {ev.active ? (
-          <button className="btn btn-outline mt-4" onClick={() => setConfirm(true)} data-testid="button-deactivate">Deactivate event</button>
+          <button className="btn btn-outline mt-4" onClick={() => setConfirm(true)} data-testid="button-deactivate">Deactivate {colivingDemo?'community':'event'}</button>
         ) : (
           <button className="btn btn-ink mt-4" onClick={() => patch({ active: true })} data-testid="button-reactivate">Reactivate event</button>
         )}
@@ -524,7 +525,7 @@ export default function EventDetail() {
             <div className="min-w-0">
               <p className="eyebrow">{ev.kind} · {ev.dateLabel}</p>
               <h1 className="h2 mt-2">{ev.name}</h1>
-              <p className="mt-1 text-[14px] text-ink-muted">Hosted by {ev.host}{ev.active ? '' : ' · Paused'}</p>
+              <p className="mt-1 text-[14px] text-ink-muted">{colivingDemo?'Community team: ':'Hosted by '}{ev.host}{ev.active ? '' : ' · Paused'}</p>
             </div>
           </div>
           <EventJoinLink ev={ev} />

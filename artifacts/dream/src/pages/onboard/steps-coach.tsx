@@ -25,6 +25,7 @@ export function CoachStep({ draft, set, go, frame, ev, index }: StepProps & { in
 
   return (
     <OnboardFrame {...frame} footer={<PrimaryBar label={index < 3 ? 'Continue' : 'Draft my goals'} onClick={next} disabled={chosen.length === 0} />}>
+      <div data-tour="guided-questions">
       <StepHead eyebrow={`${index + 1} of 4`} title={cfg.title} sub={cfg.max > 1 ? `Pick up to ${cfg.max}.` : 'Pick one.'} />
       <div className="flex flex-wrap gap-2.5" role="group" aria-label={cfg.title}>
         {coachOptions(index, ev.kind).map((o) => {
@@ -66,6 +67,7 @@ export function CoachStep({ draft, set, go, frame, ev, index }: StepProps & { in
           />
         </div>
       )}
+      </div>
     </OnboardFrame>
   );
 }

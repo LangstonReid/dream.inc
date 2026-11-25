@@ -647,3 +647,21 @@
   .demo-spot, .demo-path, .demo-path-arrow, .demo-role, .demo-pip { transition: none; }
   .demo-path:hover { transform: none; }
 }
+
+/* ---------- Tour card: bounded height, scrolling body, pinned controls ---------- */
+.demo-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; max-height: calc(100dvh - 132px - 84px - 16px); }
+.demo-card-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 12px; }
+.demo-card-foot { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px 14px; border-top: 1px solid var(--line); background: var(--paper); }
+.demo-card-foot > .tlink { flex-basis: 100%; }
+@media (min-width: 640px) and (max-width: 1023px) { .demo-card { max-height: calc(100dvh - 108px - 84px - 16px); } }
+@media (min-width: 1024px) {
+  .demo-card { max-height: calc(100dvh - 64px - 24px - 16px); }
+  .demo-card-center { max-height: calc(100dvh - 64px - 48px); }
+}
+
+/* ---------- Coliving: every stat numeral in Instrument Sans ---------- */
+.coliving-demo :is([data-stat], [data-stat] *, .stat-num, .tabular-nums, [data-testid^="stat-"], [data-testid^="text-stat"], [data-testid*="-stat-"], [data-testid^="metric-"], [data-testid^="text-metric"], [data-testid*="count"]) {
+  font-family: 'Instrument Sans', system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}

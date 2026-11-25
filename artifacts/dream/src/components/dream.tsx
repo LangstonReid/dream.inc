@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { demoMode } from '@/lib/runtime-mode';
 import { ROLE_INFO, demoRoleFor } from './demo/demo-config';
+import { InlineDemoInfo } from './demo/inline-info';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { avatarTone, initials } from '@/lib/selectors';
@@ -158,8 +159,8 @@ export function SectionHead({ eyebrow, title, className, children }: { eyebrow: 
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return (
     <div className="card p-5 lg:p-6" data-testid={`stat-${label.toLowerCase().replace(/\s+/g, '-')}`}>
-      <p className="eyebrow">{label}</p>
-      <p className="mt-3 text-[34px] font-medium leading-none tracking-[-0.02em] text-ink tabular-nums">{value}</p>
+      <p className="eyebrow">{label}<InlineDemoInfo topic={label}/></p>
+      <p data-stat className="mt-3 text-[34px] font-medium leading-none tracking-[-0.02em] text-ink tabular-nums">{value}</p>
       {note && <p className="caption mt-2">{note}</p>}
     </div>
   );

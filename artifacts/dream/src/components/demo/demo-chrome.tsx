@@ -6,8 +6,8 @@ import { getEvents, getMatches, getThreads } from '@/lib/selectors';
 import { activeMembership, currentAccount, patchAccount } from '@/lib/attendee/account';
 import { cn } from '@/lib/utils';
 import { DEMO_ADMIN_ENABLED, DEMO_START_PATH } from '@/lib/runtime-mode';
-import { HELP, OPERATOR, ROLE_INFO, clearPackPractice, demoRoleFor, equivalentPath, markSeen, screenOf, startTour, tourSteps, useTour, type DemoRole } from './demo-config';
-import { DemoTour, DemoWelcome } from './demo-tour';
+import { COLIVING, HELP, OPERATOR, ROLE_INFO, clearPackPractice, demoRoleFor, equivalentPath, markSeen, screenOf, startTour, tourSteps, useTour, type DemoRole } from './demo-config';
+import { CopyDemoLink, DemoTour, DemoWelcome } from './demo-tour';
 
 function ensureRobots() {
   if (typeof document === 'undefined') return;
@@ -78,7 +78,7 @@ export function DemoChrome() {
       <header className="demo-bar" data-testid="demo-role-ribbon">
         <div className="demo-bar-inner">
           <div className="demo-bar-id min-w-0">
-            <p className="demo-kicker demo-kicker-light truncate" title={`${OPERATOR} · fictional · Viewing as ${info.persona}, ${info.personaRole.toLowerCase()}`}><span className="demo-dot" aria-hidden />Demo · {info.first}, {info.personaRole.toLowerCase()}</p>
+            <p className="demo-kicker demo-kicker-light truncate" title={`${OPERATOR} · fictional · Viewing as ${info.persona}, ${info.personaRole.toLowerCase()}`}><span className="demo-dot" aria-hidden />{COLIVING ? (role === 'organizer' ? `${OPERATOR} · Community team: ${info.persona}` : `${OPERATOR} · ${info.first}, new resident`) : <>Demo · {info.first}, {info.personaRole.toLowerCase()}</>}</p>
             <p className="truncate text-[13px] text-[color:var(--demo-ink-soft)]" aria-live="polite" data-testid="text-role-value">{info.value}</p>
           </div>
           <div className="demo-roles" role="group" aria-label="Choose a view">
@@ -91,7 +91,7 @@ export function DemoChrome() {
             {DEMO_ADMIN_ENABLED&&<Link className="demo-role" to="/admin">Super Admin</Link>}
           </div>
           <div className="demo-bar-tools">
-            <label className="sr-only" htmlFor="demo-community">Community</label>
+            <label className="sr-only" htmlFor="demo-community">{COLIVING ? 'Communities' : 'Community'}</label>
             <select id="demo-community" className="demo-select" value={activeId ?? ''} onChange={(e) => chooseCommunity(e.target.value)} data-testid="select-demo-community">
               {events.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
@@ -140,6 +140,7 @@ export function DemoChrome() {
               {DEMO_ADMIN_ENABLED&&<><Link className="demo-btn" to="/admin" onClick={()=>setGuideOpen(false)}>Super Admin overview</Link><Link className="demo-btn" to="/admin/matching" onClick={()=>setGuideOpen(false)}>Super Admin matching desk</Link></>}
               <button type="button" className="demo-btn demo-btn-primary" onClick={() => { onTourRole(role); startTour(role); setGuideOpen(false); }} data-testid="button-restart-tour"><RotateCcw size={14} aria-hidden />Restart {info.label.toLowerCase()} tour</button>
               <button type="button" className="demo-btn" onClick={() => { const o: DemoRole = role === 'attendee' ? 'organizer' : 'attendee'; onTourRole(o); startTour(o); setGuideOpen(false); }}>Take the {ROLE_INFO[role === 'attendee' ? 'organizer' : 'attendee'].label.toLowerCase()} tour</button>
+              {COLIVING && <CopyDemoLink testId="button-copy-demo-link-guide" />}
               <button type="button" className="tlink justify-self-start text-[12px]" onClick={() => { reset(); clearPackPractice(); setGuideOpen(false); nav(DEMO_START_PATH); }}>Reset fictional data</button>
             </div>
           </div>

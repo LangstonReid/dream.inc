@@ -8,7 +8,7 @@ import { organization } from '@/data/content';
 import { Avatar, EventMark, Wordmark } from './dream';
 import { liveEnabled, requireSupabase } from '@/lib/live/client';
 import { currentAccount } from '@/lib/attendee/account';
-import { demoMode } from '@/lib/runtime-mode';
+import { demoMode, colivingDemo } from '@/lib/runtime-mode';
 import { ROLE_INFO } from './demo/demo-config';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -23,7 +23,7 @@ const NAV: Record<Role, NavItem[]> = {
   organizer: [
     { to: '/org/events/e1', label: 'Dashboard', icon: LayoutGrid },
     { to: '/org/analytics', label: 'Analytics', icon: BarChart3, exact: true },
-    { to: '/org/events/new', label: 'New event', icon: Plus, exact: true },
+    { to: '/org/events/new', label: colivingDemo?'New community':'New event', icon: Plus, exact: true },
     { to: '/org/billing', label: 'Billing', icon: CreditCard },
   ],
   admin: [
@@ -86,7 +86,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
         </nav>
         {role !== 'attendee' && (
           <div className="mt-8">
-            <p className="eyebrow px-3">Events</p>
+            <p className="eyebrow px-3">{colivingDemo?'Communities':'Events'}</p>
             <div className="mt-2 flex flex-col gap-1">
               {visibleEvents.map((e) => (
                 <Link key={e.id} to={`/org/events/${e.id}`} className="navlink" data-active={pathname.startsWith(`/org/events/${e.id}`) ? 'true' : 'false'}>

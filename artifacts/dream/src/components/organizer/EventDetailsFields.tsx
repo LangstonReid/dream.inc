@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react';
 import { InviteCard } from '@/components/invite-card';
 import type { DreamEvent } from '@/data/types';
 import {eventDateLabel, eventInitials, validateLogo, type EditableEvent} from '@/lib/live/event-branding';
+import { colivingDemo } from '@/lib/runtime-mode';
 
 export function EventDetailsFields({value,set,locked=false}:{value:EditableEvent;set:(v:EditableEvent)=>void;locked?:boolean}){
   const id=useId();
@@ -15,13 +16,13 @@ export function EventDetailsFields({value,set,locked=false}:{value:EditableEvent
         data-testid={`input-${({name:'event-name',host:'host-name',eventDate:'event-date',dateOverride:'event-date-label',location:'event-location'})[key]}`} />
     </div>;
   return <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5">
-    {field('name','Event name','The Long Table',200)}
-    <div className="grid gap-5 sm:grid-cols-2">{field('host','Host name','Celia Marchetti',100)}{field('eventDate','Event date','',10,'date')}</div>
+    {field('name',colivingDemo?'Community name':'Event name',colivingDemo?'Your house or city community':'The Long Table',200)}
+    <div className="grid gap-5 sm:grid-cols-2">{field('host',colivingDemo?'Community team contact':'Host name',colivingDemo?'Lena Hart':'Celia Marchetti',100)}{field('eventDate',colivingDemo?'Community date':'Event date','',10,'date')}</div>
     {field('dateOverride','Date label (optional)','For example, Saturday evening or Sample event',100)}
-    <p className="caption -mt-3">If you add a label, guests see it instead of the date.</p>
-    {field('location','Place','Edgartown, Martha’s Vineyard',200)}
+    <p className="caption -mt-3">If you add a label, {colivingDemo?'residents':'guests'} see it instead of the date.</p>
+    {field('location','Place',colivingDemo?'Saint-Gilles, Brussels':'Edgartown, Martha’s Vineyard',200)}
     <div>
-      <label htmlFor={`${id}-line`} className="label">One line from you to guests</label>
+      <label htmlFor={`${id}-line`} className="label">One line from you to {colivingDemo?'residents':'guests'}</label>
       <textarea id={`${id}-line`} rows={2} maxLength={160} className="field" value={value.hostLine}
         onChange={e=>set({...value,hostLine:e.target.value})} placeholder="I’m glad you’ll be part of this." data-testid="input-host-line" />
       <p className="caption mt-1.5">{160-value.hostLine.length} characters left.</p>
@@ -43,7 +44,7 @@ export function useLogoPreview(file: File | null | undefined){
 export function EventLogoField({visible,onChange,onError,disabled=false}:{visible:boolean;onChange:(file:File|null)=>void;onError:(text:string)=>void;disabled?:boolean}){
   const id=useId();
   return <div>
-    <span className="label">Event logo</span>
+    <span className="label">{colivingDemo?'Community':'Event'} logo</span>
     <div className="flex flex-wrap items-center gap-3">
       <label htmlFor={id} className="btn btn-outline cursor-pointer focus-within:outline-2 focus-within:outline-accent" data-testid="button-upload-logo">
         <Upload size={16} />{visible?'Replace logo':'Upload logo'}
@@ -58,7 +59,7 @@ export function EventLogoField({visible,onChange,onError,disabled=false}:{visibl
       </label>
       {visible&&<button type="button" disabled={disabled} className="tlink text-[13px]" onClick={()=>{onError('');onChange(null);}}>Remove logo</button>}
     </div>
-    <p className="caption mt-2">PNG, JPG or WebP, up to 2 MB. Your logo appears on the invite and in event emails.</p>
+    <p className="caption mt-2">PNG, JPG or WebP, up to 2 MB. Your logo appears on the invite and in {colivingDemo?'community':'event'} emails.</p>
   </div>;
 }
 export function EventDetailsPreview({value,event,accent,image,children}:{value:EditableEvent;event?:DreamEvent;accent?:string;image?:string;children?:ReactNode}){

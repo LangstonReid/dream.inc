@@ -1,12 +1,34 @@
 import { useSyncExternalStore } from 'react';
-import { demoPackId } from '@/lib/runtime-mode';
+import { demoBase, demoPackId } from '@/lib/runtime-mode';
 import { organization } from '@/data/content';
 import { people } from '@/data/people';
 
 export type DemoRole = 'organizer' | 'attendee';
 const coliving = demoPackId === 'coliving';
 
-export const OPERATOR = coliving ? 'Common Ground' : 'Dream demo';
+export const OPERATOR = coliving ? 'Linden Houses' : 'Dream demo';
+export const COLIVING = coliving;
+
+/** Root URL of this demo pack, never a deep link or tour step. */
+export function packRootUrl(): string {
+  return `${window.location.origin}${demoBase.replace(/\/$/, '')}/`;
+}
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy');
+      t.remove();
+      return ok;
+    } catch { return false; }
+  }
+}
 export const ROLE_INFO: Record<DemoRole, { label: string; persona?: string; personaRole: string; value: string; first: string }> = {
   organizer: { label: 'Community team', persona: organization.owner, personaRole: 'Community manager', value: 'See whether people are actually connecting.', first: organization.owner.split(' ')[0] },
   attendee: { label: 'Resident', persona: people[0].name, personaRole: 'New resident', value: 'Turn everyday hopes and offers into introductions.', first: people[0].name.split(' ')[0] },
@@ -38,6 +60,7 @@ export function screenOf(pathname: string, search: string): string | null {
   if (pathname === '/org/events/new') return 'org-new';
   if (pathname === '/org/analytics') return 'org-impact';
   if (/^\/org\/events\/[^/]+$/.test(pathname)) return `org-${tab}`;
+  if (pathname === '/onboard') { const t = new URLSearchParams(search).get('tour'); return t === 'gives' ? 'res-gives' : 'res-dreams'; }
   if (pathname.startsWith('/i/')) return 'res-invite';
   if (pathname.startsWith('/matches')) return 'res-matches';
   if (pathname.startsWith('/messages')) return 'res-messages';
@@ -52,6 +75,9 @@ export const HELP: Record<string, string> = {
   'org-matches': 'Suggested introductions with the reason for each. Accept, adjust or skip before anyone is contacted.',
   'org-analytics': 'Signals of real connection: introductions accepted, conversations started and follow ups logged.',
   'org-settings': 'Name, look and privacy for this community. Changes here stay in this browser.',
+  'org-insights': 'What residents want and what they can offer, side by side, so the community team can see gaps.',
+  'res-dreams': 'The real guided questions a new resident answers. Answers stay in this browser.',
+  'res-gives': 'The real pages where a resident shares what they can offer. Nothing is sent anywhere.',
   'org-impact': 'A summary across every house or event you run, ready to share with your team.',
   'res-invite': 'This is the page a new resident sees after scanning a poster or opening a welcome message.',
   'res-matches': 'Each introduction explains why these two people might help each other. Say yes only when it feels right.',
@@ -64,6 +90,7 @@ export type TourStep = { id: string; screen?: string; title: string; body: strin
 
 export function tourSteps(role: DemoRole, ctx: { eventId?: string; token?: string; threadId?: string }): TourStep[] {
   const e = ctx.eventId ? `/org/events/${ctx.eventId}` : '/org';
+  if (coliving) return colivingSteps(role, ctx, e);
   if (role === 'attendee') return [
     { id: 'invite', screen: 'res-invite', title: 'An invitation, not a sign up form', body: `${ROLE_INFO.attendee.first} opens the community link. One page explains who is here and how their Dreams and Gives can lead to useful introductions.`, to: ctx.token ? `/i/${ctx.token}?welcome=1` : '/matches', target: ['main h1', 'h1', 'main'] },
     { id: 'draft', screen: 'res-draft', title: 'Three Dreams, three Gives', body: 'Dreams are specific everyday hopes. Gives are small useful offers. Try editing these; they stay in this browser only.', kind: 'draft' },
@@ -84,6 +111,30 @@ export function tourSteps(role: DemoRole, ctx: { eventId?: string; token?: strin
   ];
 }
 
+function colivingSteps(role: DemoRole, ctx: { eventId?: string; token?: string; threadId?: string }, e: string): TourStep[] {
+  const first = ROLE_INFO.attendee.first;
+  const onboard = (t: string) => ctx.eventId ? `/onboard?e=${ctx.eventId}&tour=${t}` : '/profile';
+  if (role === 'attendee') return [
+    { id: 'invite', screen: 'res-invite', title: 'An invitation, not a sign up form', body: `${first} opens the link for this community. One page explains who lives here and how sharing what she wants and what she can offer leads to useful introductions.`, to: ctx.token ? `/i/${ctx.token}?welcome=1` : '/matches', target: ['main h1', 'h1', 'main'] },
+    { id: 'dreams', screen: 'res-dreams', title: 'Her three Dreams, through guided questions', body: `Try ${first}'s real guided questions. Change a choice and use Continue on the page. After four questions, choose three Dreams. Next continues the tour. Practice stays in this browser.`, to: onboard('dreams'), target: ['[data-tour="guided-questions"]', 'main h1', 'h1', 'main'] },
+    { id: 'gives', screen: 'res-gives', title: 'Then three things she can offer', body: `The real Gives pages. A short background is already pasted in for ${first}. Continue with the page button to see the offers Dream suggests, keep three, and stop before account creation. No account is made and nothing leaves this browser.`, to: onboard('gives'), target: ['main textarea', 'main h1', 'h1', 'main'] },
+    { id: 'intro', screen: 'res-matches', title: 'An introduction with a reason, and a yes', body: `Each introduction says why two residents might help each other, drawn from what they wrote. Both choose whether to meet. Owen has already offered ${first} feedback on her portfolio. Read the reason, then try saying yes. It changes only this fictional walkthrough.`, to: '/matches', target: ['[data-tour="intro-consent"]', '[data-tour="resident-matches"]', '[data-testid^="card-match"]', 'main'] },
+    { id: 'conversation', screen: 'res-messages', title: 'A conversation opens', body: 'Once both say yes, a private thread starts with the reason they were introduced at the top.', to: ctx.threadId ? `/messages/${ctx.threadId}` : '/messages', target: ['[data-tour="conversation"]', '[data-tour="composer"]', '[data-testid^="thread-"]', 'main'] },
+    { id: 'profile', screen: 'res-profile', title: 'A profile that grows with her', body: `${first} can update what she wants and what she offers as life in the house changes.`, to: '/profile', target: ['main h1', 'main'] },
+    { id: 'closing', title: 'That is the resident side', body: '', kind: 'closing' },
+  ];
+  return [
+    { id: 'join', screen: 'org-new', title: 'New community, one join link', body: 'Try saving a fictional community. A join link appears for you to copy. Nothing is created outside this browser.', to: '/org/events/new', target: ['main form', '[data-testid="input-join-link"]', 'main'] },
+    { id: 'people', screen: 'org-people', title: 'Who lives here, at a glance', body: 'See which residents joined, who has shared what they want and offer, and who might need a friendly nudge.', to: `${e}?tab=people`, target: ['[data-testid="people-summary-stats"]', 'main'] },
+    { id: 'matches', screen: 'org-matches', title: 'Suggested introductions', body: 'Each suggestion explains why two residents might help each other. The community team decides what gets sent.', to: `${e}?tab=matches`, target: ['[data-testid^="row-match-"]', 'main'] },
+    { id: 'wanted', screen: 'org-insights', title: 'What residents want', body: 'The most common things residents hope for in this community. A clear signal for what to organise next.', to: `${e}?tab=analytics`, target: ['[data-tour="insight-wanted"]', '[data-testid="insight-wanted"]', '[data-testid*="wanted"]', 'main h2', 'main'] },
+    { id: 'offered', screen: 'org-insights', title: 'What residents can offer', body: 'The skills and help residents put forward. Set beside what people want, it shows where neighbours can already help each other.', to: `${e}?tab=analytics`, target: ['[data-tour="insight-offered"]', '[data-testid="insight-offered"]', '[data-testid*="offered"]', 'main h2', 'main'] },
+    { id: 'impact', screen: 'org-impact', title: 'Download or share the impact', body: 'Download a calm summary across every community, or share a read only link with owners. In the demo both stay in this browser.', to: '/org/analytics', target: ['[data-tour="impact-export"]', '[data-testid="button-impact-download"]', '[data-testid*="download"]', '[data-testid*="share"]', 'main h1', 'main'] },
+    { id: 'settings', screen: 'org-settings', title: 'This community, your look', body: 'Name, branding and privacy choices for this community. Nothing changes outside this browser.', to: `${e}?tab=settings`, target: ['main form', 'main h2', 'main'] },
+    { id: 'closing', title: 'That is the community team side', body: '', kind: 'closing' },
+  ];
+}
+
 export function routeMatches(to: string, pathname: string, search: string): boolean {
   const [path, query] = to.split('?');
   if (path !== pathname) return false;
@@ -100,7 +151,7 @@ export const DEFAULT_DRAFT = {
 
 export type TourState = { welcomed: boolean; role?: DemoRole; step: number; active: boolean; seen: string[]; run: number; draft?: typeof DEFAULT_DRAFT };
 const DEFAULT: TourState = { welcomed: false, step: 0, active: false, seen: [], run: 0 };
-const KEY = `dream-demo-tour-${demoPackId ?? 'default'}-v1`;
+const KEY = coliving ? 'dream-demo-tour-coliving-v2' : `dream-demo-tour-${demoPackId ?? 'default'}-v1`;
 let memory: TourState | null = null;
 const subs = new Set<() => void>();
 
@@ -128,7 +179,7 @@ export function startTour(role: DemoRole) {
 export function clearPackPractice() {
   setTour(t=>({...t,seen:[],draft:undefined,active:false}));
   try {
-    const prefix=coliving?'dream-showcase-draft-coliving-v1:':'dream-showcase-draft-v1:';
+    const prefix=coliving?'dream-showcase-draft-coliving-v2:':'dream-showcase-draft-v1:';
     const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((k):k is string=>!!k&&k.startsWith(prefix));
     keys.forEach(k=>localStorage.removeItem(k));
     if(coliving)localStorage.removeItem('attendee-funnel-coliving-v1');

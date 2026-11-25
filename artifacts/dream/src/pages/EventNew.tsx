@@ -44,7 +44,7 @@ export function CopyLink({ url }: { url: string }) {
 export default function EventNew() {
   const { state, update, commit, refresh } = useStore();
   const [saving, setSaving] = useState(false);
-  const [details, setDetails] = useState(()=>colivingDemo?{...editableEvent(),name:'Juniper House welcome dinner',host:'Lena Hart',hostLine:'Bring one thing you would love to do and one small way you can help a neighbor.',location:'Juniper House · Los Angeles',dateOverride:'Next Thursday evening'}:editableEvent());
+  const [details, setDetails] = useState(()=>colivingDemo?{...editableEvent(),name:'Juniper House welcome dinner',host:'Lena Hart',hostLine:'Bring three things you would love to do and three small ways you can help a neighbour.',location:'Juniper House · Brussels',dateOverride:'Next Thursday evening'}:editableEvent());
   const [kind, setKind] = useState<EventKind>(colivingDemo?'Residents community':'Dinner');
   const [logo, setLogo] = useState<File | null>(null);
   const [accent, setAccent] = useState(ACCENT_SWATCHES[0]);
@@ -116,24 +116,24 @@ export default function EventNew() {
   return (
     <AppShell>
       <Page>
-        <p className="eyebrow">New event</p>
+        <p className="eyebrow">{colivingDemo?'New community':'New event'}</p>
         <h1 className="h2 mt-3">
           Set the <em>table.</em>
         </h1>
-        <p className="mt-3 max-w-[52ch] text-[15px] text-ink-muted">Everything here shows on the invite your guests open. You can change it later.</p>
+        <p className="mt-3 max-w-[52ch] text-[15px] text-ink-muted">Everything here shows on the invite your {colivingDemo?'residents':'guests'} open. You can change it later.</p>
 
         {saved ? (
           <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-start">
             <div className="card card-lg p-6 sm:p-8">
               <p className="eyebrow">Saved</p>
-              <h2 className="h3 mt-3">{saved.name} is ready for guests.</h2>
+              <h2 className="h3 mt-3">{saved.name} is ready for {colivingDemo?'residents':'guests'}.</h2>
               <p className="mt-3 text-[15px] text-ink-muted">Send this link however you already talk to your people: email, text, a group chat. {liveEnabled ? 'Their approved profiles will appear in your People tab.' : 'Matching opens once 20 people finish.'}</p>
               <div className="mt-6">
                 <CopyLink url={joinUrl(saved.token)} />
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
-                <Link to={`/org/events/${saved.id}`} className="btn btn-outline" data-testid="button-open-event">Open event</Link>
-                <Link to={`/i/${saved.token}`} className="btn btn-ghost" data-testid="button-preview-invite">Preview as a guest</Link>
+                <Link to={`/org/events/${saved.id}`} className="btn btn-outline" data-testid="button-open-event">Open {colivingDemo?'community':'event'}</Link>
+                <Link to={`/i/${saved.token}`} className="btn btn-ghost" data-testid="button-preview-invite">Preview as a {colivingDemo?'resident':'guest'}</Link>
               </div>
             </div>
             <InviteCard event={saved} compact />

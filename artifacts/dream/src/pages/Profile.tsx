@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { InlineDemoInfo } from '@/components/demo/inline-info';
+import { colivingDemo } from '@/lib/runtime-mode';
 import { Eye, EyeOff, Plus, FileText, Globe, Instagram, Linkedin, Lock, Star, Upload, X, Youtube } from 'lucide-react';
 import { EventMark, Page } from '@/components/dream';
 import { ProfileProgress } from '@/components/attendee/profile-progress';
@@ -219,13 +221,13 @@ export default function Profile() {
         <div className="mt-4"><NorthStar value={p.northStar} onSave={(v) => edit((x) => ({ ...x, northStar: v }))} /></div>
 
         <section className="mt-10" aria-labelledby="h-dreams">
-          <h2 id="h-dreams" className="h3">My {dreamsLabel.toLowerCase()}</h2>
-          <p className="mt-1 text-[14px] text-ink-muted">{liveEnabled ? 'Your approved edits are saved to your account. Pick your 3 Dreams and pick your 3 Gives.' : 'Edits re-rank your matches right away.'}</p>
+          <h2 id="h-dreams" className="h3">My {dreamsLabel.toLowerCase()} <InlineDemoInfo topic="Dreams"/></h2>
+          <p className="mt-1 text-[14px] text-ink-muted">{colivingDemo?'Try editing a Dream here. Your practice stays in this browser; the sample introductions stay the same.':liveEnabled ? 'Your approved edits are saved to your account. Pick your 3 Dreams and pick your 3 Gives.' : 'Edits re-rank your matches right away.'}</p>
           <div className="mt-4"><ItemsSection title={dreamsLabel} kind="dream" items={p.dreams} placeholder={`One specific thing someone could help with for your ${dreamsLabel.toLowerCase()}`} onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
         </section>
 
         <section className="mt-10" aria-labelledby="h-gives">
-          <h2 id="h-gives" className="h3">My {givesLabel.toLowerCase()}</h2>
+          <h2 id="h-gives" className="h3">My {givesLabel.toLowerCase()} <InlineDemoInfo topic="Gives"/></h2>
           {filled === 0 ? (
             <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4" data-testid="panel-gives-empty">
               <p className="text-[15px] font-medium text-ink">Add what you can offer others.</p>
@@ -239,7 +241,7 @@ export default function Profile() {
               title={givesLabel}
               kind="give"
               items={p.gives}
-              placeholder="e.g. Can walk early founders through their first enterprise sale"
+              placeholder={colivingDemo?'For example, show a new arrival around my neighbourhood':'e.g. Can walk early founders through their first enterprise sale'}
               removable={p.gives.length > 3}
               onChange={(gives) => edit((x) => ({ ...x, gives, givesStatus: gives.some((g) => g.text.trim()) ? 'ready' : 'pending' }))}
             />

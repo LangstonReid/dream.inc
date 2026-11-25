@@ -25,7 +25,7 @@ export function demoAttendee(): LocalAccount {
         kind:'helped-other' as const,personId:m.aId,dreamText:people.find(p=>p.id===m.aId)!.dream,at:now,
       })),
     }));
-    return {id:'demo-attendee',firstName:names[0],lastName:names.slice(1).join(' '),email:me.email!,
+    return {id:'demo-attendee',firstName:names[0],lastName:names.slice(1).join(' '),email:'maya@example.com',
       method:'email',googleConnected:false,createdAt:now,notify:{newMatch:true,newMessage:true},memberships,
       activeEventId:'e1',threadIds:myThreads.map(t=>t.id)};
   }

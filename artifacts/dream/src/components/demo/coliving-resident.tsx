@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { PortalShell, usePortal } from '@/components/attendee/portal-shell';
 import { Avatar, Page } from '@/components/dream';
 import { useStore } from '@/lib/store';
 import { demoIntroductionState, firstName, getEvent, getMatches, getPerson, getThreads, otherId, timeAgo } from '@/lib/selectors';
-import { colivingStories } from '@/data/coliving';
+import { colivingStories, colivingDetails } from '@/data/coliving';
+import { InlineDemoInfo } from './inline-info';
 import type { Match } from '@/data/types';
 import { patchAccount, patchMembership } from '@/lib/attendee/account';
 
-function Contact({name,id}:{name:string;id:string}){
-  const [copied,setCopied]=useState(false);
-  const [copyError,setCopyError]=useState(false);
-  const email=`${firstName(name).toLowerCase()}.${id}@residents.example.invalid`;
-  return <button type="button" className="inline-flex min-h-10 max-w-full items-center gap-2 break-all rounded-full border border-line bg-paper-2 px-3 py-2 text-xs" aria-label={`Copy ${name}'s fictional email`} onClick={async()=>{try{if(!navigator.clipboard)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(email);setCopied(true);setCopyError(false);}catch{setCopyError(true);}}}>
-    {copied?<Check size={13}/>:<Copy size={13}/>} {copied?'Copied':`${copyError?'Select and copy: ':''}${email}`}
-  </button>;
+function Contact(){
+  return <span className="inline-flex min-h-10 items-center rounded-full border border-line bg-paper-2 px-3 py-2 text-xs text-ink-muted">Contact details hidden in this demo</span>;
 }
 
 export function ColivingMatches(){
@@ -23,8 +19,8 @@ export function ColivingMatches(){
   const [working,setWorking]=useState(false);
   if(!account||!event)return null;
   const all=getMatches(state).filter(m=>m.status==='accepted'&&(m.aId==='p000'||m.bId==='p000')&&!state.passed.includes(m.id));
-  const active=all.filter(m=>m.eventId===event.id);
-  const chosen=active.find(m=>m.id===id)??active.find(m=>m.id.endsWith('maya-language'))??active[0];
+  const active=all;
+  const chosen=active.find(m=>m.id===id)??active.find(m=>m.id.endsWith('maya-portfolio'))??active[0];
   const choose=(m:Match)=>nav(`/matches/${m.id}`);
   const person=chosen?getPerson(state,otherId(chosen)):null;
   const intro=chosen?demoIntroductionState(state,chosen):null;
@@ -46,28 +42,32 @@ export function ColivingMatches(){
   return <PortalShell event={event}>
     <Page>
       <p className="eyebrow">Your community</p><h1 className="h2 mt-2">All your matches</h1>
-      <p className="mt-3 text-sm text-ink-muted">People you could help or learn from in {event.name}. Every person and conversation here is fictional.</p>
+      <p className="mt-3 text-sm text-ink-muted">{active.length} introductions across your house, Linden Houses in Brussels and the alumni network. Every person and conversation here is fictional.</p>
       <div className="mt-6 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]" data-tour="resident-matches">
         <div className="space-y-3">
           {active.length===0&&<p className="card p-5">No matches yet. We will email you when there is one.</p>}
           {active.map(m=>{const p=getPerson(state,otherId(m))!,v=demoIntroductionState(state,m);
-            return <button key={m.id} onClick={()=>choose(m)} className={`card block w-full p-5 text-left focus-visible:outline-2 focus-visible:outline-accent ${chosen?.id===m.id?'border-accent ring-1 ring-accent':''}`} data-testid={`demo-match-${m.id}`}>
-              <span className="flex items-center gap-3"><Avatar name={p.name} size={36}/><span className="person-name text-lg">{p.name}</span></span>
+            return <div key={m.id} className={`card relative ${chosen?.id===m.id?'border-accent ring-1 ring-accent':''}`}>
+              <span className="absolute right-2 top-2"><InlineDemoInfo topic="resident match"/></span>
+              <button onClick={()=>choose(m)} className="block w-full rounded-2xl p-5 text-left focus-visible:outline-2 focus-visible:outline-accent" data-testid={`demo-match-${m.id}`}>
+              <span className="flex items-center gap-3 pr-5"><Avatar name={p.name} size={36}/><span className="person-name text-lg">{p.name}</span></span>
+              <span className="mt-2 block text-xs text-ink-muted" data-testid="match-resident-location">{colivingDetails(p.id)?.house}</span>
               <span className="mt-3 block text-xs text-accent">{m.aId==='p000'?`${firstName(p.name)} can help you`:`You can help ${firstName(p.name)}`}</span>
               <span className="mt-2 block line-clamp-2 text-sm text-ink-muted">{m.reason}</span>
               <span className="badge mt-3">{v.unlocked?'Introduced':v.accepted?`Waiting on ${firstName(p.name)}`:'Waiting on you'}</span>
-            </button>;
+            </button></div>;
           })}
         </div>
         {chosen&&person&&intro&&<section className="card min-w-0 self-start p-5 sm:p-7" data-tour="intro-consent">
-          <div className="flex items-center gap-3"><Avatar name={person.name} size={48}/><div><h2 className="h3">{person.name}</h2><p className="mt-1 text-xs text-ink-muted">{event.name}</p></div></div>
+          <div className="flex items-center gap-3"><Avatar name={person.name} size={48}/><div><h2 className="h3">{person.name}</h2><p className="mt-1 text-xs text-ink-muted">{colivingDetails(person.id)?.house} · {getEvent(state,chosen.eventId)?.name}</p></div></div>
           <p className="mt-4 text-sm text-ink-muted">{person.bio}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            {intro.unlocked?<><Contact name={person.name} id={person.id}/><Link className="btn btn-accent w-full sm:w-auto" to={`/messages/${getThreads(state).find(t=>t.matchId===chosen.id)?.id??`cg-thread-${chosen.id}`}`}>Open conversation</Link></>
+            <InlineDemoInfo topic="consent"/>
+            {intro.unlocked?<><Contact/><Link className="btn btn-accent w-full sm:w-auto" to={`/messages/${getThreads(state).find(t=>t.matchId===chosen.id)?.id??`cg-thread-${chosen.id}`}`}>Open conversation</Link></>
               :intro.accepted?<p className="rounded-xl bg-paper-2 p-4 text-sm" role="status">You said yes. Waiting on {firstName(person.name)}.</p>
               :<><button type="button" className="btn btn-accent flex-1" onClick={accept} disabled={working}>{working?'Saving…':'Yes, introduce us'}</button><button className="btn btn-outline" onClick={()=>update(s=>({...s,passed:[...s.passed,chosen.id]}))}>Not now</button></>}
           </div>
-          <h3 className="eyebrow mt-7">Why this is a match</h3><p className="mt-2 leading-relaxed">{reason}</p>
+          <h3 className="eyebrow mt-7">Why this is a match <InlineDemoInfo topic="reason"/></h3><p className="mt-2 leading-relaxed">{reason}</p>
           <div className="mt-5 space-y-3">
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.aId==='p000'?'Your Dream':`${firstName(dreamer!.name)}’s Dream`}</p><p className="mt-2 text-sm">{dreamer?.dreamEntries?.[story?.dreamIndex??0]}</p></blockquote>
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.bId==='p000'?'Your Give':`${firstName(giver!.name)}’s Give`}</p><p className="mt-2 text-sm">{giver?.giveEntries?.[story?.giveIndex??0]}</p></blockquote>
@@ -84,7 +84,7 @@ export function ColivingMessages(){
   const [text,setText]=useState(''),[notice,setNotice]=useState(''),[options,setOptions]=useState(false);
   const alerts=account?.notify.newMessage??false;
   const bottom=useRef<HTMLDivElement>(null);
-  const threads=getThreads(state).filter(t=>{const m=getMatches(state).find(m=>m.id===t.matchId);return m&&(m.aId==='p000'||m.bId==='p000')&&m.eventId===event?.id&&demoIntroductionState(state,m).unlocked;});
+  const threads=getThreads(state).filter(t=>{const m=getMatches(state).find(m=>m.id===t.matchId);return m&&(m.aId==='p000'||m.bId==='p000')&&demoIntroductionState(state,m).unlocked;});
   const thread=threads.find(t=>t.id===id)??threads[0];
   const match=thread?getMatches(state).find(m=>m.id===thread.matchId):null;
   const person=thread?getPerson(state,thread.personId):null;
@@ -111,7 +111,7 @@ export function ColivingMessages(){
       <header className="border-b border-line p-5">
         <Link to="/matches" className="tlink inline-flex items-center gap-1 text-sm"><ArrowLeft size={14}/>Back to Matches</Link>
         <div className="mt-4 flex items-center gap-3"><Avatar name={person.name} size={42}/><div className="min-w-0 flex-1"><h2 className="h3 text-2xl">{person.name}</h2><p className="mt-1 text-xs text-ink-muted">{getEvent(state,match.eventId)?.name}</p></div><button type="button" className="icon-btn text-xl" aria-expanded={options} aria-label="Conversation options" onClick={()=>setOptions(v=>!v)}>···</button></div>
-        <div className="mt-3"><Contact name={person.name} id={person.id}/></div>
+        <div className="mt-3"><Contact/></div>
         {options&&<p className="mt-3 text-xs text-ink-muted">This conversation is fictional and stays in this browser. No email is sent from the demo.</p>}
       </header>
       <details className="border-b border-line p-5" open={!hasMine||undefined}>

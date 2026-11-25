@@ -9,3 +9,9 @@ The default presentation starts in Organizer view. Role switching must be obviou
 **Why:** The owner now wants a coliving marketing lead to explore and forward a self-serve walkthrough without a presenter. They specifically limited the public demo to two roles and required a fictional, Dream-branded operator, not the prospect's actual company.
 
 **How to apply:** Preserve the tour when changing authentication. Keep prospect-specific packs isolated from the original default dataset and from live transports. Demo actions must never write production data, issue real auth sessions, send mail or incur provider spend. Distinguish fictional approval, mutual consent, conversation and reported-help outcomes instead of inflating impact from clicks.
+
+The coliving pack represents **Linden Houses in Brussels**, with residents aged 22 to 35 and an alumni network. Willow is the house, Linden Houses · Brussels is the cross-house community, and Linden Alumni connects former residents.
+
+**Why:** The owner rejected Common Ground as too close to a real operator, Los Angeles as the wrong setting, and repeated neighbourhood-and-weekday text as unnatural. These are prospect-demo constraints, not changes to the default pack.
+
+**How to apply:** Write residents as individuals with a job, a time in the house and distinct everyday or ambitious hopes. Do not replace names and places inside one shared prose template. Demand and supply should reveal believable gaps, not identical topic counts or the same three topic slots for everyone. A resident's five sample introductions should make cross-house and alumni value visible.

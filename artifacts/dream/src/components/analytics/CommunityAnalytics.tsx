@@ -8,7 +8,9 @@ import { getEvents } from '@/lib/selectors';
 import { computeCommunityMetrics, emptyAnalytics, eventAnchor, type AnalyticsRange, type CommunityMetrics } from '@/lib/community-analytics';
 import { anonymousSnapshot, exportImpactReport } from '@/lib/impact-report';
 import type { DreamEvent } from '@/data/types';
-import { demoMode, demoBase } from '@/lib/runtime-mode';
+import { demoMode, demoBase, colivingDemo } from '@/lib/runtime-mode';
+import { InlineDemoInfo } from '@/components/demo/inline-info';
+import { colivingDetails } from '@/data/coliving';
 import { cn } from '@/lib/utils';
 import { ActivityChart, Funnel, PairedBars, StatusStrip, ThemeBars } from './charts';
 
@@ -35,7 +37,7 @@ function QuestionCard({ n, title, takeaway, children, testId }: { n: number; tit
   return (
     <section className="card card-lg p-5 sm:p-8" data-testid={testId}>
       <p className="eyebrow">Question {n} of 5</p>
-      <h2 className="h3 mt-2 sm:text-[30px]">{title}</h2>
+      <h2 className="h3 mt-2 sm:text-[30px]">{title}<InlineDemoInfo topic={testId}/></h2>
       <p className="mt-3 max-w-[68ch] text-[16px] leading-relaxed text-ink-2" data-testid={`${testId}-takeaway`}>{takeaway}</p>
       <div className="mt-6">{children}</div>
     </section>
@@ -117,7 +119,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
     { label: 'Matched', value: m.matched, help: 'have at least one match' },
     { label: 'Talking', value: m.talking, help: 'exchanged 3+ messages both ways' },
     { label: 'Got help', value: m.gotHelp, help: 'said a dream moved forward' },
-    ...(mode === 'organization' ? [{ label: 'Events run', value: m.eventCount, help: '' }] : []),
+    ...(mode === 'organization' ? [{ label: colivingDemo?'Communities':'Events run', value: m.eventCount, help: '' }] : []),
   ];
 
   const cmpRows = cmp ? ([['Joined', 'joined'], ['Shared dreams', 'shared'], ['Matched', 'matched'], ['Talking', 'talking'], ['Got help', 'gotHelp']] as const).map(([label, k]) => {
@@ -133,7 +135,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
     const talkMore = share(m, m.talking) >= share(cmp, cmp.talking);
     const matchPhrase = share(m, m.matched) === share(cmp, cmp.matched) ? 'the same share of people as' : matchedMore ? 'a higher share of people than' : 'a smaller share of people than';
     const talkPhrase = share(m, m.talking) === share(cmp, cmp.talking) ? 'The share of people talking is the same.' : `A ${talkMore ? 'larger' : 'smaller'} share of people have started talking.`;
-    return `This event matched ${matchPhrase} ${cmp.title}. ${talkPhrase}`;
+    return `This ${colivingDemo?'community':'event'} matched ${matchPhrase} ${cmp.title}. ${talkPhrase}`;
   })() : '';
 
   return (
@@ -144,11 +146,11 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
           {mode === 'event' && onRange ? (
             <div role="radiogroup" aria-label="Time period" className="inline-flex w-full rounded-full border border-line bg-paper-2 p-1 sm:w-auto">
               {RANGES.map((r) => (
-                <button key={r.id} role="radio" aria-checked={range === r.id} onClick={() => onRange(r.id)} className={cn('min-h-[40px] flex-1 rounded-full px-4 text-[13px] font-medium transition-colors sm:flex-none', range === r.id ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-paper-3')} data-testid={`range-${r.id}`}>{r.label}</button>
+                <button key={r.id} role="radio" aria-checked={range === r.id} onClick={() => onRange(r.id)} className={cn('min-h-[40px] flex-1 rounded-full px-4 text-[13px] font-medium transition-colors sm:flex-none', range === r.id ? 'bg-ink text-paper' : 'text-ink-2 hover:bg-paper-3')} data-testid={`range-${r.id}`}>{colivingDemo&&r.id==='night'?'First day':r.label}</button>
               ))}
             </div>
           ) : <p className="eyebrow">All time · activity chart shows the last 12 months</p>}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="impact-export"><InlineDemoInfo topic="impact report"/>
             {share?.enabled && <span className="badge badge-soft" data-testid="status-shared">Shared · Local preview</span>}
             <button className="btn btn-outline btn-sm" onClick={() => toggle('share')} aria-expanded={!!open.share} data-testid="button-copy-share"><Link2 size={15} />Copy share link</button>
             <button className="btn btn-ink btn-sm" onClick={download} disabled={exporting} data-testid="button-download-report"><Download size={15} />{exporting ? 'Preparing...' : 'Download impact report'}</button>
@@ -184,7 +186,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
           <dl className={cn('mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-line pt-6', mode === 'organization' ? 'md:grid-cols-5' : 'md:grid-cols-4')}>
             {numbers.map((x) => (
               <div key={x.label} data-testid={`number-${x.label.toLowerCase().replace(' ', '-')}`}>
-                <dd className="display text-[44px] leading-none sm:text-[56px]">{x.value}</dd>
+                <dd data-stat className="display text-[44px] leading-none sm:text-[56px]">{x.value}</dd>
                 <dt className="mt-2 text-[14px] font-medium text-ink">{x.label}</dt>
                 <p className="text-[13px] text-ink-muted">{x.help ? `people who ${x.help}` : 'communities brought together'}</p>
               </div>
@@ -242,7 +244,9 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
             <p className="mb-3 text-[14px] text-ink-2">What people wrote in <span className="font-medium">{topGap.label}</span>:</p>
             <div className="grid gap-4 md:grid-cols-2">
               {[['Wanted', m.dreams], ['Offered', m.gives]].map(([label, list]) => {
-                const items = (list as CommunityMetrics['dreams']).filter((d) => d.category === topGap.key);
+                const items = (list as CommunityMetrics['dreams']).filter((d) => colivingDemo
+                  ? (label==='Wanted'?m.dreamThemes:m.giveThemes).find(t=>t.label===topGap.key)?.examples.some(x=>x.id===d.id)
+                  : d.category === topGap.key);
                 return (
                   <div key={label as string}>
                     <p className="eyebrow">{label as string} · {items.length}</p>
@@ -260,8 +264,8 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
           <Small>{m.dreamThemes.slice(0, 3).map((theme) => `${theme.label}: ${theme.count} dreams`).join('. ')}.</Small>
         ) : (
           <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-            <ThemeBars themes={m.dreamThemes} color={accent} limit={6} quote={!shared} />
-            <div>
+            <div data-tour="insight-wanted">{colivingDemo&&<h3 className="mb-4 text-[15px] font-medium text-ink">What residents want</h3>}<ThemeBars themes={m.dreamThemes} color={accent} limit={6} quote={!shared} /></div>
+            <div data-tour="insight-offered">
               <h3 className="text-[15px] font-medium text-ink">What people can offer</h3>
               <div className="mt-4"><ThemeBars themes={m.giveThemes} color={primary} limit={5} quote={false} /></div>
             </div>
@@ -299,11 +303,11 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
       </QuestionCard>
 
       <QuestionCard n={5} title="How does this compare?" testId="card-q5"
-        takeaway={shared ? 'Event-by-event comparisons are available in the organizer view. This private snapshot shares only the selected community totals.' : mode === 'organization' ? `You have run ${events.length} ${events.length === 1 ? 'event' : 'events'}. Each row below links to that event's own story.` : !cmp ? "Once you run a second event, you'll see how they compare here." : cmpTakeaway}>
+        takeaway={colivingDemo?(mode==='organization'?`You have ${events.length} communities. Each row links to that community's own story. Residents who belong to two communities count in each row, but only once in your overall total.`:cmp?cmpTakeaway:'A comparison appears when you have a second community.'):shared ? 'Event-by-event comparisons are available in the organizer view. This private snapshot shares only the selected community totals.' : mode === 'organization' ? `You have run ${events.length} ${events.length === 1 ? 'event' : 'events'}. Each row below links to that event's own story.` : !cmp ? "Once you run a second event, you'll see how they compare here." : cmpTakeaway}>
         {mode === 'organization' && !shared ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[14px]">
-              <thead><tr className="border-b border-line">{['Event', 'Joined', 'Shared', 'Matched', 'Talking', 'Got help'].map((h) => <th key={h} className="eyebrow py-2 pr-4 font-normal">{h}</th>)}</tr></thead>
+                <thead><tr className="border-b border-line">{[colivingDemo?'Community':'Event', 'Joined', 'Shared', 'Matched', 'Talking', 'Got help'].map((h) => <th key={h} className="eyebrow py-2 pr-4 font-normal">{h}</th>)}</tr></thead>
               <tbody>{orgRows.map(({ e, m: x }) => (
                 <tr key={e.id} className="row-hover border-b border-line last:border-0">
                   <td className="py-3 pr-4"><Link to={`/org/events/${e.id}?tab=analytics`} className="tlink" data-testid={`link-event-analytics-${e.id}`}>{e.name}</Link></td>
@@ -324,7 +328,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[440px] text-left text-[14px]">
-                <thead><tr className="border-b border-line"><th className="eyebrow py-2 pr-4 font-normal" /><th className="eyebrow py-2 pr-4 font-normal">This event</th><th className="eyebrow py-2 pr-4 font-normal">{cmp.title}</th><th className="eyebrow py-2 font-normal">Difference</th></tr></thead>
+                <thead><tr className="border-b border-line"><th className="eyebrow py-2 pr-4 font-normal" /><th className="eyebrow py-2 pr-4 font-normal">This {colivingDemo?'community':'event'}</th><th className="eyebrow py-2 pr-4 font-normal">{cmp.title}</th><th className="eyebrow py-2 font-normal">Difference</th></tr></thead>
                 <tbody>{cmpRows.map((r) => (
                   <tr key={r.label} className="border-b border-line last:border-0">
                     <td className="py-3 pr-4 text-ink">{r.label}</td>
@@ -337,7 +341,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
                 ))}</tbody>
               </table>
             </div>
-            <p className="caption mt-2">Both events use the same time period: {m.rangeLabel.toLowerCase()}. <Link to="/org/analytics" className="tlink">See all events</Link></p>
+            <p className="caption mt-2">Both {colivingDemo?'communities':'events'} use the same time period: {m.rangeLabel.toLowerCase()}. <Link to="/org/analytics" className="tlink">See all {colivingDemo?'communities':'events'}</Link></p>
           </>
         ) : null}
       </QuestionCard>
@@ -377,7 +381,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
                     return (
                       <li key={c.id} className="flex items-center gap-4 py-3">
                         <span className="w-5 font-mono text-[13px] text-ink-muted">{i + 1}</span>
-                        <div className="min-w-0 flex-1"><p className="text-[15px] text-ink">{c.name}</p><p className="text-[13px] text-ink-muted">{c.count} accepted {c.count === 1 ? 'introduction' : 'introductions'} · {c.eventName}</p></div>
+                        <div className="min-w-0 flex-1"><p className="text-[15px] text-ink">{c.name}{colivingDemo&&colivingDetails(c.id)?.ambassador&&<span className="badge ml-2">House ambassador</span>}</p><p className="text-[13px] text-ink-muted">{c.count} accepted {c.count === 1 ? 'introduction' : 'introductions'} · {c.eventName}</p></div>
                         {handled(id) ? <span className="caption">Handled</span> : <button className="btn btn-ghost btn-sm" onClick={() => openNudge(id, c.name, c.eventName, `Thank you for making time for ${c.count === 1 ? 'an introduction' : `${c.count} introductions`} through ${c.eventName}. People like you are why this community works.`, 'thanks')} data-testid={`button-thanks-${c.id}`}>Say thanks</button>}
                       </li>
                     );
@@ -395,7 +399,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
 
           <div className="card card-lg p-5 sm:p-8" data-testid="card-stories">
             <h3 className="text-[18px] font-medium text-ink">Stories you could share</h3>
-            <p className="caption mt-1">Drafted from match records, never from private messages. Keep edits anonymous: no names, links, or private details. Only approved stories go in the report.</p>
+            <p className="caption mt-1">{colivingDemo?'Two fictional examples of approved, anonymous resident stories. Keep names and private details out of anything you share.':'Drafted from match records, never from private messages. Keep edits anonymous: no names, links, or private details. Only approved stories go in the report.'}</p>
             {m.stories.length === 0 ? <p className="mt-4 text-[15px] text-ink-muted">No stories yet. They appear after an accepted match leads to a longer conversation or reported progress.</p> : (
               <ul className="mt-4 flex flex-col gap-4">
                 {m.stories.map((s) => (

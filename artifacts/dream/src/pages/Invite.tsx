@@ -11,7 +11,7 @@ import { logFunnel } from '@/lib/attendee/funnel';
 import { currentAccount } from '@/lib/attendee/account';
 import type { Draft } from '@/lib/attendee/types';
 import { liveEnabled } from '@/lib/live/client';
-import { demoMode } from '@/lib/runtime-mode';
+import { demoMode, colivingDemo } from '@/lib/runtime-mode';
 
 export default function Invite() {
   const { token } = useParams();
@@ -50,7 +50,7 @@ export default function Invite() {
           <EventMark event={event} size={40} />
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium text-ink" data-testid="text-event-name">{event.name}</p>
-            <p className="truncate text-[12px] text-ink-muted">Hosted by {event.host}</p>
+            <p className="truncate text-[12px] text-ink-muted">{colivingDemo?'Community team: ':'Hosted by '}{event.host}</p>
             <p className="mt-1 text-[12px] text-ink-muted">{[event.dateLabel,event.location].filter(Boolean).join(' · ')}</p>
           </div>
         </div>

@@ -33,6 +33,7 @@ import { getBaseEvent, getEvents, getMatches, getPerson } from '@/lib/selectors'
 import { useStore } from '@/lib/store';
 import { liveEnabled } from '@/lib/live/client';
 import { savedEventLogo } from '@/lib/live/event-branding';
+import { colivingDemo } from '@/lib/runtime-mode';
 
 type FieldKey = keyof BrandingProfile;
 type PlainTextFieldKey =
@@ -461,19 +462,19 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="eyebrow">Brand scope</p>
-                <h2 className="h3 mt-2">One community, event by event</h2>
-                <p className="mt-2 max-w-[60ch] text-[14px] text-ink-muted">Organization defaults carry across your events. Turn on event customization to override only what this gathering needs.</p>
+                <h2 className="h3 mt-2">{colivingDemo?'A familiar welcome, in every house':'One community, event by event'}</h2>
+                <p className="mt-2 max-w-[60ch] text-[14px] text-ink-muted">{colivingDemo?'Organization defaults carry across your communities. Customise a community when it needs a different welcome.':'Organization defaults carry across your events. Turn on event customization to override only what this gathering needs.'}</p>
               </div>
               <div className="flex rounded-full border border-line bg-paper-2 p-1" role="tablist" aria-label="Branding scope">
                 <button type="button" role="tab" aria-selected={orgScope} className={`min-h-10 rounded-full px-4 text-[13px] ${orgScope ? 'bg-ink text-paper' : 'text-ink-muted'}`} onClick={() => switchScope('organization')} data-testid="tab-organization-brand">Organization</button>
-                <button type="button" role="tab" aria-selected={!orgScope} className={`min-h-10 rounded-full px-4 text-[13px] ${!orgScope ? 'bg-ink text-paper' : 'text-ink-muted'}`} onClick={() => switchScope('event')} data-testid="tab-event-brand">This event</button>
+                <button type="button" role="tab" aria-selected={!orgScope} className={`min-h-10 rounded-full px-4 text-[13px] ${!orgScope ? 'bg-ink text-paper' : 'text-ink-muted'}`} onClick={() => switchScope('event')} data-testid="tab-event-brand">This {colivingDemo?'community':'event'}</button>
               </div>
             </div>
             {!orgScope && (
               <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-paper-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-[14px] font-medium text-ink">Customize for this event</p>
-                  <p className="caption mt-1">{customize ? 'Overrides are saved only for this event.' : 'This event is using organization defaults.'}</p>
+                  <p className="text-[14px] font-medium text-ink">Customize for this {colivingDemo?'community':'event'}</p>
+                  <p className="caption mt-1">{customize ? `Overrides are saved only for this ${colivingDemo?'community':'event'}.` : `This ${colivingDemo?'community':'event'} is using organization defaults.`}</p>
                 </div>
                 <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[13px] font-medium text-ink">
                   <span>{customize ? 'On' : 'Off'}</span>
@@ -574,10 +575,10 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
           </section>
 
           <section className="card p-5 sm:p-7">
-            <p className="eyebrow">03 / Event identity</p>
+            <p className="eyebrow">03 / {colivingDemo?'Community':'Event'} identity</p>
             <h2 className="h3 mt-2">The first impression</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {!liveEnabled&&inputControl('eventDisplayName', 'Event display name', draft.eventDisplayName, 80)}
+              {!liveEnabled&&inputControl('eventDisplayName', colivingDemo?'Community display name':'Event display name', draft.eventDisplayName, 80)}
               {!liveEnabled&&inputControl('organizerDisplayName', 'Organizer display name', draft.organizerDisplayName, 80)}
               <div className="sm:col-span-2">{inputControl('welcomeHeadline', 'Welcome headline', draft.welcomeHeadline, 90, 'A room full of possibility', true)}</div>
               <div className="sm:col-span-2">
@@ -639,11 +640,11 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
           </section>
 
           <section className="card p-5 sm:p-7">
-            <p className="eyebrow">06 / Event link</p>
+            <p className="eyebrow">06 / {colivingDemo?'Community':'Event'} link</p>
             <h2 className="h3 mt-2">A link worth sharing</h2>
-            <p className="caption mt-2">Attendees open this event’s branded welcome screen from the same Dream route.</p>
+            <p className="caption mt-2">{colivingDemo?'Residents open this community’s welcome screen from the same Dream link.':'Attendees open this event’s branded welcome screen from the same Dream route.'}</p>
             <div className="mt-5">
-              <label className="label" htmlFor="brand-slug">Event slug{fieldMeta('slug')}</label>
+              <label className="label" htmlFor="brand-slug">{colivingDemo?'Community':'Event'} slug{fieldMeta('slug')}</label>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <span className="font-mono text-[13px] text-ink-muted">/i/</span>
                 <input id="brand-slug" className="field font-mono" maxLength={48} value={liveEnabled?event.token:draft.slug} disabled={liveEnabled || orgScope || !customize} onChange={(e) => updateField('slug', cleanBrandSlug(e.target.value))} data-testid="input-brand-slug" />
@@ -660,8 +661,8 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                 {qrData ? <img src={qrData} alt={`QR code for ${shareUrl}`} className="h-full w-full" data-testid="img-event-qr" /> : <span className="caption">Preparing QR code…</span>}
               </div>
               <div>
-                <p className="text-[14px] font-medium text-ink">Scan to join the event</p>
-                <p className="caption mt-1 max-w-[36ch]">A real QR code that opens the share link above. Download it for your event signage.</p>
+                <p className="text-[14px] font-medium text-ink">Scan to join the {colivingDemo?'community':'event'}</p>
+                <p className="caption mt-1 max-w-[36ch]">A real QR code that opens the share link above. Download it for your {colivingDemo?'house noticeboard':'event signage'}.</p>
                 <button type="button" className="btn btn-outline btn-sm mt-3" disabled={!qrData || !validSlug || slugTaken} onClick={downloadQr} data-testid="button-download-qr"><ArrowDownToLine size={15} /> Download PNG</button>
               </div>
             </div>
@@ -672,7 +673,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
               <div><p className="eyebrow">07 / Saved snapshots</p><h2 className="h3 mt-2">A small undo trail</h2></div>
               <Clock3 size={19} className="text-ink-muted" />
             </div>
-            <p className="caption mt-2">The last 10 saves for this {orgScope ? 'organization' : 'event'} are kept in this browser.</p>
+            <p className="caption mt-2">The last 10 saves for this {orgScope ? 'organization' : colivingDemo?'community':'event'} are kept in this browser.</p>
             {history.length ? (
               <div className="mt-4 divide-y divide-line">
                 {[...history].reverse().map((version, index) => (
@@ -696,7 +697,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                 return (
                   <article key={feature.key} className="rounded-2xl border border-line bg-paper-2 p-4" data-testid={`card-feature-${feature.key}`}>
                     <div className="flex items-center gap-2"><LockKeyhole size={15} className="text-ink-muted" /><h3 className="text-[14px] font-medium text-ink">{feature.title}</h3></div>
-                    <p className="mt-2 min-h-[42px] text-[13px] leading-5 text-ink-muted">{feature.description}</p>
+                    <p className="mt-2 min-h-[42px] text-[13px] leading-5 text-ink-muted">{colivingDemo?feature.description.replace(/\bevent\b/g,'community'):feature.description}</p>
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="badge">{feature.pro ? 'Included in Pro' : 'Coming soon'}</span>
                       <button type="button" className="btn btn-outline btn-sm" disabled={isNotified} onClick={() => notifyFeature(feature.key)} data-testid={`button-notify-${feature.key}`}>{isNotified ? <><Check size={14} /> Noted</> : 'Notify me'}</button>
@@ -775,7 +776,7 @@ export function BrandingSettings({ event }: { event: DreamEvent }) {
                         </div>
                       )) : (
                         <div className="mt-5 rounded-xl border border-dashed border-current/20 px-3 py-5 text-center">
-                          <p className="text-[10px] font-medium">No matches in this event yet</p>
+                          <p className="text-[10px] font-medium">No matches in this {colivingDemo?'community':'event'} yet</p>
                           <p className="mt-1 text-[9px] opacity-60">Live attendee data will appear here when a match is available.</p>
                         </div>
                       )}
