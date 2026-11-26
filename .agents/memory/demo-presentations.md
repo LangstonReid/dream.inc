@@ -28,14 +28,14 @@ For animated guide pointers, judge the complete movement separately from the fin
 
 **How to apply:** Observe motion from its start, verify the resting arrow and bubble separately, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
 
-The owner approved pointing guidance for both coliving roles instead of corner tour cards: a desktop pointer, a mobile target ring and bottom sheet, and role-specific questions under Show me. Closing pilot offers remain centred.
+The owner approved pointing guidance for both coliving roles instead of corner tour cards, with role-specific questions under Show me. The pointer and bubble now stay attached even on mobile. Closing pilot offers remain centred.
 
 **Why:** The walkthrough should feel like a colleague explaining the real interface, not a separate presentation over it.
 
 **How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep this guidance specific to the coliving pack.
 
-Pointing guidance must protect the content being explained, not only its buttons. Prefer text-free and control-free space within about 220px, including empty card space, over a distant gutter. Connectors must never cross buttons. The resident Gives step shows the three offers she keeps, not the background-paste setup.
+The bubble's nearest edge must always stay within 24px of the actual pointer tip on every tour step and Show me answer, including mobile. Never detach it or draw a long connector. Move the resting point along the target's edges and flip the bubble side. If overlap is unavoidable, cover content outside the target first. Do not hide, collapse or add temporary blank space to real page content. The resident Gives step shows the three offers she keeps, not the background-paste setup.
 
-**Why:** The owner approved the full tours but found explanatory prose obscured despite passing target and button collision checks. Long gutter connectors then crossed introduction buttons. Visitors need to see the result without a long import detour.
+**Why:** The owner found detached gutter placement and temporary space still failing with Linden Alumni selected. They replaced the earlier gutter and 220px preferences with a hard 24px attachment rule.
 
-**How to apply:** Score text, controls, distance and the explanatory card. Check the connector's entire path, not only its endpoints. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists. Include the owner's actual reading areas in visual checks.
+**How to apply:** Treat attachment as a constraint, not a score. Measure the rendered SVG tip, including rotation and idle motion, against the bubble edge. Check every role, step and answer at 1512x789, 1280x720 and 375px. Keep real quote boxes rendered without guide-created spacers. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists.

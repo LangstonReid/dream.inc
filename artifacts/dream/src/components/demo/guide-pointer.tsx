@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Pause, Play, X } from 'lucide-react';
 import './guide-pointer.css';
 import {
-  ARROW, anchorElement, collectOccupancy, computeLayout, curvePoint, easeIn, easeOut, edgePoint, inView, overlapArea, protectedRects, readViewport, rectOf,
+  ARROW, anchorElement, collectOccupancy, computeLayout, curvePoint, easeIn, easeOut, edgePoint, inView, protectedRects, readViewport, rectOf,
   type Layout, type Occupancy, type Point, type Rect,
 } from './guide-pointer-geometry';
 
@@ -55,6 +55,7 @@ export function GuidePointer({
   const [hovered, setHovered] = useState(false);
   const [mobile, setMobile] = useState(isMobile);
   const [sheetBottom, setSheetBottom] = useState(0);
+  const [bubbleMaxHeight,setBubbleMaxHeight]=useState(320);
 
   const elRef = useRef<HTMLElement | null>(null);
   const anchorRef = useRef<HTMLElement | null>(null);
@@ -68,11 +69,8 @@ export function GuidePointer({
   const advanced = useRef(false);
   const boundFor = useRef<HTMLElement | null>(null);
   const rebind = useRef<() => void>(() => {});
-  const lift = useRef<() => void>(() => {});
-  const forceSheet=useRef(false);
   const occRef = useRef<Occupancy | null>(null);
   const occStale = useRef(true);
-  const pocketRef=useRef<{element:HTMLElement;margin:string}|null>(null);
   const cb = useRef({ onNext, onClose, onBack, onTarget, onPlayToggle, onHover });
   cb.current = { onNext, onClose, onBack, onTarget, onPlayToggle, onHover };
   phaseRef.current = phase;
@@ -91,55 +89,32 @@ export function GuidePointer({
     anchorRef.current = a;
     const raw = rectOf(a);
     const r = a === el ? raw : raw;
-    const m = window.innerWidth < 768||forceSheet.current;
-    setMobile(m); setSheetBottom(vp.bottomInset);
+    setMobile(window.innerWidth<768); setSheetBottom(vp.bottomInset);
+    setBubbleMaxHeight(Math.max(64,(vp.height-vp.topInset-vp.bottomInset-16)/2-40));
     setTarget(r);
-    if (m) { setLayout(null); return { arrow: { x: 0, y: 0 } } as Layout; }
     const b = bubbleRef.current;
     // Occupancy is a DOM walk: refresh only when marked stale (settle, scroll, resize), reuse during flight.
     if (!occRef.current || (occStale.current && phaseRef.current !== 'travelling')) { occRef.current = collectOccupancy(el, vp); occStale.current = false; }
     const bw=b?.offsetWidth??296,bh=b?.offsetHeight??150;
-    let l = computeLayout(r,bw,bh,vp,protectedRects(el),occRef.current);
-    const bubbleRect={left:l.bubble.x,top:l.bubble.y,width:bw,height:bh};
-    // Dense explanation cards can opt into temporary blank space rather than obscure quotes or stretch a connector.
-    if(!pocketRef.current&&el.hasAttribute('data-guide-space-after')&&
-      (Math.hypot(l.bubble.x-l.arrow.x,l.bubble.y-l.arrow.y)>220||occRef.current.text.some(t=>overlapArea(bubbleRect,t)>0))){
-      pocketRef.current={element:el,margin:el.style.marginBottom};
-      el.style.marginBottom=`${bh+56}px`;
-      occRef.current=collectOccupancy(el,vp);
-      l=computeLayout(rectOf(a),bw,bh,vp,protectedRects(el),occRef.current);
-    }
-    if(!l.clean){forceSheet.current=true;setMobile(true);setLayout(null);return {arrow:{x:0,y:0}} as Layout;}
+    const l = computeLayout(r,bw,bh,vp,protectedRects(el),occRef.current);
     setLayout(l);
     return l;
   }, []);
 
   // Bind the first visible data-tour match for this step id, reveal it, then travel.
   useEffect(() => {
-    alive.current = true; advanced.current = false; boundFor.current = null;forceSheet.current=false; occRef.current = null; occStale.current = true;
+    alive.current = true; advanced.current = false; boundFor.current = null; occRef.current = null; occStale.current = true;
     setPhase('seeking'); setTarget(null); setLayout(null); setRipple(null); setBusy(false);
     elRef.current = null;
     const reduce = reducedMotion();
     let tries = 0;
-    let padded:HTMLElement|null=null,oldPadding='';
-    const reserveSpace=()=>{
-      if(window.innerWidth>=768&&!forceSheet.current)return;
-      if(padded)return;
-      let node=elRef.current?.parentElement;
-      while(node&&node!==document.body){
-        if(/auto|scroll/.test(getComputedStyle(node).overflowY)&&node.scrollHeight>node.clientHeight)break;
-        node=node.parentElement;
-      }
-      padded=node??document.body;oldPadding=padded.style.paddingBottom;
-      padded.style.paddingBottom=`${parseFloat(getComputedStyle(padded).paddingBottom)+(bubbleRef.current?.offsetHeight??180)+32}px`;
-    };
 
     const settle = (to: Point | null) => { occStale.current = true; if (to) { placeArrow(to); lastArrowPos = to; } setPhase('settled'); };
 
     const travel = () => {
       const l = measure();
       if (!l) return;
-      if (window.innerWidth < 768||forceSheet.current) { settle(null); return; }
+      if (window.innerWidth < 768) { settle(l.arrow); return; }
       const to = l.arrow;
       const origin = document.querySelector<HTMLElement>('[data-tour="guide-origin"]');
       const o = origin ? rectOf(origin) : null;
@@ -160,30 +135,6 @@ export function GuidePointer({
       frame(tick);
     };
 
-    // On phones, keep the real target above the bottom sheet.
-    const liftAboveSheet = () => {
-      if (window.innerWidth >= 768&&!forceSheet.current) return;
-      reserveSpace();
-      const a = anchorRef.current ?? elRef.current;
-      const sheet = bubbleRef.current;
-      if (!a || !sheet) return;
-      const vp = readViewport();
-      const r = rectOf(a);
-      const sheetTop = sheet.getBoundingClientRect().top - 12;
-      const room = sheetTop - vp.topInset - 16;
-      const want = Math.min(r.height, room);
-      let distance=r.top+want>sheetTop?r.top+want-sheetTop:r.top<vp.topInset+8?r.top-vp.topInset-8:0;
-      let node=a.parentElement;
-      while(node&&node!==document.body&&Math.abs(distance)>0.5){
-        if(/auto|scroll/.test(getComputedStyle(node).overflowY)&&node.scrollHeight>node.clientHeight){
-          const before=node.scrollTop;node.scrollTop+=distance;distance-=node.scrollTop-before;
-        }
-        node=node.parentElement;
-      }
-      if(Math.abs(distance)>0.5)window.scrollBy({top:distance,behavior:'auto'});
-    };
-    lift.current=liftAboveSheet;
-
     const look = () => {
       let el: HTMLElement | null = null;
       if (step.target.includes('data-tour')) {
@@ -195,7 +146,6 @@ export function GuidePointer({
       const vp = readViewport();
       const a = anchorElement(el, vp);
       anchorRef.current = a;
-      reserveSpace();
       if (!inView(rectOf(a), vp)) {
         a.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
         let previous = rectOf(a), stable = 0;
@@ -204,12 +154,12 @@ export function GuidePointer({
           const current = rectOf(a);
           stable = Math.abs(current.top - previous.top) + Math.abs(current.left - previous.left) < 0.5 ? stable + 1 : 0;
           previous = current;
-          if (reduce || stable >= 3) { liftAboveSheet(); travel(); }
+          if (reduce || stable >= 3) { travel(); }
           else if (performance.now() - started < 1800) frame(afterScroll);
-          else { liftAboveSheet(); travel(); }
+          else { travel(); }
         };
         frame(afterScroll);
-      } else { frame(() => { liftAboveSheet(); travel(); }); }
+      } else { frame(travel); }
     };
     rebind.current = () => { tries = 0; look(); };
     look();
@@ -219,7 +169,7 @@ export function GuidePointer({
       if (p !== 'settled') return;
       if (!elRef.current?.isConnected) { setPhase('seeking'); rebind.current(); return; }
       const l = measure();
-      if (l && window.innerWidth >= 768) { placeArrow(l.arrow); lastArrowPos = l.arrow; }
+      if (l) { placeArrow(l.arrow); lastArrowPos = l.arrow; }
     }); };
     const onResize = () => { occStale.current = true; frame(() => {
       const el = elRef.current;
@@ -231,15 +181,15 @@ export function GuidePointer({
     // Same-route rerenders can swap the bound node; rebind by selector, never by coordinates.
     const mo = new MutationObserver(() => { if (elRef.current && !elRef.current.isConnected && phaseRef.current === 'settled') onMove(); });
     mo.observe(document.body, { childList: true, subtree: true });
+    const resizeObserver=new ResizeObserver(onMove);
+    if(bubbleRef.current)resizeObserver.observe(bubbleRef.current);
     window.addEventListener('scroll', onMove, true);
     window.addEventListener('resize', onResize);
     const vv = window.visualViewport;
     vv?.addEventListener('resize', onResize); vv?.addEventListener('scroll', onMove);
 
     return () => {
-      alive.current = false; clearAll(); mo.disconnect();
-      if(padded)padded.style.paddingBottom=oldPadding;
-      if(pocketRef.current){pocketRef.current.element.style.marginBottom=pocketRef.current.margin;pocketRef.current=null;}
+      alive.current = false; clearAll(); mo.disconnect();resizeObserver.disconnect();
       window.removeEventListener('scroll', onMove, true);
       window.removeEventListener('resize', onResize);
       vv?.removeEventListener('resize', onResize); vv?.removeEventListener('scroll', onMove);
@@ -249,7 +199,7 @@ export function GuidePointer({
   }, [step.id]);
 
   // Remeasure once the bubble has real size.
-  useLayoutEffect(() => { if (phase === 'settled') { occStale.current = true; if(isMobile()||forceSheet.current)lift.current();const l = measure(); if (l && !isMobile()&&!forceSheet.current) { placeArrow(l.arrow); lastArrowPos = l.arrow; } } }, [phase, measure]);
+  useLayoutEffect(() => { if (phase === 'settled') { occStale.current = true;const l = measure(); if (l) { placeArrow(l.arrow); lastArrowPos = l.arrow; } } }, [phase, measure,bubbleMaxHeight,step.body]);
   useEffect(() => {
     if (phase === 'settled' && !isTypingField(document.activeElement)) titleRef.current?.focus({ preventScroll: true });
   }, [phase, step.id]);
@@ -328,8 +278,8 @@ export function GuidePointer({
   const per = words.length > 1 ? 280 / (words.length - 1) : 0;
   const settled = phase === 'settled';
   const pad = 5;
-  const bob = layout ? ({ right: ['-3px', '0px'], left: ['3px', '0px'], bottom: ['0px', '-3px'], top: ['0px', '3px'] } as const)[layout.placement] : ['0px', '0px'];
-  const ready = settled && (mobile || !!layout);
+  const bob = layout ? ({ right: ['-2px', '0px'], left: ['2px', '0px'], bottom: ['0px', '-2px'], top: ['0px', '2px'] } as const)[layout.placement] : ['0px', '0px'];
+  const ready = settled && !!layout;
 
   return createPortal(
     <div className="gp-layer" data-guide-ui="" data-testid="guide-pointer-layer" data-phase={phase} data-mobile={mobile ? 'true' : 'false'} data-step-id={step.id} data-action={action}>
@@ -345,7 +295,7 @@ export function GuidePointer({
               style={{ left: target.left - pad, top: target.top - pad, width: target.width + pad * 2, height: target.height + pad * 2 }} />
           )}
           {ripple && <div className="gp-ripple" data-testid="guide-pointer-ripple" aria-hidden style={{ left: ripple.x, top: ripple.y }} />}
-          {!mobile && (
+          {(
             <div ref={arrowRef} className="gp-arrow" data-testid="guide-pointer-arrow" aria-hidden style={{ visibility: layout || phase === 'exiting' ? 'visible' : 'hidden', width: ARROW, height: ARROW }}>
               <div className="gp-bob" style={{ ['--gp-bx' as string]: bob[0], ['--gp-by' as string]: bob[1] }}>
                 <svg className="gp-arrow-inner" viewBox="0 0 18 18" style={{ transform: `rotate(${layout?.arrowAngle ?? 0}deg)` }}>
@@ -354,17 +304,12 @@ export function GuidePointer({
               </div>
             </div>
           )}
-          {!mobile && settled && layout?.connector && (
-            <svg className="gp-connector" data-testid="guide-pointer-connector" data-guide-connector="" aria-hidden width="100%" height="100%">
-              <path d={`M${layout.connector.from.x} ${layout.connector.from.y} Q${layout.connector.ctrl.x} ${layout.connector.ctrl.y} ${layout.connector.to.x} ${layout.connector.to.y}`} />
-              <circle cx={layout.connector.to.x} cy={layout.connector.to.y} r="2.5" />
-            </svg>
-          )}
-          <div ref={bubbleRef} className={mobile ? 'gp-bubble gp-sheet' : 'gp-bubble'} role="dialog" aria-modal="false" aria-labelledby={`gp-title-${step.id}`} aria-describedby={`gp-body-${step.id}`}
-            data-testid="guide-pointer-bubble" data-detached={layout?.detached ? 'true' : 'false'} data-card-clear={layout?.cardClear === false ? 'false' : 'true'} data-placement={mobile ? 'sheet' : layout?.placement ?? 'bottom'} data-ready={ready ? 'true' : 'false'}
+          <div ref={bubbleRef} className="gp-bubble" role="dialog" aria-modal="false" aria-labelledby={`gp-title-${step.id}`} aria-describedby={`gp-body-${step.id}`}
+            data-testid="guide-pointer-bubble" data-card-clear={layout?.cardClear === false ? 'false' : 'true'} data-placement={layout?.placement ?? 'bottom'} data-ready={ready ? 'true' : 'false'}
             onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}
-            style={mobile ? { bottom: sheetBottom + 8 } : { transform: layout ? `translate(${layout.bubble.x}px, ${layout.bubble.y}px)` : 'translate(-9999px, 0)' }}>
-            {!mobile && !layout?.detached && <span className="gp-tail" aria-hidden style={layout && (layout.placement === 'left' || layout.placement === 'right') ? { top: layout.tail } : { left: layout?.tail ?? 20 }} />}
+            style={{maxHeight:bubbleMaxHeight,transform: layout ? `translate(${layout.bubble.x}px, ${layout.bubble.y}px)` : 'translate(-9999px, 0)' }}>
+            <span className="gp-tail" aria-hidden style={layout && (layout.placement === 'left' || layout.placement === 'right') ? { top: layout.tail } : { left: layout?.tail ?? 20 }} />
+            <div className="gp-scroll" style={{maxHeight:bubbleMaxHeight-2}}>
             <div className="gp-head">
               <p id={`gp-title-${step.id}`} ref={titleRef} tabIndex={-1} className="gp-title" data-testid="guide-pointer-title">{step.title}</p>
               <div className="gp-head-tools">
@@ -396,6 +341,7 @@ export function GuidePointer({
                 <button type="button" className="gp-btn" onClick={() => cb.current.onBack?.()} disabled={!onBack || busy} data-testid="guide-pointer-back">Back</button>
                 <button type="button" className="gp-btn gp-btn-next" onClick={next} disabled={!settled || busy || exiting} data-testid="guide-pointer-next">{nextLabel}</button>
               </div>
+            </div>
             </div>
           </div>
         </>

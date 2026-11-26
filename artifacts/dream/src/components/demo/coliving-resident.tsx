@@ -67,7 +67,7 @@ export function ColivingMatches(){
               :intro.accepted?<p className="rounded-xl bg-paper-2 p-4 text-sm" role="status">You said yes. Waiting on {firstName(person.name)}.</p>
               :<><button type="button" className="btn btn-accent flex-1" onClick={accept} disabled={working} data-tour="guide-intro-yes">{working?'Saving…':'Yes, introduce us'}</button><button className="btn btn-outline" onClick={()=>update(s=>({...s,passed:[...s.passed,chosen.id]}))}>Not now</button></>}
           </div>
-          <h3 className="eyebrow mt-7" data-tour="guide-intro-result">Why this is a match <InlineDemoInfo topic="reason"/></h3><p className="mt-2 leading-relaxed" data-tour="guide-intro-reason" data-guide-space-after="">{reason}</p>
+          <h3 className="eyebrow mt-7" data-tour="guide-intro-result">Why this is a match <InlineDemoInfo topic="reason"/></h3><p className="mt-2 leading-relaxed" data-tour="guide-intro-reason">{reason}</p>
           <div className="mt-5 space-y-3">
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.aId==='p000'?'Your Dream':`${firstName(dreamer!.name)}’s Dream`}</p><p className="mt-2 text-sm">{dreamer?.dreamEntries?.[story?.dreamIndex??0]}</p></blockquote>
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.bId==='p000'?'Your Give':`${firstName(giver!.name)}’s Give`}</p><p className="mt-2 text-sm">{giver?.giveEntries?.[story?.giveIndex??0]}</p></blockquote>

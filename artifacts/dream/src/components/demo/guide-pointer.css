@@ -14,14 +14,13 @@
 .gp-ripple { position: absolute; pointer-events: none; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 9999px; background: color-mix(in srgb, var(--dream-purple, #5a3fd6) 28%, transparent); animation: gp-ripple 320ms ease-out forwards; }
 @keyframes gp-ripple { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: scale(1.4); } }
 
-.gp-bubble { position: absolute; left: 0; top: 0; width: min(296px, calc(100vw - 24px)); pointer-events: auto; cursor: auto; padding: 12px 14px 10px; border-radius: 14px; background: var(--paper, #fbf9f6); border: 1px solid color-mix(in srgb, var(--dream-purple, #5a3fd6) 22%, var(--line, #e5e5e5)); box-shadow: 0 14px 34px -14px rgba(29,17,7,0.28), 0 2px 6px -2px rgba(29,17,7,0.08); transition: opacity 200ms ease; }
+.gp-bubble { position: absolute; left: 0; top: 0; width: min(296px, calc(100vw - 24px)); pointer-events: auto; cursor: auto; border-radius: 14px; background: var(--paper, #fbf9f6); border: 1px solid color-mix(in srgb, var(--dream-purple, #5a3fd6) 22%, var(--line, #e5e5e5)); box-shadow: 0 14px 34px -14px rgba(29,17,7,0.28), 0 2px 6px -2px rgba(29,17,7,0.08); transition: opacity 200ms ease; }
+.gp-scroll {overflow:auto;overscroll-behavior:contain;padding:12px 14px 10px;border-radius:inherit}
 .gp-bubble[data-ready='false'] { opacity: 0; visibility: hidden; pointer-events: none; }
 .gp-bubble[data-ready='false'] .gp-word {animation:none!important;opacity:0}
-.gp-sheet .gp-foot {position:sticky;bottom:-12px;padding-top:8px;background:var(--paper,#fbf9f6);z-index:1}
+.gp-scroll .gp-foot {position:sticky;bottom:-10px;margin-top:2px;padding-top:8px;background:var(--paper,#fbf9f6);z-index:1}
 .gp-layer[data-phase='exiting'] .gp-bubble { opacity: 0; pointer-events: none; }
 .gp-layer[data-phase='exiting'] .gp-ring { opacity: 0; animation: none; transition: opacity 200ms ease; }
-.gp-sheet { position: fixed; top: auto; left: 8px; right: 8px; width: auto; max-height: 42dvh; overflow: auto; transform: none; border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 -10px 34px -16px rgba(29,17,7,0.3); animation: gp-sheet-in 220ms ease-out; }
-@keyframes gp-sheet-in { from { opacity: 0; } to { opacity: 1; } }
 .gp-tail { position: absolute; width: 10px; height: 10px; background: var(--paper, #fbf9f6); border: 1px solid color-mix(in srgb, var(--dream-purple, #5a3fd6) 22%, var(--line, #e5e5e5)); transform: rotate(45deg); }
 .gp-bubble[data-placement='right'] .gp-tail { left: -6px; margin-top: -5px; border-top-color: transparent; border-right-color: transparent; }
 .gp-bubble[data-placement='left'] .gp-tail { right: -6px; margin-top: -5px; border-bottom-color: transparent; border-left-color: transparent; }
@@ -55,7 +54,7 @@
 .gp-status p { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gp-layer .gp-bob, .gp-ring[data-on='true'], .gp-ripple, .gp-word, .gp-sheet, .gp-play-meter { animation: none !important; }
+  .gp-layer .gp-bob, .gp-ring[data-on='true'], .gp-ripple, .gp-word, .gp-play-meter { animation: none !important; }
   .gp-word { opacity: 1; }
   .gp-ring[data-on='true'] { opacity: 0.5; }
   .gp-ripple { opacity: 0; }
@@ -63,14 +62,5 @@
   .gp-layer[data-phase='exiting'] .gp-arrow { opacity: 0; }
 }
 
-/* Distant bubble connector: thin Dream purple curve from the arrow to the bubble edge. */
-.gp-connector { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; animation: gp-connector-in 260ms ease-out; }
-.gp-connector path { fill: none; stroke: color-mix(in srgb, var(--dream-purple, #5a3fd6) 55%, transparent); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 3 4; }
-.gp-connector circle { fill: var(--dream-purple, #5a3fd6); opacity: 0.7; }
-@keyframes gp-connector-in { from { opacity: 0; } to { opacity: 1; } }
-.gp-layer[data-phase='exiting'] .gp-connector { opacity: 0; }
-.gp-bubble[data-detached='true'] { border-color: color-mix(in srgb, var(--dream-purple, #5a3fd6) 30%, var(--line, #e5e5e5)); }
-
 /* Programmatic title focus stays invisible; buttons keep their rings. */
 .gp-title:focus, .gp-title:focus-visible { outline: none; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .gp-connector { animation: none; } }

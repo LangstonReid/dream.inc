@@ -5,7 +5,7 @@ export type Point = { x: number; y: number };
 export type Viewport = { width: number; height: number; offsetTop: number; offsetLeft: number; topInset: number; bottomInset: number };
 
 export const ARROW = 24;
-const GAP = 12;
+const GAP = 18;
 const MARGIN = 8;
 const TARGET_PAD = 6;
 
@@ -30,7 +30,7 @@ export function readViewport(): Viewport {
   return { width, height, offsetTop: vv?.offsetTop ?? 0, offsetLeft: vv?.offsetLeft ?? 0, topInset, bottomInset: Math.min(bottomInset, height / 3) };
 }
 
-export type Layout = { placement: Placement; arrow: Point; arrowAngle: number; bubble: Point; tail: number; clean: boolean; detached?: boolean; cardClear?: boolean; connector?: Connector | null };
+export type Layout = { placement: Placement; arrow: Point; arrowAngle: number; bubble: Point; tail: number; clean: boolean; cardClear: boolean; tip:Point };
 
 export function overlapArea(a: Rect, b: Rect) {
   const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
@@ -61,7 +61,6 @@ export function bandRect(vp: Viewport): Rect {
 }
 
 export type Occupancy = { text: Rect[]; controls: Rect[]; card: Rect | null; main: Rect | null };
-export type Connector = { from: Point; to: Point; ctrl: Point };
 
 const CARD_SEL = '.card, .card-flat, section, form, fieldset, article';
 const CONTROL_SEL = 'button, a[href], input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [tabindex]:not([tabindex="-1"])';
@@ -102,104 +101,60 @@ export function collectOccupancy(el: HTMLElement | null, vp: Viewport): Occupanc
   return { text, controls, card: card ? rectOf(card) : null, main: main ? rectOf(main) : null };
 }
 
-function arrowFor(t: Rect, side: Placement, vp: Viewport) {
-  const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
-  let ax: number, ay: number, ang: number;
-  if (side === 'bottom') { ax = cx - ARROW / 2; ay = t.top + t.height + 3; ang = 90; }
-  else if (side === 'top') { ax = cx - ARROW / 2; ay = t.top - 3 - ARROW; ang = 270; }
-  else if (side === 'right') { ax = t.left + t.width + 3; ay = cy - ARROW / 2; ang = 0; }
-  else { ax = t.left - 3 - ARROW; ay = cy - ARROW / 2; ang = 180; }
-  ax = clamp(ax, 2, vp.width - ARROW - 2); ay = clamp(ay, vp.topInset + 2, vp.height - vp.bottomInset - ARROW - 2);
-  const tail: Point = side === 'right' ? { x: ax + ARROW, y: ay + ARROW / 2 } : side === 'left' ? { x: ax, y: ay + ARROW / 2 } : side === 'bottom' ? { x: ax + ARROW / 2, y: ay + ARROW } : { x: ax + ARROW / 2, y: ay };
-  return { arrow: { x: ax, y: ay }, ang, tail };
-}
-
-function sideToward(t: Rect, b: Rect): Placement {
-  const dx = (b.left + b.width / 2) - (t.left + t.width / 2), dy = (b.top + b.height / 2) - (t.top + t.height / 2);
-  if (b.top >= t.top + t.height - 2) return 'bottom';
-  if (b.top + b.height <= t.top + 2) return 'top';
-  if (b.left >= t.left + t.width - 2) return 'right';
-  if (b.left + b.width <= t.left + 2) return 'left';
-  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'bottom' : 'top';
-}
-
-/** Conservative curve subdivision: a rejected bounding box may be clear, but a crossing is never accepted. */
-export function connectorHits(c:Connector,controls:Rect[],depth=0):boolean {
-  const bounds={left:Math.min(c.from.x,c.ctrl.x,c.to.x)-2,top:Math.min(c.from.y,c.ctrl.y,c.to.y)-2,
-    width:Math.max(c.from.x,c.ctrl.x,c.to.x)-Math.min(c.from.x,c.ctrl.x,c.to.x)+4,height:Math.max(c.from.y,c.ctrl.y,c.to.y)-Math.min(c.from.y,c.ctrl.y,c.to.y)+4};
-  const nearby=controls.filter(r=>overlapArea(bounds,r)>0);
-  if(!nearby.length)return false;
-  if(depth>=9)return true;
-  const a={x:(c.from.x+c.ctrl.x)/2,y:(c.from.y+c.ctrl.y)/2},b={x:(c.ctrl.x+c.to.x)/2,y:(c.ctrl.y+c.to.y)/2};
-  const middle={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-  return connectorHits({from:c.from,ctrl:a,to:middle},nearby,depth+1)||connectorHits({from:middle,ctrl:b,to:c.to},nearby,depth+1);
-}
-
-/**
- * Protect the target and controls, then favour text-free positions within 220px.
- * Empty space inside a card is preferable to a distant gutter with a crossing connector.
- */
+/** Attachment is a constraint, never a score. Move along target edges and flip sides to reduce covered content. */
 export function computeLayout(t: Rect, bw: number, bh: number, vp: Viewport, protect: Rect[] = [], occ?: Occupancy): Layout {
-  const minY = vp.topInset + MARGIN, maxY = vp.height - vp.bottomInset - MARGIN, maxX = vp.width - MARGIN;
-  const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
-  const tPad = grow(t, TARGET_PAD);
-  const card = occ?.card??null;
-  const area = occ?.main ?? card;
-  const xs = new Set<number>(), ys = new Set<number>();
-  const pos: { bx: number; by: number; kind: string }[] = [];
-  const push = (bx: number, by: number, kind: string) => pos.push({ bx: clamp(bx, MARGIN, maxX - bw), by: clamp(by, minY, maxY - bh), kind });
-  // Attached around the target.
-  const crossX = [cx - bw / 2, t.left - 10, t.left + t.width - bw + 10];
-  const crossY = [cy - bh / 2, t.top - 10, t.top + t.height - bh + 10];
-  crossX.forEach((x) => { push(x, t.top + t.height + ARROW + GAP, 'attached'); push(x, t.top - ARROW - GAP - bh, 'attached'); });
-  crossY.forEach((y) => { push(t.left + t.width + ARROW + GAP, y, 'attached'); push(t.left - ARROW - GAP - bw, y, 'attached'); });
-  // Outside the own card and inside page gutters.
-  const heights = [cy - bh / 2, t.top, t.top + t.height - bh, minY, (minY + maxY - bh) / 2, maxY - bh];
-  [card, area].forEach((c) => {
-    if (!c) return;
-    xs.add(c.left - 20 - bw); xs.add(c.left + c.width + 20);
-    ys.add(c.top - 16 - bh); ys.add(c.top + c.height + 16);
-  });
-  xs.add(MARGIN); xs.add(maxX - bw);
-  xs.forEach((x) => heights.forEach((y) => push(x, y, 'gutter')));
-  ys.forEach((y) => crossX.concat([MARGIN, maxX - bw]).forEach((x) => push(x, y, 'gutter')));
-  // Search nearby whitespace as well as the old attached/card/gutter anchors.
-  for(let dx=-216;dx<=216;dx+=54)for(let dy=-216;dy<=216;dy+=54){
-    push(cx-bw/2+dx,cy-bh/2+dy,'nearby');
-  }
-
-  let best: { score: number[]; layout: Layout } | null = null;
-  for (const p of pos) {
-    const b: Rect = { left: p.bx, top: p.by, width: bw, height: bh };
-    const tHit = overlapArea(b, tPad);
-    const side = sideToward(t, b);
-    const a = arrowFor(t, side, vp);
-    const aHit = overlapArea(b, { left: a.arrow.x, top: a.arrow.y, width: ARROW, height: ARROW });
-    const cardHit = card ? overlapArea(b, card) : 0;
-    let textHit = 0, ctlHit = 0, protHit = 0;
-    occ?.text.forEach((r) => { textHit += overlapArea(b, r); });
-    occ?.controls.forEach((r) => { ctlHit += overlapArea(b, r); });
-    protect.forEach((r) => { protHit += overlapArea(b, grow(r, 4)); });
-    const near: Point = { x: clamp(a.tail.x, b.left, b.left + bw), y: clamp(a.tail.y, b.top, b.top + bh) };
-    const dist = Math.hypot(near.x - a.tail.x, near.y - a.tail.y);
-    const detached=dist>GAP+6;
-    const straight={x:(a.tail.x+near.x)/2,y:(a.tail.y+near.y)/2};
-    const curves=[straight,{x:a.tail.x,y:near.y},{x:near.x,y:a.tail.y}].map(ctrl=>({from:a.tail,to:near,ctrl}));
-    const connector=detached?curves.find(c=>!connectorHits(c,occ?.controls??protect))??null:null;
-    const score=[tHit>0?1:0,tHit,ctlHit>0||protHit>0?1:0,ctlHit+protHit,aHit,detached&&!connector?1:0,
-      textHit>0?1:0,dist>220?1:0,textHit,cardHit>0?1:0,dist,p.kind==='attached'?0:1];
-    if(best){
-      const difference=score.findIndex((value,index)=>Math.abs(value-best!.score[index])>0.1);
-      if(difference<0||score[difference]>=best.score[difference])continue;
+  const minY=vp.topInset+MARGIN,maxY=vp.height-vp.bottomInset-MARGIN,maxX=vp.width-MARGIN;
+  const visible=clipRect(t,vp),target=grow(t,TARGET_PAD);
+  // The guide itself can scroll on short screens. Page content is never padded, hidden or collapsed.
+  bw=Math.min(bw,vp.width-MARGIN*2);bh=Math.min(bh,Math.max(64,(maxY-minY)/2-40));
+  const candidates:{score:number[];layout:Layout}[]=[];
+  const consider=(tip:Point,side:Placement,cross:number,inward:boolean)=>{
+    const vertical=side==='top'||side==='bottom';
+    const b:Rect={
+      left:vertical?clamp(tip.x-cross,MARGIN,maxX-bw):side==='right'?tip.x+GAP:tip.x-GAP-bw,
+      top:vertical?(side==='bottom'?tip.y+GAP:tip.y-GAP-bh):clamp(tip.y-cross,minY,maxY-bh),
+      width:bw,height:bh,
+    };
+    if(b.left<MARGIN-0.1||b.top<minY-0.1||b.left+bw>maxX+0.1||b.top+bh>maxY+0.1)return;
+    const tipOffset=ARROW*2/18;
+    const offset:Point=side==='bottom'?{x:12,y:tipOffset}:side==='top'?{x:12,y:ARROW-tipOffset}:side==='right'?{x:tipOffset,y:12}:{x:ARROW-tipOffset,y:12};
+    const arrow={x:tip.x-offset.x,y:tip.y-offset.y};
+    if(arrow.x<0||arrow.y<vp.topInset||arrow.x+ARROW>vp.width||arrow.y+ARROW>vp.height-vp.bottomInset)return;
+    const targetHit=overlapArea(b,target),cardHit=occ?.card?overlapArea(b,occ.card):0;
+    const textHit=occ?.text.reduce((sum,r)=>sum+overlapArea(b,r),0)??0;
+    const controls=occ?.controls.reduce((sum,r)=>sum+overlapArea(b,r),0)??0;
+    const protectedHit=protect.reduce((sum,r)=>sum+overlapArea(b,grow(r,3)),0);
+    candidates.push({
+      score:[targetHit>0?1:0,targetHit,protectedHit>0?1:0,protectedHit,controls>0?1:0,controls,textHit,cardHit,inward?1:0,
+        Math.hypot(tip.x-(t.left+t.width/2),tip.y-(t.top+t.height/2))],
+      layout:{placement:side,arrow,arrowAngle:side==='bottom'?90:side==='top'?270:side==='right'?0:180,
+        bubble:{x:b.left,y:b.top},tail:vertical?clamp(tip.x-b.left,12,bw-12):clamp(tip.y-b.top,12,bh-12),
+        tip,clean:targetHit===0,cardClear:cardHit===0},
+    });
+  };
+  const fractions=[0,0.15,0.3,0.5,0.7,0.85,1];
+  for(const fraction of fractions){
+    const x=clamp(visible.left+visible.width*fraction,24,vp.width-24);
+    const y=clamp(visible.top+visible.height*fraction,vp.topInset+24,vp.height-vp.bottomInset-24);
+    for(const cross of [12,bw/2,bw-12]){
+      consider({x,y:visible.top-6},'top',cross,false);
+      consider({x,y:visible.top+6},'bottom',cross,true);
+      consider({x,y:visible.top+visible.height+6},'bottom',cross,false);
+      consider({x,y:visible.top+visible.height-6},'top',cross,true);
     }
-    const horiz = side === 'left' || side === 'right';
-    const tail = horiz ? clamp(cy - b.top, 14, bh - 14) : clamp(cx - b.left, 14, bw - 14);
-    best = { score, layout: {
-      placement: side, arrow: a.arrow, arrowAngle: a.ang, bubble: { x: b.left, y: b.top }, tail,
-      clean: tHit === 0, detached, cardClear: cardHit === 0, connector,
-    } };
+    for(const cross of [12,bh/2,bh-12]){
+      consider({x:visible.left-6,y},'left',cross,false);
+      consider({x:visible.left+6,y},'right',cross,true);
+      consider({x:visible.left+visible.width+6,y},'right',cross,false);
+      consider({x:visible.left+visible.width-6,y},'left',cross,true);
+    }
   }
-  return best!.layout;
+  candidates.sort((a,b)=>{
+    for(let i=0;i<a.score.length;i++)if(Math.abs(a.score[i]-b.score[i])>0.1)return a.score[i]-b.score[i];
+    return 0;
+  });
+  if(!candidates.length)throw new Error('No attached guide placement fits the usable viewport.');
+  return candidates[0].layout;
 }
 
 /** Point just beyond the nearest viewport edge. */

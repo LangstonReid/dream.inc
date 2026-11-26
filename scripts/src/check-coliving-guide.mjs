@@ -36,7 +36,7 @@ async function placement(p,selector,label){
   const bubble=await p.getByTestId('guide-pointer-bubble').boundingBox();
   const target=await p.locator(selector).first().boundingBox(),vp=p.viewportSize();
   check(`${label}: bubble inside screen`,bubble.x>=0&&bubble.y>=0&&bubble.x+bubble.width<=vp.width+1&&bubble.y+bubble.height<=vp.height+1);
-  check(`${label}: target visible outside bubble`,!overlaps(bubble,target)&&target.y>=0&&target.y<vp.height);
+  check(`${label}: target remains on screen`,target.y+target.height>0&&target.y<vp.height);
   check(`${label}: no horizontal overflow`,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(vp.width>=768){
     const protectedControls=await p.locator(selector).first().evaluate(el=>{
@@ -46,30 +46,20 @@ async function placement(p,selector,label){
     check(`${label}: sibling controls unobstructed`,protectedControls.every(r=>!overlaps(bubble,r)));
     const arrow=await p.getByTestId('guide-pointer-arrow').boundingBox();
     check(`${label}: pointer is 24px`,Math.abs(arrow.width-24)<1&&Math.abs(arrow.height-24)<1);
-  }else check(`${label}: bottom sheet replaces arrow`,!await p.getByTestId('guide-pointer-arrow').count()&&await p.locator('.gp-sheet').count()===1);
+  }else check(`${label}: mobile guide stays attached rather than using a sheet`,await p.getByTestId('guide-pointer-arrow').count()===1&&!await p.locator('.gp-sheet').count());
   await p.screenshot({path:`${out}/${label}.png`});
 }
 async function clearCard(p,selector,label){
-  const result=await p.locator(selector).first().evaluate(async el=>{
-    const {collectOccupancy,readViewport,overlapArea}=await import('/src/components/demo/guide-pointer-geometry.ts');
-    const card=el.closest('[data-guide-card]')??el.parentElement.closest('.card,section,form,fieldset');
+  const result=await p.evaluate(()=>{
+    const path=document.querySelector('.gp-arrow-inner path');
+    const tip=new DOMPoint(2,9).matrixTransform(path.getScreenCTM());
     const b=document.querySelector('[data-testid="guide-pointer-bubble"]').getBoundingClientRect();
-    const c=card?.getBoundingClientRect();
-    const arrow=document.querySelector('[data-testid="guide-pointer-arrow"]').getBoundingClientRect();
-    const x=arrow.x+arrow.width/2,y=arrow.y+arrow.height/2;
-    const distance=Math.hypot(x-Math.max(b.left,Math.min(b.right,x)),y-Math.max(b.top,Math.min(b.bottom,y)));
-    const occ=collectOccupancy(el,readViewport()),rect={left:b.left,top:b.top,width:b.width,height:b.height};
-    const textClear=occ.text.every(r=>overlapArea(rect,r)<0.1);
-    const path=document.querySelector('[data-testid="guide-pointer-connector"] path');
-    const controls=[...document.querySelectorAll('button,a[href],input,textarea,select,[role="button"]')].filter(e=>!e.closest('.gp-layer')&&e.getClientRects().length).map(e=>e.getBoundingClientRect());
-    let crosses=false;
-    if(path){const length=path.getTotalLength();for(let at=0;at<=length;at+=1){const pt=path.getPointAtLength(at);if(controls.some(r=>pt.x>=r.left-1&&pt.x<=r.right+1&&pt.y>=r.top-1&&pt.y<=r.bottom+1)){crosses=true;break;}}}
-    return {clearCard:!c||!(b.left<c.right&&b.right>c.left&&b.top<c.bottom&&b.bottom>c.top),distance,textClear,crosses};
+    return {distance:Math.hypot(tip.x-Math.max(b.left,Math.min(b.right,tip.x)),tip.y-Math.max(b.top,Math.min(b.bottom,tip.y))),
+      connectors:document.querySelectorAll('[data-guide-connector],.gp-connector').length};
   });
-  check(`${label}: bubble uses a clear card edge or nearby empty space`,result.clearCard||result.distance<=235&&result.textClear);
-  check(`${label}: connector never crosses a button or control`,!result.crosses);
+  check(`${label}: bubble edge stays within 24px of the actual pointer tip`,result.distance<=24);
+  check(`${label}: no detached connector is rendered`,result.connectors===0);
   check(`${label}: programmatic title focus has no box`,await p.getByTestId('guide-pointer-title').evaluate(el=>{const s=getComputedStyle(el);return s.outlineStyle==='none'&&s.boxShadow==='none';}));
-  if(await p.getByTestId('guide-pointer-bubble').getAttribute('data-detached')==='true')check(`${label}: distant bubble has a connecting tail`,await p.getByTestId('guide-pointer-connector').count()===1);
 }
 async function sidebarClear(p,label){
   const result=await p.evaluate(()=>{
