@@ -208,7 +208,7 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
         {m.status === 'pending' && (
           <>
             {m.organizerStatus && <span className="badge">{m.organizerStatus}</span>}
-            <button className="btn btn-ink btn-sm" onClick={() => onDecide('accepted')} data-testid={`button-accept-${m.id}`}>Accept</button>
+            <button className="btn btn-ink btn-sm" onClick={() => onDecide('accepted')} data-tour={colivingDemo?'waiting-suggestion-accept':undefined} data-testid={`button-accept-${m.id}`}>Accept</button>
             <button className="btn btn-outline btn-sm" onClick={() => onDecide('skipped')} data-testid={`button-skip-${m.id}`}>Skip</button><InlineDemoInfo topic="review"/>
           </>
         )}

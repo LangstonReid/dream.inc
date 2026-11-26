@@ -21,3 +21,9 @@ Use British spelling in the coliving pack. Treat its tour as optional guidance: 
 **Why:** The owner found a community-team closing card on resident pages and a repeating welcome on return visits.
 
 **How to apply:** Preserve independent exploration, intentional dismissal and the viewer's current role when changing tour persistence or routing. Do not apply coliving content changes to the default pack.
+
+For animated guide pointers, judge the complete movement separately from the final placement. A small settling movement should remain small at any travel distance.
+
+**Why:** Percentage-based overshoot becomes conspicuous on cross-screen moves, and a late observation can miss the curve during ease-out. Responsive reflow can also move an otherwise correctly anchored target behind the fixed role bar.
+
+**How to apply:** Observe motion from its start, verify the resting arrow and bubble separately, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
