@@ -14,6 +14,14 @@ import './coliving-guide.css';
 
 export function ColivingGuide({eventId,token,threadId,onRole}:{eventId?:string;token?:string;threadId?:string;onRole:(r:DemoRole,scope?:string)=>void}){
   const {state,reset}=useStore(),tour=useTour(),nav=useNavigate(),{pathname,search}=useLocation();
+  useEffect(()=>{
+    const pill=document.querySelector<HTMLElement>('.cg-guide .demo-guide-toggle');
+    if(!pill)return;
+    const root=document.documentElement,previous=root.style.getPropertyValue('--demo-guide-reserve');
+    const measure=()=>root.style.setProperty('--demo-guide-reserve',`${Math.ceil(innerHeight-pill.getBoundingClientRect().top+16)}px`);
+    const observer=new ResizeObserver(measure);observer.observe(pill);window.addEventListener('resize',measure);measure();
+    return()=>{observer.disconnect();window.removeEventListener('resize',measure);if(previous)root.style.setProperty('--demo-guide-reserve',previous);else root.style.removeProperty('--demo-guide-reserve');};
+  },[]);
   const reduced=usePrefersReducedMotion(),viewRole=demoRoleFor(pathname),role=tour.role??viewRole;
   const [menu,setMenu]=useState(false),[playing,setPlaying]=useState(false),[hovered,setHovered]=useState(false);
   const [ack,setAck]=useState(false),[leaving,setLeaving]=useState(false),[resultTarget,setResultTarget]=useState<string>();

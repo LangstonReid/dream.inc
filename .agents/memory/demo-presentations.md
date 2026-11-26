@@ -34,8 +34,8 @@ The owner approved pointing guidance for both coliving roles instead of corner t
 
 **How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep this guidance specific to the coliving pack.
 
-Pointing guidance must protect the content being explained, not only its buttons. An empty side gutter with a longer tail is preferable to a nearby bubble over a checklist, biography or chart. The resident Gives step shows the three offers she keeps, not the background-paste setup.
+Pointing guidance must protect the content being explained, not only its buttons. Prefer text-free and control-free space within about 220px, including empty card space, over a distant gutter. Connectors must never cross buttons. The resident Gives step shows the three offers she keeps, not the background-paste setup.
 
-**Why:** The owner approved the full tours but found explanatory prose obscured despite passing target and button collision checks. Visitors need to see the result without a long import detour.
+**Why:** The owner approved the full tours but found explanatory prose obscured despite passing target and button collision checks. Long gutter connectors then crossed introduction buttons. Visitors need to see the result without a long import detour.
 
-**How to apply:** Score visible text, controls and the whole explanatory card when placing bubbles. Do not restore a rule forcing the bubble to sit beside the pointer. Include the owner's actual reading areas in visual checks.
+**How to apply:** Score text, controls, distance and the explanatory card. Check the connector's entire path, not only its endpoints. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists. Include the owner's actual reading areas in visual checks.

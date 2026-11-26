@@ -123,9 +123,21 @@ function sideToward(t: Rect, b: Rect): Placement {
   return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'bottom' : 'top';
 }
 
+/** Conservative curve subdivision: a rejected bounding box may be clear, but a crossing is never accepted. */
+export function connectorHits(c:Connector,controls:Rect[],depth=0):boolean {
+  const bounds={left:Math.min(c.from.x,c.ctrl.x,c.to.x)-2,top:Math.min(c.from.y,c.ctrl.y,c.to.y)-2,
+    width:Math.max(c.from.x,c.ctrl.x,c.to.x)-Math.min(c.from.x,c.ctrl.x,c.to.x)+4,height:Math.max(c.from.y,c.ctrl.y,c.to.y)-Math.min(c.from.y,c.ctrl.y,c.to.y)+4};
+  const nearby=controls.filter(r=>overlapArea(bounds,r)>0);
+  if(!nearby.length)return false;
+  if(depth>=9)return true;
+  const a={x:(c.from.x+c.ctrl.x)/2,y:(c.from.y+c.ctrl.y)/2},b={x:(c.ctrl.x+c.to.x)/2,y:(c.ctrl.y+c.to.y)/2};
+  const middle={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  return connectorHits({from:c.from,ctrl:a,to:middle},nearby,depth+1)||connectorHits({from:middle,ctrl:b,to:c.to},nearby,depth+1);
+}
+
 /**
- * Scores attached and gutter positions. Priority: never cover the target, then avoid the target's own card when any clear
- * position exists, then cover the least visible text and controls. Always inside the usable viewport band.
+ * Protect the target and controls, then favour text-free positions within 220px.
+ * Empty space inside a card is preferable to a distant gutter with a crossing connector.
  */
 export function computeLayout(t: Rect, bw: number, bh: number, vp: Viewport, protect: Rect[] = [], occ?: Occupancy): Layout {
   const minY = vp.topInset + MARGIN, maxY = vp.height - vp.bottomInset - MARGIN, maxX = vp.width - MARGIN;
@@ -151,6 +163,10 @@ export function computeLayout(t: Rect, bw: number, bh: number, vp: Viewport, pro
   xs.add(MARGIN); xs.add(maxX - bw);
   xs.forEach((x) => heights.forEach((y) => push(x, y, 'gutter')));
   ys.forEach((y) => crossX.concat([MARGIN, maxX - bw]).forEach((x) => push(x, y, 'gutter')));
+  // Search nearby whitespace as well as the old attached/card/gutter anchors.
+  for(let dx=-216;dx<=216;dx+=54)for(let dy=-216;dy<=216;dy+=54){
+    push(cx-bw/2+dx,cy-bh/2+dy,'nearby');
+  }
 
   let best: { score: number[]; layout: Layout } | null = null;
   for (const p of pos) {
@@ -166,19 +182,21 @@ export function computeLayout(t: Rect, bw: number, bh: number, vp: Viewport, pro
     protect.forEach((r) => { protHit += overlapArea(b, grow(r, 4)); });
     const near: Point = { x: clamp(a.tail.x, b.left, b.left + bw), y: clamp(a.tail.y, b.top, b.top + bh) };
     const dist = Math.hypot(near.x - a.tail.x, near.y - a.tail.y);
-    // Closeness only breaks ties: a distant empty gutter beats nearby covered prose.
-    const score=[tHit>0?1:0,tHit,cardHit>0?1:0,aHit,protHit,ctlHit,textHit,dist,p.kind==='attached'?0:1];
+    const detached=dist>GAP+6;
+    const straight={x:(a.tail.x+near.x)/2,y:(a.tail.y+near.y)/2};
+    const curves=[straight,{x:a.tail.x,y:near.y},{x:near.x,y:a.tail.y}].map(ctrl=>({from:a.tail,to:near,ctrl}));
+    const connector=detached?curves.find(c=>!connectorHits(c,occ?.controls??protect))??null:null;
+    const score=[tHit>0?1:0,tHit,ctlHit>0||protHit>0?1:0,ctlHit+protHit,aHit,detached&&!connector?1:0,
+      textHit>0?1:0,dist>220?1:0,textHit,cardHit>0?1:0,dist,p.kind==='attached'?0:1];
     if(best){
       const difference=score.findIndex((value,index)=>Math.abs(value-best!.score[index])>0.1);
       if(difference<0||score[difference]>=best.score[difference])continue;
     }
-    const detached = dist > GAP + 6;
     const horiz = side === 'left' || side === 'right';
     const tail = horiz ? clamp(cy - b.top, 14, bh - 14) : clamp(cx - b.left, 14, bw - 14);
-    const ctrl: Point = { x: (a.tail.x + near.x) / 2 + (horiz ? 0 : (near.x - a.tail.x) * 0.2), y: horiz ? a.tail.y + (near.y - a.tail.y) * 0.15 : (a.tail.y + near.y) / 2 };
     best = { score, layout: {
       placement: side, arrow: a.arrow, arrowAngle: a.ang, bubble: { x: b.left, y: b.top }, tail,
-      clean: tHit === 0, detached, cardClear: cardHit === 0, connector: detached ? { from: a.tail, to: near, ctrl } : null,
+      clean: tHit === 0, detached, cardClear: cardHit === 0, connector,
     } };
   }
   return best!.layout;

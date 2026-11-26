@@ -70,7 +70,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
 
   return (
     <div className="min-h-[100dvh] bg-paper lg:pl-[240px]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
+      <aside data-guide-sidebar={colivingDemo?'':undefined} className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
         <div className="px-3">
           <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} />
           <p className="eyebrow mt-3" data-testid="text-shell-role">{demoMode ? 'Viewing as ' : ''}<span className={demoMode ? 'demo-role-tag' : undefined}>{ROLE_LABEL[role]}</span></p>

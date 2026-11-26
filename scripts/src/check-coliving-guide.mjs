@@ -50,20 +50,41 @@ async function placement(p,selector,label){
   await p.screenshot({path:`${out}/${label}.png`});
 }
 async function clearCard(p,selector,label){
-  const ok=await p.locator(selector).first().evaluate(el=>{
+  const result=await p.locator(selector).first().evaluate(async el=>{
+    const {collectOccupancy,readViewport,overlapArea}=await import('/src/components/demo/guide-pointer-geometry.ts');
     const card=el.closest('[data-guide-card]')??el.parentElement.closest('.card,section,form,fieldset');
     const b=document.querySelector('[data-testid="guide-pointer-bubble"]').getBoundingClientRect();
     const c=card?.getBoundingClientRect();
-    return !c||!(b.left<c.right&&b.right>c.left&&b.top<c.bottom&&b.bottom>c.top);
+    const arrow=document.querySelector('[data-testid="guide-pointer-arrow"]').getBoundingClientRect();
+    const x=arrow.x+arrow.width/2,y=arrow.y+arrow.height/2;
+    const distance=Math.hypot(x-Math.max(b.left,Math.min(b.right,x)),y-Math.max(b.top,Math.min(b.bottom,y)));
+    const occ=collectOccupancy(el,readViewport()),rect={left:b.left,top:b.top,width:b.width,height:b.height};
+    const textClear=occ.text.every(r=>overlapArea(rect,r)<0.1);
+    const path=document.querySelector('[data-testid="guide-pointer-connector"] path');
+    const controls=[...document.querySelectorAll('button,a[href],input,textarea,select,[role="button"]')].filter(e=>!e.closest('.gp-layer')&&e.getClientRects().length).map(e=>e.getBoundingClientRect());
+    let crosses=false;
+    if(path){const length=path.getTotalLength();for(let at=0;at<=length;at+=1){const pt=path.getPointAtLength(at);if(controls.some(r=>pt.x>=r.left-1&&pt.x<=r.right+1&&pt.y>=r.top-1&&pt.y<=r.bottom+1)){crosses=true;break;}}}
+    return {clearCard:!c||!(b.left<c.right&&b.right>c.left&&b.top<c.bottom&&b.bottom>c.top),distance,textClear,crosses};
   });
-  check(`${label}: bubble leaves the whole explanatory card clear`,ok);
+  check(`${label}: bubble uses a clear card edge or nearby empty space`,result.clearCard||result.distance<=235&&result.textClear);
+  check(`${label}: connector never crosses a button or control`,!result.crosses);
   check(`${label}: programmatic title focus has no box`,await p.getByTestId('guide-pointer-title').evaluate(el=>{const s=getComputedStyle(el);return s.outlineStyle==='none'&&s.boxShadow==='none';}));
   if(await p.getByTestId('guide-pointer-bubble').getAttribute('data-detached')==='true')check(`${label}: distant bubble has a connecting tail`,await p.getByTestId('guide-pointer-connector').count()===1);
+}
+async function sidebarClear(p,label){
+  const result=await p.evaluate(()=>{
+    const pill=document.querySelector('.cg-guide .demo-guide-toggle').getBoundingClientRect();
+    const sidebars=[...document.querySelectorAll('[data-guide-sidebar]')];
+    return {padding:sidebars.every(s=>parseFloat(getComputedStyle(s).paddingBottom)>=innerHeight-pill.top+15),
+      clear:sidebars.filter(s=>s.getClientRects().length).every(s=>[...s.querySelectorAll('a,button')].filter(e=>e.getClientRects().length).every(e=>{const r=e.getBoundingClientRect();return !(r.left<pill.right&&r.right>pill.left&&r.top<pill.bottom&&r.bottom>pill.top);})),count:sidebars.length};
+  });
+  check(`${label}: both sidebar padding and pill clearance are reserved`,result.count>0&&result.padding&&result.clear);
 }
 try{
   const desktop=await context(),p=await desktop.newPage();
   await p.goto(origin+root+'/org/events/e1?tab=people');
   await p.getByTestId('button-welcome-organizer').click();await count(p,'1 of 8');
+  await sidebarClear(p,'Desktop community team');
   check('Coliving has no corner tour card or flag',!await p.getByTestId('demo-tour-card').count()&&!p.url().includes('pointer='));
   const data=await p.evaluate(async()=>{
     const d=await import('/src/components/demo/coliving-guide-data.ts');
@@ -98,6 +119,7 @@ try{
   check('Walkthrough text has no double full stops',!/\.\./.test(await p.locator('main').innerText()));
   await placement(p,'[data-tour="guide-gives"]','desktop-gives');await clearCard(p,'[data-tour="guide-gives"]','desktop-gives');
   await next(p);await count(p,'4 of 7');await placement(p,'[data-tour="guide-intro-yes"]','desktop-resident-intro');await clearCard(p,'[data-tour="guide-intro-yes"]','desktop-resident-intro');
+  await sidebarClear(p,'Desktop resident');
   await next(p);await title(p,'Both people choose');await next(p);await count(p,'5 of 7');
   check('Conversation belongs to the consented introduction',p.url().includes('cg-e1-maya-portfolio'));
   await next(p);await count(p,'6 of 7');await next(p);await p.getByTestId('guide-closing-card').waitFor();
@@ -106,7 +128,7 @@ try{
   check('Finish stays closed and welcome does not repeat',!await p.getByTestId('guide-pointer-layer').count()&&!await p.getByTestId('demo-welcome').count());
 
   // All questions navigate, bind a real target, and offer two related questions.
-  for(const q of data[1].questions){await show(p,q.id);check(`Resident question ${q.id} has a real answer`,await p.getByTestId('guide-pointer-related').locator('button').count()===2);await p.getByTestId('guide-pointer-close').click();}
+  for(const q of data[1].questions){await show(p,q.id);check(`Resident question ${q.id} has a real answer`,await p.getByTestId('guide-pointer-related').locator('button').count()===2);if(q.id==='why'){await placement(p,'[data-tour="guide-intro-reason"]','desktop-show-why');await clearCard(p,'[data-tour="guide-intro-reason"]','desktop-show-why');}await p.getByTestId('guide-pointer-close').click();}
   await show(p,'why');
   await p.getByTestId('guide-pointer-related-yes').click();await title(p,'You both choose');
   check('Related question opens the matching answer',await p.getByTestId('guide-pointer-related-chat').count()===1);
@@ -133,15 +155,23 @@ try{
 
   const mobile=await context(375),phone=await mobile.newPage();
   await phone.goto(origin+root+'/org/events/e1?tab=people');await phone.getByTestId('button-welcome-organizer').click();await count(phone,'1 of 8');
+  await sidebarClear(phone,'Mobile community team');
   await next(phone);await count(phone,'2 of 8');await next(phone);await count(phone,'3 of 8');
   await placement(phone,'[data-tour="waiting-suggestion-accept"]','mobile-review');
+  await next(phone);await title(phone,'Accepted');await next(phone);await count(phone,'4 of 8');await placement(phone,'[data-tour="guide-supply-demand"]','mobile-community-four');
+  await next(phone);await count(phone,'5 of 8');await placement(phone,'[data-tour="guide-offered"]','mobile-community-five');
   await phone.keyboard.press('Escape');await show(phone,'needs');await placement(phone,'[data-tour="guide-supply-demand"]','mobile-insight');
   check('Mobile needs answer names the real career gap',(await phone.getByTestId('guide-pointer-body').textContent()).includes('wanted by 8 residents and offered by 1'));
   await phone.keyboard.press('Escape');await phone.getByTestId('button-role-toggle').click();await phone.getByTestId('button-restart-tour').click();await phone.getByTestId('button-welcome-attendee').click();await count(phone,'1 of 7');
+  await placement(phone,'[data-tour="guide-invite"]','mobile-resident-one');
   await next(phone);await count(phone,'2 of 7');await placement(phone,'[data-tour="guide-dream-context"]','mobile-onboarding');
   await next(phone);await title(phone,'A clearer picture');await next(phone);await count(phone,'3 of 7');
   await placement(phone,'[data-tour="guide-gives"] [data-guide-anchor]','mobile-gives');
   check('Mobile Gives review has exactly three saved offers',await phone.locator('[data-tour="guide-gives"] > div').count()===3&&!await phone.locator('#src-text').count());
+  await next(phone);await count(phone,'4 of 7');await placement(phone,'[data-tour="guide-intro-yes"]','mobile-resident-four');
+  await phone.keyboard.press('Escape');await phone.getByTestId('button-mobile-events').click();await sidebarClear(phone,'Mobile resident communities');
+  check('Mobile Linden Alumni remains reachable without the pill',await phone.locator('#mobile-events').getByText('Linden Alumni',{exact:true}).isVisible());
+  await phone.getByTestId('button-mobile-events').click();await show(phone,'why');await placement(phone,'[data-tour="guide-intro-reason"]','mobile-show-why');
   check('Reduced motion has no travelling animation',await phone.getByTestId('guide-pointer-layer').getAttribute('data-phase')==='settled'&&await phone.locator('.gp-word').first().evaluate(el=>getComputedStyle(el).animationName==='none'));
   await mobile.close();
 

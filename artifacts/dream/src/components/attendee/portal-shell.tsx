@@ -11,7 +11,7 @@ import type { LocalAccount } from '@/lib/attendee/types';
 import { DreamCheckinBanner } from './dream-checkin';
 import { liveEnabled } from '@/lib/live/client';
 import {useUnreadTotal} from '@/lib/live/communications';
-import { demoMode } from '@/lib/runtime-mode';
+import { colivingDemo, demoMode } from '@/lib/runtime-mode';
 
 const TABS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/matches', label: 'Matches', icon: Sparkle },
@@ -99,7 +99,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
 
   return (
     <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className="min-h-[100dvh] bg-paper lg:pl-[248px]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
+      <aside data-guide-sidebar={colivingDemo?'':undefined} className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
         <Link to="/profile" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-accent" data-testid="link-identity">
           <Avatar name={name} size={38} />
           <span className="min-w-0">
@@ -140,7 +140,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
           )}
         </div>
         {account && open && (
-          <div id="mobile-events" className="max-h-[50dvh] overflow-y-auto border-t border-line px-3 py-2">
+          <div id="mobile-events" data-guide-sidebar={colivingDemo?'':undefined} className="max-h-[50dvh] overflow-y-auto border-t border-line px-3 py-2">
             <JoinedEvents account={account} onPicked={() => setOpen(false)} />
           </div>
         )}

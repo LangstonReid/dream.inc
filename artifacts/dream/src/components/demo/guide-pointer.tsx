@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Pause, Play, X } from 'lucide-react';
 import './guide-pointer.css';
 import {
-  ARROW, anchorElement, collectOccupancy, computeLayout, curvePoint, easeIn, easeOut, edgePoint, inView, protectedRects, readViewport, rectOf,
+  ARROW, anchorElement, collectOccupancy, computeLayout, curvePoint, easeIn, easeOut, edgePoint, inView, overlapArea, protectedRects, readViewport, rectOf,
   type Layout, type Occupancy, type Point, type Rect,
 } from './guide-pointer-geometry';
 
@@ -72,6 +72,7 @@ export function GuidePointer({
   const forceSheet=useRef(false);
   const occRef = useRef<Occupancy | null>(null);
   const occStale = useRef(true);
+  const pocketRef=useRef<{element:HTMLElement;margin:string}|null>(null);
   const cb = useRef({ onNext, onClose, onBack, onTarget, onPlayToggle, onHover });
   cb.current = { onNext, onClose, onBack, onTarget, onPlayToggle, onHover };
   phaseRef.current = phase;
@@ -97,7 +98,17 @@ export function GuidePointer({
     const b = bubbleRef.current;
     // Occupancy is a DOM walk: refresh only when marked stale (settle, scroll, resize), reuse during flight.
     if (!occRef.current || (occStale.current && phaseRef.current !== 'travelling')) { occRef.current = collectOccupancy(el, vp); occStale.current = false; }
-    const l = computeLayout(r, b?.offsetWidth ?? 296, b?.offsetHeight ?? 150, vp, protectedRects(el), occRef.current);
+    const bw=b?.offsetWidth??296,bh=b?.offsetHeight??150;
+    let l = computeLayout(r,bw,bh,vp,protectedRects(el),occRef.current);
+    const bubbleRect={left:l.bubble.x,top:l.bubble.y,width:bw,height:bh};
+    // Dense explanation cards can opt into temporary blank space rather than obscure quotes or stretch a connector.
+    if(!pocketRef.current&&el.hasAttribute('data-guide-space-after')&&
+      (Math.hypot(l.bubble.x-l.arrow.x,l.bubble.y-l.arrow.y)>220||occRef.current.text.some(t=>overlapArea(bubbleRect,t)>0))){
+      pocketRef.current={element:el,margin:el.style.marginBottom};
+      el.style.marginBottom=`${bh+56}px`;
+      occRef.current=collectOccupancy(el,vp);
+      l=computeLayout(rectOf(a),bw,bh,vp,protectedRects(el),occRef.current);
+    }
     if(!l.clean){forceSheet.current=true;setMobile(true);setLayout(null);return {arrow:{x:0,y:0}} as Layout;}
     setLayout(l);
     return l;
@@ -228,6 +239,7 @@ export function GuidePointer({
     return () => {
       alive.current = false; clearAll(); mo.disconnect();
       if(padded)padded.style.paddingBottom=oldPadding;
+      if(pocketRef.current){pocketRef.current.element.style.marginBottom=pocketRef.current.margin;pocketRef.current=null;}
       window.removeEventListener('scroll', onMove, true);
       window.removeEventListener('resize', onResize);
       vv?.removeEventListener('resize', onResize); vv?.removeEventListener('scroll', onMove);
