@@ -25,7 +25,7 @@ async function context(width=1440,motion='reduce'){
 async function settled(p){
   await p.waitForFunction(()=>document.querySelector('[data-testid="guide-pointer-layer"]')?.getAttribute('data-phase')==='settled');
   await p.getByTestId('guide-pointer-next').waitFor({state:'visible'});
-  await p.waitForTimeout(100);
+  await p.waitForTimeout(180);
 }
 async function count(p,n){await p.waitForFunction(n=>document.querySelector('[data-testid="guide-pointer-count"]')?.textContent?.includes(n),n);await settled(p);}
 async function next(p){await p.getByTestId('guide-pointer-next').click();}
@@ -49,6 +49,17 @@ async function placement(p,selector,label){
   }else check(`${label}: bottom sheet replaces arrow`,!await p.getByTestId('guide-pointer-arrow').count()&&await p.locator('.gp-sheet').count()===1);
   await p.screenshot({path:`${out}/${label}.png`});
 }
+async function clearCard(p,selector,label){
+  const ok=await p.locator(selector).first().evaluate(el=>{
+    const card=el.closest('[data-guide-card]')??el.parentElement.closest('.card,section,form,fieldset');
+    const b=document.querySelector('[data-testid="guide-pointer-bubble"]').getBoundingClientRect();
+    const c=card?.getBoundingClientRect();
+    return !c||!(b.left<c.right&&b.right>c.left&&b.top<c.bottom&&b.bottom>c.top);
+  });
+  check(`${label}: bubble leaves the whole explanatory card clear`,ok);
+  check(`${label}: programmatic title focus has no box`,await p.getByTestId('guide-pointer-title').evaluate(el=>{const s=getComputedStyle(el);return s.outlineStyle==='none'&&s.boxShadow==='none';}));
+  if(await p.getByTestId('guide-pointer-bubble').getAttribute('data-detached')==='true')check(`${label}: distant bubble has a connecting tail`,await p.getByTestId('guide-pointer-connector').count()===1);
+}
 try{
   const desktop=await context(),p=await desktop.newPage();
   await p.goto(origin+root+'/org/events/e1?tab=people');
@@ -69,18 +80,28 @@ try{
   const after=await p.locator(`[data-tour="guide-match-row"][data-guide-match-id="${id}"]`).boundingBox();
   check('Accepted result stays first and in place',await p.locator('[data-tour="guide-match-row"]').first().getAttribute('data-guide-match-id')===id&&Math.abs(after.y-before.y)<2);
   check('Accepted row visibly confirms result',(await p.locator(`[data-tour="guide-accepted-result"][data-guide-match-id="${id}"]`).innerText())==='Accepted');
-  await next(p);await count(p,'4 of 8');await placement(p,'[data-tour="guide-wanted"]','desktop-wanted');
-  await next(p);await count(p,'5 of 8');await next(p);await count(p,'6 of 8');await next(p);await count(p,'7 of 8');await next(p);
+  await next(p);await count(p,'4 of 8');await placement(p,'[data-tour="guide-supply-demand"]','desktop-wanted');
+  await clearCard(p,'[data-tour="guide-supply-demand"]','desktop-wanted');
+  check('Needs step points to question two with the real career gap',await p.locator('[data-tour="guide-supply-demand"]').evaluate(el=>el.closest('[data-testid="card-q2"]')!==null)&&(await p.getByTestId('guide-pointer-body').textContent()).includes('wanted by 8 residents and offered by 1')&&await p.locator('[aria-label="Career introductions: 8 wanted, 1 offered"]').count()===1);
+  await next(p);await count(p,'5 of 8');await placement(p,'[data-tour="guide-offered"]','desktop-offered');await clearCard(p,'[data-tour="guide-offered"]','desktop-offered');
+  await next(p);await count(p,'6 of 8');await next(p);await count(p,'7 of 8');await next(p);
   await p.getByTestId('guide-closing-card').waitFor();
+  check('Community closing invites a colleague to try it',await p.getByTestId('guide-closing-share').textContent()==='Send this to a colleague so they can try it too.');
   check('Closing card is centred with pilot and copy link',await p.getByTestId('guide-closing-card').evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs(r.x+r.width/2-innerWidth/2)<2;})&&await p.getByTestId('button-copy-demo-link-organizer').count()===1);
-  await p.getByTestId('button-tour-switch').click();await count(p,'1 of 7');await next(p);await count(p,'2 of 7');
+  await p.getByTestId('button-tour-switch').click();await count(p,'1 of 7');
+  await placement(p,'[data-tour="guide-invite"]','desktop-invite');await clearCard(p,'[data-tour="guide-invite"]','desktop-invite');
+  await next(p);await count(p,'2 of 7');
   await next(p);await title(p,'A clearer picture');
   check('Dream step types in the real guided form',(await p.locator('[data-tour="guide-dream-context"]').inputValue()).startsWith('I arrived in Brussels'));
-  await next(p);await count(p,'3 of 7');await next(p);await title(p,'Her experience, in her words');
-  check('Give step types in the real background field',(await p.locator('[data-tour="guide-background"]').inputValue()).includes('practise Mandarin'));
-  await next(p);await count(p,'4 of 7');await next(p);await title(p,'Both people choose');await next(p);await count(p,'5 of 7');
+  await next(p);await count(p,'3 of 7');
+  check('Give step shows Maya’s three kept Gives, not a paste screen',await p.locator('[data-tour="guide-gives"] > div').count()===3&&!await p.locator('[data-tour="guide-background"]').count()&&await p.getByRole('button',{name:'Keep my 3 Gives',exact:true}).isEnabled());
+  check('Walkthrough text has no double full stops',!/\.\./.test(await p.locator('main').innerText()));
+  await placement(p,'[data-tour="guide-gives"]','desktop-gives');await clearCard(p,'[data-tour="guide-gives"]','desktop-gives');
+  await next(p);await count(p,'4 of 7');await placement(p,'[data-tour="guide-intro-yes"]','desktop-resident-intro');await clearCard(p,'[data-tour="guide-intro-yes"]','desktop-resident-intro');
+  await next(p);await title(p,'Both people choose');await next(p);await count(p,'5 of 7');
   check('Conversation belongs to the consented introduction',p.url().includes('cg-e1-maya-portfolio'));
   await next(p);await count(p,'6 of 7');await next(p);await p.getByTestId('guide-closing-card').waitFor();
+  check('Resident closing invites a colleague to try it',await p.getByTestId('guide-closing-share').textContent()==='Send this to a colleague so they can try it too.');
   await p.getByTestId('button-tour-finish').click();await p.reload();
   check('Finish stays closed and welcome does not repeat',!await p.getByTestId('guide-pointer-layer').count()&&!await p.getByTestId('demo-welcome').count());
 
@@ -114,9 +135,13 @@ try{
   await phone.goto(origin+root+'/org/events/e1?tab=people');await phone.getByTestId('button-welcome-organizer').click();await count(phone,'1 of 8');
   await next(phone);await count(phone,'2 of 8');await next(phone);await count(phone,'3 of 8');
   await placement(phone,'[data-tour="waiting-suggestion-accept"]','mobile-review');
-  await phone.keyboard.press('Escape');await show(phone,'needs');await placement(phone,'[data-tour="guide-wanted"]','mobile-insight');
+  await phone.keyboard.press('Escape');await show(phone,'needs');await placement(phone,'[data-tour="guide-supply-demand"]','mobile-insight');
+  check('Mobile needs answer names the real career gap',(await phone.getByTestId('guide-pointer-body').textContent()).includes('wanted by 8 residents and offered by 1'));
   await phone.keyboard.press('Escape');await phone.getByTestId('button-role-toggle').click();await phone.getByTestId('button-restart-tour').click();await phone.getByTestId('button-welcome-attendee').click();await count(phone,'1 of 7');
   await next(phone);await count(phone,'2 of 7');await placement(phone,'[data-tour="guide-dream-context"]','mobile-onboarding');
+  await next(phone);await title(phone,'A clearer picture');await next(phone);await count(phone,'3 of 7');
+  await placement(phone,'[data-tour="guide-gives"] [data-guide-anchor]','mobile-gives');
+  check('Mobile Gives review has exactly three saved offers',await phone.locator('[data-tour="guide-gives"] > div').count()===3&&!await phone.locator('#src-text').count());
   check('Reduced motion has no travelling animation',await phone.getByTestId('guide-pointer-layer').getAttribute('data-phase')==='settled'&&await phone.locator('.gp-word').first().evaluate(el=>getComputedStyle(el).animationName==='none'));
   await mobile.close();
 
@@ -142,7 +167,6 @@ try{
   await k.keyboard.press('ArrowRight');await count(k,'2 of 7');
   await k.keyboard.press('ArrowRight');await title(k,'A clearer picture');
   await k.keyboard.press('ArrowRight');await count(k,'3 of 7');
-  await k.keyboard.press('ArrowRight');await title(k,'Her experience, in her words');
   await k.keyboard.press('ArrowRight');await count(k,'4 of 7');
   await k.keyboard.press('ArrowRight');await title(k,'Both people choose');
   await k.keyboard.press('ArrowRight');await count(k,'5 of 7');

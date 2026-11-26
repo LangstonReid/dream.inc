@@ -32,4 +32,10 @@ The owner approved pointing guidance for both coliving roles instead of corner t
 
 **Why:** The walkthrough should feel like a colleague explaining the real interface, not a separate presentation over it.
 
-**How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result. Protect nearby controls as well as the target, and preserve independent exploration with Resume. Keep this guidance specific to the coliving pack.
+**How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep this guidance specific to the coliving pack.
+
+Pointing guidance must protect the content being explained, not only its buttons. An empty side gutter with a longer tail is preferable to a nearby bubble over a checklist, biography or chart. The resident Gives step shows the three offers she keeps, not the background-paste setup.
+
+**Why:** The owner approved the full tours but found explanatory prose obscured despite passing target and button collision checks. Visitors need to see the result without a long import detour.
+
+**How to apply:** Score visible text, controls and the whole explanatory card when placing bubbles. Do not restore a rule forcing the bubble to sit beside the pointer. Include the owner's actual reading areas in visual checks.

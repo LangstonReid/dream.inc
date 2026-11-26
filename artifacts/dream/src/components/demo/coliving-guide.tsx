@@ -3,6 +3,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {Check,Compass,Play,RotateCcw,X} from 'lucide-react';
 import {useStore} from '@/lib/store';
 import {getThreads} from '@/lib/selectors';
+import {colivingMetrics} from '@/lib/coliving-metrics';
 import {GuidePointer} from './guide-pointer';
 import {CopyDemoLink} from './demo-tour';
 import {colivingGuideQuestions,colivingGuideSteps,type GuideContext} from './coliving-guide-data';
@@ -22,10 +23,12 @@ export function ColivingGuide({eventId,token,threadId,onRole}:{eventId?:string;t
   if(snapshot.current.run!==tour.run)snapshot.current={run:tour.run,ctx:tour.guideContext??{eventId,token,threadId}};
   const ctx=snapshot.current.ctx;
   const ownThread=getThreads(state).find(t=>t.matchId==='cg-e1-maya-portfolio')?.id;
-  const guideCtx={...ctx,threadId:ownThread??ctx.threadId};
-  const steps=useMemo(()=>colivingGuideSteps(role,guideCtx),[role,ctx.eventId,ctx.token,guideCtx.threadId]);
-  const questions=useMemo(()=>colivingGuideQuestions(role,guideCtx),[role,ctx.eventId,ctx.token,guideCtx.threadId]);
-  const menuQuestions=colivingGuideQuestions(viewRole,{eventId,token,threadId});
+  const gap=useMemo(()=>colivingMetrics(state,ctx.eventId??'e1').categories.find(x=>x.label==='Career introductions'),[state,ctx.eventId]);
+  const menuGap=useMemo(()=>eventId===ctx.eventId?gap:colivingMetrics(state,eventId??'e1').categories.find(x=>x.label==='Career introductions'),[state,eventId,ctx.eventId,gap]);
+  const guideCtx={...ctx,threadId:ownThread??ctx.threadId,careerWanted:gap?.wanted,careerOffered:gap?.offered};
+  const steps=useMemo(()=>colivingGuideSteps(role,guideCtx),[role,ctx.eventId,ctx.token,guideCtx.threadId,gap?.wanted,gap?.offered]);
+  const questions=useMemo(()=>colivingGuideQuestions(role,guideCtx),[role,ctx.eventId,ctx.token,guideCtx.threadId,gap?.wanted,gap?.offered]);
+  const menuQuestions=colivingGuideQuestions(viewRole,{eventId,token,threadId,careerWanted:menuGap?.wanted,careerOffered:menuGap?.offered});
   const question=tour.mode==='question'?questions.find(q=>q.id===tour.question):undefined;
   const step=question??steps[Math.min(tour.step,steps.length-1)];
   const identity=`${tour.run}:${question?.id??step.id}`;
@@ -182,6 +185,7 @@ export function ColivingGuide({eventId,token,threadId,onRole}:{eventId?:string;t
         <div className="flex items-center justify-between"><p className="demo-kicker">{ROLE_INFO[role].label} · {tour.step+1} of {steps.length}</p><button className="demo-icon" onClick={exit} aria-label="Close guide"><X size={16}/></button></div>
         <h2 id="guide-closing-title" className="demo-serif mt-4 text-3xl">{step.title}</h2>
         <p className="mt-4 leading-relaxed">{step.sentence}</p>
+        <p className="mt-4 text-sm text-ink-muted" data-testid="guide-closing-share">Send this to a colleague so they can try it too.</p>
         <a className="demo-btn demo-btn-primary mt-5 w-full" href="mailto:hello@dream.inc">hello@dream.inc</a>
         <div className="mt-2"><CopyDemoLink testId={`button-copy-demo-link-${role}`}/></div>
         <button className="demo-btn mt-2 w-full" onClick={()=>{const r=role==='organizer'?'attendee':'organizer';onRole(r,ctx.eventId);startTour(r);}} data-testid="button-tour-switch">See the {ROLE_INFO[role==='organizer'?'attendee':'organizer'].label.toLowerCase()} tour</button>

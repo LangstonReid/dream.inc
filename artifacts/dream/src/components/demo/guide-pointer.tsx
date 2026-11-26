@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { Pause, Play, X } from 'lucide-react';
 import './guide-pointer.css';
 import {
-  ARROW, anchorElement, computeLayout, curvePoint, easeIn, easeOut, edgePoint, inView, protectedRects, readViewport, rectOf,
-  type Layout, type Point, type Rect,
+  ARROW, anchorElement, collectOccupancy, computeLayout, curvePoint, easeIn, easeOut, edgePoint, inView, protectedRects, readViewport, rectOf,
+  type Layout, type Occupancy, type Point, type Rect,
 } from './guide-pointer-geometry';
 
 export type GuidePointerAction = 'point' | 'click' | 'type';
@@ -70,6 +70,8 @@ export function GuidePointer({
   const rebind = useRef<() => void>(() => {});
   const lift = useRef<() => void>(() => {});
   const forceSheet=useRef(false);
+  const occRef = useRef<Occupancy | null>(null);
+  const occStale = useRef(true);
   const cb = useRef({ onNext, onClose, onBack, onTarget, onPlayToggle, onHover });
   cb.current = { onNext, onClose, onBack, onTarget, onPlayToggle, onHover };
   phaseRef.current = phase;
@@ -93,7 +95,9 @@ export function GuidePointer({
     setTarget(r);
     if (m) { setLayout(null); return { arrow: { x: 0, y: 0 } } as Layout; }
     const b = bubbleRef.current;
-    const l = computeLayout(r, b?.offsetWidth ?? 296, b?.offsetHeight ?? 150, vp, protectedRects(el));
+    // Occupancy is a DOM walk: refresh only when marked stale (settle, scroll, resize), reuse during flight.
+    if (!occRef.current || (occStale.current && phaseRef.current !== 'travelling')) { occRef.current = collectOccupancy(el, vp); occStale.current = false; }
+    const l = computeLayout(r, b?.offsetWidth ?? 296, b?.offsetHeight ?? 150, vp, protectedRects(el), occRef.current);
     if(!l.clean){forceSheet.current=true;setMobile(true);setLayout(null);return {arrow:{x:0,y:0}} as Layout;}
     setLayout(l);
     return l;
@@ -101,7 +105,7 @@ export function GuidePointer({
 
   // Bind the first visible data-tour match for this step id, reveal it, then travel.
   useEffect(() => {
-    alive.current = true; advanced.current = false; boundFor.current = null;forceSheet.current=false;
+    alive.current = true; advanced.current = false; boundFor.current = null;forceSheet.current=false; occRef.current = null; occStale.current = true;
     setPhase('seeking'); setTarget(null); setLayout(null); setRipple(null); setBusy(false);
     elRef.current = null;
     const reduce = reducedMotion();
@@ -119,7 +123,7 @@ export function GuidePointer({
       padded.style.paddingBottom=`${parseFloat(getComputedStyle(padded).paddingBottom)+(bubbleRef.current?.offsetHeight??180)+32}px`;
     };
 
-    const settle = (to: Point | null) => { if (to) { placeArrow(to); lastArrowPos = to; } setPhase('settled'); };
+    const settle = (to: Point | null) => { occStale.current = true; if (to) { placeArrow(to); lastArrowPos = to; } setPhase('settled'); };
 
     const travel = () => {
       const l = measure();
@@ -199,20 +203,20 @@ export function GuidePointer({
     rebind.current = () => { tries = 0; look(); };
     look();
 
-    const onMove = () => frame(() => {
+    const onMove = () => { occStale.current = true; frame(() => {
       const p = phaseRef.current;
       if (p !== 'settled') return;
       if (!elRef.current?.isConnected) { setPhase('seeking'); rebind.current(); return; }
       const l = measure();
       if (l && window.innerWidth >= 768) { placeArrow(l.arrow); lastArrowPos = l.arrow; }
-    });
-    const onResize = () => frame(() => {
+    }); };
+    const onResize = () => { occStale.current = true; frame(() => {
       const el = elRef.current;
       const vp = readViewport();
       const a = el ? anchorElement(el, vp) : null;
       if (a?.isConnected && !inView(rectOf(a), vp) && !isTypingField(document.activeElement)) a.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
       onMove();
-    });
+    }); };
     // Same-route rerenders can swap the bound node; rebind by selector, never by coordinates.
     const mo = new MutationObserver(() => { if (elRef.current && !elRef.current.isConnected && phaseRef.current === 'settled') onMove(); });
     mo.observe(document.body, { childList: true, subtree: true });
@@ -233,7 +237,7 @@ export function GuidePointer({
   }, [step.id]);
 
   // Remeasure once the bubble has real size.
-  useLayoutEffect(() => { if (phase === 'settled') { if(isMobile()||forceSheet.current)lift.current();const l = measure(); if (l && !isMobile()&&!forceSheet.current) { placeArrow(l.arrow); lastArrowPos = l.arrow; } } }, [phase, measure]);
+  useLayoutEffect(() => { if (phase === 'settled') { occStale.current = true; if(isMobile()||forceSheet.current)lift.current();const l = measure(); if (l && !isMobile()&&!forceSheet.current) { placeArrow(l.arrow); lastArrowPos = l.arrow; } } }, [phase, measure]);
   useEffect(() => {
     if (phase === 'settled' && !isTypingField(document.activeElement)) titleRef.current?.focus({ preventScroll: true });
   }, [phase, step.id]);
@@ -338,11 +342,17 @@ export function GuidePointer({
               </div>
             </div>
           )}
+          {!mobile && settled && layout?.connector && (
+            <svg className="gp-connector" data-testid="guide-pointer-connector" data-guide-connector="" aria-hidden width="100%" height="100%">
+              <path d={`M${layout.connector.from.x} ${layout.connector.from.y} Q${layout.connector.ctrl.x} ${layout.connector.ctrl.y} ${layout.connector.to.x} ${layout.connector.to.y}`} />
+              <circle cx={layout.connector.to.x} cy={layout.connector.to.y} r="2.5" />
+            </svg>
+          )}
           <div ref={bubbleRef} className={mobile ? 'gp-bubble gp-sheet' : 'gp-bubble'} role="dialog" aria-modal="false" aria-labelledby={`gp-title-${step.id}`} aria-describedby={`gp-body-${step.id}`}
-            data-testid="guide-pointer-bubble" data-placement={mobile ? 'sheet' : layout?.placement ?? 'bottom'} data-ready={ready ? 'true' : 'false'}
+            data-testid="guide-pointer-bubble" data-detached={layout?.detached ? 'true' : 'false'} data-card-clear={layout?.cardClear === false ? 'false' : 'true'} data-placement={mobile ? 'sheet' : layout?.placement ?? 'bottom'} data-ready={ready ? 'true' : 'false'}
             onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}
             style={mobile ? { bottom: sheetBottom + 8 } : { transform: layout ? `translate(${layout.bubble.x}px, ${layout.bubble.y}px)` : 'translate(-9999px, 0)' }}>
-            {!mobile && <span className="gp-tail" aria-hidden style={layout && (layout.placement === 'left' || layout.placement === 'right') ? { top: layout.tail } : { left: layout?.tail ?? 20 }} />}
+            {!mobile && !layout?.detached && <span className="gp-tail" aria-hidden style={layout && (layout.placement === 'left' || layout.placement === 'right') ? { top: layout.tail } : { left: layout?.tail ?? 20 }} />}
             <div className="gp-head">
               <p id={`gp-title-${step.id}`} ref={titleRef} tabIndex={-1} className="gp-title" data-testid="guide-pointer-title">{step.title}</p>
               <div className="gp-head-tools">

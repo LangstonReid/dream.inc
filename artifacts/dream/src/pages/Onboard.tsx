@@ -21,6 +21,8 @@ import { AccountStep } from './onboard/step-account';
 import { colivingDemo } from '@/lib/runtime-mode';
 import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import type { AttendeeProfile } from '@/lib/attendee/types';
+import {sourceKeyOf} from '@/lib/attendee/contributions';
+import {structuredText} from '@/lib/attendee/structure';
 
 /** Coliving walkthrough only: ?tour=dreams|gives seeds a browser-local draft from the persona's saved profile. No account is created. */
 type Prep = 'dreams' | 'gives';
@@ -31,10 +33,14 @@ function prepDraft(eventId: string, prep: Prep, profile?: AttendeeProfile): Draf
   const coaching = { situation: ['new-city'], hardest: ['shared-interests'], progress: ['real-friends'], people: ['local-guide'], other: '' };
   const base = { ...newDraft(eventId), mode: 'coaching' as const, coaching, typed };
   if (prep === 'dreams') return saveDraft({ ...base, step: 'coach-1', history: ['mode'] });
-  const gives = (profile?.gives ?? []).map((g) => g.text).join('. ');
-  const sourceText = `Recently moved into the house. Background in community work and small repairs. Happy to help with: ${gives || 'cooking, languages and paperwork'}.`;
+  const gives=(profile?.gives??[]).slice(0,3).map(g=>({...g,text:g.text.replace(/\.{2,}/g,'.').trim()}));
+  const sourceText=gives.map(g=>g.text).join('\n');
+  const sections=[{id:'walkthrough-offers',title:'What I can offer',items:gives.map(g=>({id:g.id,text:g.text}))}];
+  const approvedText=structuredText(sections).trim();
   return saveDraft({
-    ...base, step: 'background', history: ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review'], sourceText,
+    ...base, step: 'contributions', history: ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review'], sourceText,
+    structure:{sourceKey:sourceKeyOf(sourceText),sections,approved:true,edited:false},
+    contributions:{sourceKey:sourceKeyOf(approvedText),items:gives.map(g=>({id:g.id,text:g.text,evidence:'',selected:true,source:'user_added'})),replaced:false,stats:{chars:approvedText.length,lines:gives.length,roleLines:0,experienceLines:0,skillLines:0}},
     review: { northStar: (profile?.northStar || 'Feel at home in Brussels and help my neighbours feel at home too.').replace(/\bneighbors\b/g,'neighbours'), dreams: dreams.map((d, i) => ({ ...d, selected: true, dreamIndex: i })), regenerations: 0, sourceKey: '', fallback: true, selectionPolicy: 2 },
   });
 }

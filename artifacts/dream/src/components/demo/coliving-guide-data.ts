@@ -1,6 +1,6 @@
 import type { DemoRole } from './demo-config';
 
-export type GuideContext = {eventId?:string;token?:string;threadId?:string};
+export type GuideContext = {eventId?:string;token?:string;threadId?:string;careerWanted?:number;careerOffered?:number};
 export type ColivingGuideStep = {
   id:string; title:string; sentence:string; target:string; route:string;
   action:'point'|'click'|'type'; text?:string; screen?:string; closing?:boolean;
@@ -10,14 +10,16 @@ export type ColivingGuideStep = {
 export type GuideQuestion = ColivingGuideStep & {question:string;related:[string,string]};
 const at=(name:string)=>`[data-tour="${name}"]`;
 const residentText="I arrived in Brussels three weeks ago and would love two neighbours to run with before work.";
-const background="I am a junior consultant at Willow House. I can help with clear presentation slides, practise Mandarin over dinner and cook my grandmother's dumplings.";
+const careerGap=(c:GuideContext)=>c.careerWanted!==undefined&&c.careerOffered!==undefined
+  ?`Career introductions are wanted by ${c.careerWanted} residents and offered by ${c.careerOffered}, showing where more help is needed.`
+  :'Career introductions are wanted by 8 residents and offered by 1, showing where more help is needed.';
 export function colivingGuideSteps(role:DemoRole,c:GuideContext):ColivingGuideStep[]{
   const room=`/org/events/${c.eventId??'e1'}`;
   const steps:ColivingGuideStep[]=role==='organizer'?[
     {id:'join',screen:'org-new',title:'One link for your house',sentence:'Your join link welcomes residents without spreadsheets or individual invitations.',route:`${room}?tab=people`,target:at('guide-join-link'),action:'point'},
     {id:'people',screen:'org-people',title:'People, not a spreadsheet',sentence:'These residents have shared what they want and what they can offer each other.',route:`${room}?tab=people`,target:at('guide-people'),action:'point'},
     {id:'matches',screen:'org-matches',title:'Suggested introductions',sentence:'The community team reviews each suggestion before both residents choose whether they want to meet.',route:`${room}?tab=matches`,target:at('waiting-suggestion-accept'),fallback:at('guide-match-overview'),action:'click',resultTarget:at('guide-accepted-result'),resultTitle:'Accepted',resultSentence:'This introduction is accepted, and both residents still choose whether to meet.'},
-    {id:'wanted',screen:'org-insights',title:'What residents want',sentence:'These hopes show where a shared dinner, useful introduction or new activity could make a difference.',route:`${room}?tab=analytics`,target:at('guide-wanted'),action:'point'},
+    {id:'wanted',screen:'org-insights',title:'Where help is missing',sentence:careerGap(c),route:`${room}?tab=analytics`,target:at('guide-supply-demand'),action:'point'},
     {id:'offered',screen:'org-insights',title:'Help already in the house',sentence:'Residents offer skills, time and local knowledge that could answer someone else’s hopes.',route:`${room}?tab=analytics`,target:at('guide-offered'),action:'point'},
     {id:'impact',screen:'org-impact',title:'Share what is changing',sentence:'A clear impact report helps your team see conversations, useful introductions and residents reporting help.',route:'/org/analytics',target:at('impact-export'),action:'point'},
     {id:'settings',screen:'org-settings',title:'Make the welcome yours',sentence:'Your community details and branding make every resident’s first visit feel familiar.',route:`${room}?tab=settings`,target:at('guide-community-name'),action:'point'},
@@ -25,7 +27,7 @@ export function colivingGuideSteps(role:DemoRole,c:GuideContext):ColivingGuideSt
   ]:[
     {id:'invite',screen:'res-invite',title:'An invitation to belong',sentence:'Maya sees who lives here and how sharing her hopes can lead to useful introductions.',route:`/i/${c.token??'willow-house'}?welcome=1`,target:at('guide-invite'),action:'point'},
     {id:'dreams',screen:'res-dreams',title:'Her own words matter',sentence:'A few personal details help Maya describe the people and experiences she hopes to find.',route:`/onboard?e=${c.eventId??'e1'}&tour=dreams`,target:at('guide-dream-context'),action:'type',text:residentText,resultTitle:'A clearer picture',resultSentence:'Maya’s own words make her hopes more specific, while she stays in control of her profile.'},
-    {id:'gives',screen:'res-gives',title:'Something useful to offer',sentence:'Maya’s background helps her describe the skills and small kindnesses she could offer another resident.',route:`/onboard?e=${c.eventId??'e1'}&tour=gives`,target:at('guide-background'),action:'type',text:background,resultTitle:'Her experience, in her words',resultSentence:'Her background stays here for her to review before choosing the things she wants to offer.'},
+    {id:'gives',screen:'res-gives',title:'Three things she can offer',sentence:'Maya keeps three specific offers she feels comfortable sharing, and can still edit each one.',route:`/onboard?e=${c.eventId??'e1'}&tour=gives`,target:at('guide-gives'),action:'point'},
     {id:'intro',screen:'res-matches',title:'A reason to say hello',sentence:'Owen offers honest portfolio feedback, and Maya chooses whether she would like the introduction.',route:'/matches',target:at('guide-intro-yes'),fallback:at('guide-intro-result'),action:'click',resultTarget:at('guide-intro-result'),resultTitle:'Both people choose',resultSentence:'Once both people say yes, their contact details and a private conversation become available.'},
     {id:'conversation',screen:'res-messages',title:'Keep the conversation going',sentence:'Their private thread keeps the introduction close while they work out when to meet.',route:c.threadId?`/messages/${c.threadId}`:'/messages',target:at('guide-composer'),action:'point'},
     {id:'profile',screen:'res-profile',title:'A profile that grows',sentence:'Maya can change her Dreams and Gives as her life in the house changes.',route:'/profile',target:at('guide-profile-dreams'),action:'point'},
@@ -40,7 +42,7 @@ export function colivingGuideQuestions(role:DemoRole,c:GuideContext):GuideQuesti
   if(role==='organizer')return[
     q('join','How do residents join?','One welcoming link','Residents open this link to share their hopes and offers with the community.',`${room}?tab=people`,'guide-join-link',['new-house','people']),
     q('decide','Who decides which introductions go out?','Your team decides','Your team reviews suggestions, and both residents still choose whether they want to meet.',`${room}?tab=matches`,'guide-match-overview',['consent','needs']),
-    q('needs','Where do I see what residents need?','Listen to what is missing','These hopes reveal the introductions, activities and everyday support residents are looking for.',`${room}?tab=analytics`,'guide-wanted',['offers','attention']),
+    q('needs','Where do I see what residents need?','Where help is missing',careerGap(c),`${room}?tab=analytics`,'guide-supply-demand',['offers','attention']),
     q('attention','Who needs attention this week?','A little attention helps','These residents may need a friendly welcome or a reminder about an unanswered introduction.',`${room}?tab=analytics`,'guide-attention',['people','contributors']),
     q('share','How do I share results with my team?','A story you can share','The impact report brings participation and reported help together without exposing private conversations.','/org/analytics','impact-export',['helped','needs']),
     q('new-house','How do I set up a new house?','A home for another house','A new community gets its own details and join link, while your team keeps one overview.','/org/events/new','guide-community-name',['join','brand']),
@@ -56,7 +58,7 @@ export function colivingGuideQuestions(role:DemoRole,c:GuideContext):GuideQuesti
     q('why','Why was I matched with this person?','A reason, not a guess','Each introduction connects something you want with something another person has offered.','/matches','guide-intro-reason',['yes','houses']),
     q('yes','What happens when I say yes?','You both choose','Contact details and a conversation open only after both people agree to the introduction.','/matches','guide-intro-result',['chat','privacy']),
     q('change','Can I change my Dreams later?','Room to change your mind','Your profile can grow as you settle in and discover what matters to you.','/profile','guide-profile-dreams',['offers','goal']),
-    q('offers','What if I am not sure what to offer?','Small things count','Practical skills, local tips and a little time can be just what a neighbour needs.',`/onboard?e=${c.eventId??'e1'}&tour=gives`,'guide-background',['wants','profile-gives']),
+    q('offers','What if I am not sure what to offer?','Small things count','Practical skills, local tips and a little time can be just what a neighbour needs.',`/onboard?e=${c.eventId??'e1'}&tour=gives`,'guide-gives',['wants','profile-gives']),
     q('chat','Where can we keep talking?','A private conversation','Your thread keeps the introduction and your messages together after you both say yes.',c.threadId?`/messages/${c.threadId}`:'/messages','guide-composer',['yes','privacy']),
     q('houses','Can I meet people beyond my house?','Your neighbours, further afield','Maya’s introductions include another house and an alumnus, so useful connections can reach beyond her front door.','/matches','resident-matches',['why','change']),
     q('privacy','Who decides what I share?','Your choice comes first','You decide whether to accept an introduction and which details belong on your profile.','/profile','guide-profile-dreams',['yes','change']),

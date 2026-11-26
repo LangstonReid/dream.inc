@@ -30,7 +30,7 @@ export function readViewport(): Viewport {
   return { width, height, offsetTop: vv?.offsetTop ?? 0, offsetLeft: vv?.offsetLeft ?? 0, topInset, bottomInset: Math.min(bottomInset, height / 3) };
 }
 
-export type Layout = { placement: Placement; arrow: Point; arrowAngle: number; bubble: Point; tail: number; clean: boolean };
+export type Layout = { placement: Placement; arrow: Point; arrowAngle: number; bubble: Point; tail: number; clean: boolean; detached?: boolean; cardClear?: boolean; connector?: Connector | null };
 
 export function overlapArea(a: Rect, b: Rect) {
   const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
@@ -60,39 +60,128 @@ export function bandRect(vp: Viewport): Rect {
   return { left: 0, top: vp.topInset, width: vp.width, height: vp.height - vp.topInset - vp.bottomInset };
 }
 
-/** Places bubble above/below first, then sides, never over target or protected controls when any clean slot exists. Always inside the viewport. */
-export function computeLayout(t: Rect, bw: number, bh: number, vp: Viewport, protect: Rect[] = []): Layout {
+export type Occupancy = { text: Rect[]; controls: Rect[]; card: Rect | null; main: Rect | null };
+export type Connector = { from: Point; to: Point; ctrl: Point };
+
+const CARD_SEL = '.card, .card-flat, section, form, fieldset, article';
+const CONTROL_SEL = 'button, a[href], input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [tabindex]:not([tabindex="-1"])';
+
+/** Nearest explanatory card for the target: explicit override first, then common containers. */
+export function cardOf(el: HTMLElement): HTMLElement | null {
+  return el.closest<HTMLElement>('[data-guide-card]') ?? el.parentElement?.closest<HTMLElement>(CARD_SEL) ?? null;
+}
+
+/** Visible text line boxes and interactive rects inside the viewport, excluding guide layers. Not cheap: call on settle, scroll and resize, not per frame. */
+export function collectOccupancy(el: HTMLElement | null, vp: Viewport): Occupancy {
+  const view: Rect = { left: 0, top: vp.topInset, width: vp.width, height: vp.height - vp.topInset - vp.bottomInset };
+  const visible = (r: Rect) => r.width > 1 && r.height > 1 && overlapArea(r, view) > 0;
+  const skip = (n: Element | null) => !!n?.closest('.gp-layer, .demo-bar, [aria-hidden="true"]');
+  const text: Rect[] = [];
+  const controls: Rect[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (!n.nodeValue || !n.nodeValue.trim() || skip(n.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const range = document.createRange();
+  let count = 0;
+  for (let n = walker.nextNode(); n && count < 1800; n = walker.nextNode(), count++) {
+    const pr = n.parentElement?.getBoundingClientRect();
+    if (!pr || pr.bottom < view.top || pr.top > view.top + view.height) continue;
+    range.selectNodeContents(n);
+    for (const r of Array.from(range.getClientRects())) {
+      const rr = { left: r.left, top: r.top, width: r.width, height: r.height };
+      if (visible(rr)) text.push(rr);
+    }
+  }
+  document.querySelectorAll<HTMLElement>(CONTROL_SEL).forEach((c) => {
+    if (skip(c)) return;
+    const r = rectOf(c);
+    if (visible(r)) controls.push(r);
+  });
+  const card = el ? cardOf(el) : null;
+  const main = el?.closest<HTMLElement>('main') ?? document.querySelector<HTMLElement>('main');
+  return { text, controls, card: card ? rectOf(card) : null, main: main ? rectOf(main) : null };
+}
+
+function arrowFor(t: Rect, side: Placement, vp: Viewport) {
+  const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+  let ax: number, ay: number, ang: number;
+  if (side === 'bottom') { ax = cx - ARROW / 2; ay = t.top + t.height + 3; ang = 90; }
+  else if (side === 'top') { ax = cx - ARROW / 2; ay = t.top - 3 - ARROW; ang = 270; }
+  else if (side === 'right') { ax = t.left + t.width + 3; ay = cy - ARROW / 2; ang = 0; }
+  else { ax = t.left - 3 - ARROW; ay = cy - ARROW / 2; ang = 180; }
+  ax = clamp(ax, 2, vp.width - ARROW - 2); ay = clamp(ay, vp.topInset + 2, vp.height - vp.bottomInset - ARROW - 2);
+  const tail: Point = side === 'right' ? { x: ax + ARROW, y: ay + ARROW / 2 } : side === 'left' ? { x: ax, y: ay + ARROW / 2 } : side === 'bottom' ? { x: ax + ARROW / 2, y: ay + ARROW } : { x: ax + ARROW / 2, y: ay };
+  return { arrow: { x: ax, y: ay }, ang, tail };
+}
+
+function sideToward(t: Rect, b: Rect): Placement {
+  const dx = (b.left + b.width / 2) - (t.left + t.width / 2), dy = (b.top + b.height / 2) - (t.top + t.height / 2);
+  if (b.top >= t.top + t.height - 2) return 'bottom';
+  if (b.top + b.height <= t.top + 2) return 'top';
+  if (b.left >= t.left + t.width - 2) return 'right';
+  if (b.left + b.width <= t.left + 2) return 'left';
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'bottom' : 'top';
+}
+
+/**
+ * Scores attached and gutter positions. Priority: never cover the target, then avoid the target's own card when any clear
+ * position exists, then cover the least visible text and controls. Always inside the usable viewport band.
+ */
+export function computeLayout(t: Rect, bw: number, bh: number, vp: Viewport, protect: Rect[] = [], occ?: Occupancy): Layout {
   const minY = vp.topInset + MARGIN, maxY = vp.height - vp.bottomInset - MARGIN, maxX = vp.width - MARGIN;
   const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
-  const blockers = [grow(t, TARGET_PAD), ...protect.map((p) => grow(p, 4))];
-  type Cand = { layout: Layout; cost: number; inside: boolean };
-  const cands: Cand[] = [];
-  const order: Placement[] = ['bottom', 'top', 'right', 'left'];
-  order.forEach((p, pi) => {
-    const horiz = p === 'left' || p === 'right';
-    let ax: number, ay: number, ang: number;
-    if (p === 'bottom') { ax = cx - ARROW / 2; ay = t.top + t.height + 4; ang = 90; }
-    else if (p === 'top') { ax = cx - ARROW / 2; ay = t.top - 4 - ARROW; ang = 270; }
-    else if (p === 'right') { ax = t.left + t.width + 4; ay = cy - ARROW / 2; ang = 0; }
-    else { ax = t.left - 4 - ARROW; ay = cy - ARROW / 2; ang = 180; }
-    ax = clamp(ax, 2, vp.width - ARROW - 2); ay = clamp(ay, vp.topInset + 2, vp.height - vp.bottomInset - ARROW - 2);
-    const main = p === 'bottom' ? ay + ARROW + GAP - 8 : p === 'top' ? ay - GAP + 8 - bh : p === 'right' ? ax + ARROW + GAP - 8 : ax - GAP + 8 - bw;
-    const cross = horiz ? [cy - bh / 2, t.top - 10, t.top + t.height - bh + 10, minY, maxY - bh] : [cx - bw / 2, t.left - 10, t.left + t.width - bw + 10, MARGIN, maxX - bw];
-    cross.forEach((c, ci) => {
-      let bx = horiz ? main : clamp(c, MARGIN, maxX - bw);
-      let by = horiz ? clamp(c, minY, maxY - bh) : main;
-      const inside = bx >= MARGIN - 0.5 && bx + bw <= maxX + 0.5 && by >= minY - 0.5 && by + bh <= maxY + 0.5;
-      if (!inside) { bx = clamp(bx, MARGIN, maxX - bw); by = clamp(by, minY, maxY - bh); }
-      const b = { left: bx, top: by, width: bw, height: bh };
-      const attached=horiz?cy>=by+8&&cy<=by+bh-8:cx>=bx+8&&cx<=bx+bw-8;
-      const arrowBox = { left: ax, top: ay, width: ARROW, height: ARROW };
-      const hit = blockers.reduce((s, r) => s + overlapArea(b, r), 0) + overlapArea(b, arrowBox) * 0.5;
-      const tail = horiz ? clamp(cy - by, 14, bh - 14) : clamp(cx - bx, 14, bw - 14);
-      cands.push({ inside, cost: hit * 10 + (inside ? 0 : 1e5) + (attached?0:1e6) + pi * 3 + ci, layout: { placement: p, arrow: { x: ax, y: ay }, arrowAngle: ang, bubble: { x: bx, y: by }, tail, clean: inside && hit === 0&&attached } });
-    });
+  const tPad = grow(t, TARGET_PAD);
+  const card = occ?.card??null;
+  const area = occ?.main ?? card;
+  const xs = new Set<number>(), ys = new Set<number>();
+  const pos: { bx: number; by: number; kind: string }[] = [];
+  const push = (bx: number, by: number, kind: string) => pos.push({ bx: clamp(bx, MARGIN, maxX - bw), by: clamp(by, minY, maxY - bh), kind });
+  // Attached around the target.
+  const crossX = [cx - bw / 2, t.left - 10, t.left + t.width - bw + 10];
+  const crossY = [cy - bh / 2, t.top - 10, t.top + t.height - bh + 10];
+  crossX.forEach((x) => { push(x, t.top + t.height + ARROW + GAP, 'attached'); push(x, t.top - ARROW - GAP - bh, 'attached'); });
+  crossY.forEach((y) => { push(t.left + t.width + ARROW + GAP, y, 'attached'); push(t.left - ARROW - GAP - bw, y, 'attached'); });
+  // Outside the own card and inside page gutters.
+  const heights = [cy - bh / 2, t.top, t.top + t.height - bh, minY, (minY + maxY - bh) / 2, maxY - bh];
+  [card, area].forEach((c) => {
+    if (!c) return;
+    xs.add(c.left - 20 - bw); xs.add(c.left + c.width + 20);
+    ys.add(c.top - 16 - bh); ys.add(c.top + c.height + 16);
   });
-  cands.sort((a, b) => a.cost - b.cost);
-  return cands[0].layout;
+  xs.add(MARGIN); xs.add(maxX - bw);
+  xs.forEach((x) => heights.forEach((y) => push(x, y, 'gutter')));
+  ys.forEach((y) => crossX.concat([MARGIN, maxX - bw]).forEach((x) => push(x, y, 'gutter')));
+
+  let best: { score: number[]; layout: Layout } | null = null;
+  for (const p of pos) {
+    const b: Rect = { left: p.bx, top: p.by, width: bw, height: bh };
+    const tHit = overlapArea(b, tPad);
+    const side = sideToward(t, b);
+    const a = arrowFor(t, side, vp);
+    const aHit = overlapArea(b, { left: a.arrow.x, top: a.arrow.y, width: ARROW, height: ARROW });
+    const cardHit = card ? overlapArea(b, card) : 0;
+    let textHit = 0, ctlHit = 0, protHit = 0;
+    occ?.text.forEach((r) => { textHit += overlapArea(b, r); });
+    occ?.controls.forEach((r) => { ctlHit += overlapArea(b, r); });
+    protect.forEach((r) => { protHit += overlapArea(b, grow(r, 4)); });
+    const near: Point = { x: clamp(a.tail.x, b.left, b.left + bw), y: clamp(a.tail.y, b.top, b.top + bh) };
+    const dist = Math.hypot(near.x - a.tail.x, near.y - a.tail.y);
+    // Closeness only breaks ties: a distant empty gutter beats nearby covered prose.
+    const score=[tHit>0?1:0,tHit,cardHit>0?1:0,aHit,protHit,ctlHit,textHit,dist,p.kind==='attached'?0:1];
+    if(best){
+      const difference=score.findIndex((value,index)=>Math.abs(value-best!.score[index])>0.1);
+      if(difference<0||score[difference]>=best.score[difference])continue;
+    }
+    const detached = dist > GAP + 6;
+    const horiz = side === 'left' || side === 'right';
+    const tail = horiz ? clamp(cy - b.top, 14, bh - 14) : clamp(cx - b.left, 14, bw - 14);
+    const ctrl: Point = { x: (a.tail.x + near.x) / 2 + (horiz ? 0 : (near.x - a.tail.x) * 0.2), y: horiz ? a.tail.y + (near.y - a.tail.y) * 0.15 : (a.tail.y + near.y) / 2 };
+    best = { score, layout: {
+      placement: side, arrow: a.arrow, arrowAngle: a.ang, bubble: { x: b.left, y: b.top }, tail,
+      clean: tHit === 0, detached, cardClear: cardHit === 0, connector: detached ? { from: a.tail, to: near, ctrl } : null,
+    } };
+  }
+  return best!.layout;
 }
 
 /** Point just beyond the nearest viewport edge. */

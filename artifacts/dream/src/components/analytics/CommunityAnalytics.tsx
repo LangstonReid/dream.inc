@@ -35,7 +35,7 @@ function Expand({ open, onToggle, label = 'See details', children, testId }: { o
 
 function QuestionCard({ n, title, takeaway, children, testId }: { n: number; title: string; takeaway: string; children: ReactNode; testId: string }) {
   return (
-    <section className="card card-lg p-5 sm:p-8" data-testid={testId}>
+    <section className="card card-lg p-5 sm:p-8" data-testid={testId} data-guide-card={colivingDemo?testId:undefined}>
       <p className="eyebrow">Question {n} of 5</p>
       <h2 className="h3 mt-2 sm:text-[30px]">{title}<InlineDemoInfo topic={testId}/></h2>
       <p className="mt-3 max-w-[68ch] text-[16px] leading-relaxed text-ink-2" data-testid={`${testId}-takeaway`}>{takeaway}</p>
@@ -237,9 +237,11 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
       </QuestionCard>
 
       <QuestionCard n={2} title="What does your community want, and what can it give?" takeaway={m.supplyTakeaway} testId="card-q2">
+        <div data-tour={colivingDemo?'guide-supply-demand':undefined}>
         {m.categories.length === 0 ? <p className="text-[15px] text-ink-muted">No dreams or offers have been shared in this period.</p>
           : small ? <Small>{m.categories.slice(0, 3).map((c) => `${c.label}: ${c.wanted} wanted, ${c.offered} offered`).join('. ')}.</Small>
           : <PairedBars rows={m.categories} primary={primary} accent={accent} />}
+        </div>
         {!shared && topGap && (
           <Expand open={!!open.q2} onToggle={() => toggle('q2')} testId="button-details-q2">
             <p className="mb-3 text-[14px] text-ink-2">What people wrote in <span className="font-medium">{topGap.label}</span>:</p>

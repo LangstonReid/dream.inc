@@ -45,7 +45,7 @@ export default function Invite() {
 
   return (
     <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className="flex min-h-[100dvh] flex-col bg-paper">
-      <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pb-[calc(130px+env(safe-area-inset-bottom))] pt-6 sm:pt-10">
+      <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pb-[calc(130px+env(safe-area-inset-bottom))] pt-6 sm:pt-10" data-guide-card={colivingDemo?'invite-content':undefined}>
         <div className="flex items-center gap-3">
           <EventMark event={event} size={40} />
           <div className="min-w-0">

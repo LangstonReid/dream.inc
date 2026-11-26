@@ -58,7 +58,7 @@ export function ColivingMatches(){
             </button></div>;
           })}
         </div>
-        {chosen&&person&&intro&&<section className="card min-w-0 self-start p-5 sm:p-7" data-tour="intro-consent" data-guide-protect="true">
+        {chosen&&person&&intro&&<section className="card min-w-0 self-start p-5 sm:p-7" data-tour="intro-consent" data-guide-protect="true" data-guide-card="resident-introduction">
           <div className="flex items-center gap-3"><Avatar name={person.name} size={48}/><div><h2 className="h3">{person.name}</h2><p className="mt-1 text-xs text-ink-muted">{[...new Set([colivingDetails(person.id)?.house,getEvent(state,chosen.eventId)?.name].filter(Boolean))].join(' · ')}</p></div></div>
           <p className="mt-4 text-sm text-ink-muted">{person.bio}</p>
           <div className="mt-5 flex flex-wrap gap-2">

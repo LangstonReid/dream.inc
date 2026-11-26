@@ -15,6 +15,7 @@ import type { StepProps } from './types';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
+  const walkthrough=colivingDemo&&new URLSearchParams(window.location.search).get('tour')==='gives';
   // Only the overview the attendee approved feeds suggestions, never the raw paste.
   const ready = structureReady(draft);
   const text = approvedStructureText(draft);
@@ -26,7 +27,7 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
   const tooShort = !ready || text.length < MIN_SOURCE_CHARS;
 
   useEffect(() => {
-    if (tooShort || (current && hasEveryday)) return;
+    if (walkthrough || tooShort || (current && hasEveryday)) return;
     if (current) {
       set(d => d.contributions ? { ...d, contributions: { ...d.contributions,
         items: withEverydayGives(d.contributions.items, ev.kind) } } : d);
@@ -48,7 +49,7 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
     return () => {
       alive = false;
     };
-  }, [current, hasEveryday, tooShort, key, text, set, ev.kind]);
+  }, [walkthrough,current, hasEveryday, tooShort, key, text, set, ev.kind]);
 
   const patch = (id: string, fn: (x: DraftGive) => DraftGive) =>
     set((d) => (d.contributions ? { ...d, contributions: { ...d.contributions, items: d.contributions.items.map((x) => (x.id === id ? fn(x) : x))} } : d));
@@ -88,14 +89,14 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
       {...frame}
       footer={
         <PrimaryBar
-          label={g.valid ? `Continue with ${approved.length} contributions` : 'Continue'}
+          label={g.valid ? walkthrough?'Keep my 3 Gives':`Continue with ${approved.length} contributions` : 'Continue'}
           onClick={() => go('how')}
           disabled={!g.valid}
           note={!g.valid ? g.message : undefined}
         />
       }
     >
-      <StepHead title="What you could offer here" sub="Pick what you can actually offer. Choose an everyday example or a suggestion from your background, edit the wording, or add your own." />
+      <StepHead title={walkthrough?'Your three Gives':'What you could offer here'} sub={walkthrough?'These are Maya’s offers. She can keep them or change the wording before continuing.':'Pick what you can actually offer. Choose an everyday example or a suggestion from your background, edit the wording, or add your own.'} />
       <div className={cn('mb-4 rounded-2xl border p-4', g.valid ? 'border-line bg-accent-soft/60' : 'border-accent/40 bg-surface')} role="status" aria-live="polite" data-testid="panel-gives-minimum">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[15px] font-medium text-ink">Pick your 3 Gives</p>
@@ -104,9 +105,9 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-3" aria-hidden><div className="h-full origin-left rounded-full bg-accent transition-transform duration-500" style={{ transform: `scaleX(${Math.min(1, g.count / MIN_GIVES)})` }} /></div>
         <p className="mt-2 text-[13px] text-ink-2" data-testid="text-gives-remaining">{g.valid ? `${g.count} checked. Add as many more as you like.` : `${g.remaining} more needed. Check a suggestion below or use Add your own.`}</p>
       </div>
-      <p className="mb-4 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-contrib-stats">
+      {!walkthrough&&<p className="mb-4 rounded-xl bg-paper-2 px-4 py-3 text-[13px] leading-[1.5] text-ink-2" data-testid="text-contrib-stats">
         Read {s.chars.toLocaleString()} characters of your approved overview across {s.lines} lines. Found {s.roleLines} role {s.roleLines === 1 ? 'line' : 'lines'}, {s.experienceLines} experience {s.experienceLines === 1 ? 'line' : 'lines'}, and {s.skillLines} skills {s.skillLines === 1 ? 'line' : 'lines'}.
-      </p>
+      </p>}
       {c.replaced && (
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-accent-soft/50 px-4 py-3 text-[13px] text-ink" role="status" data-testid="text-contrib-replaced">
           <RotateCcw size={15} className="mt-0.5 shrink-0 text-accent" />
@@ -115,7 +116,7 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
         </div>
       )}
 
-      {backgroundItems.length === 0 && (
+      {!walkthrough&&backgroundItems.length === 0 && (
         <div className="card-flat mb-4 flex flex-col items-start gap-3 p-5" data-testid="panel-contrib-none-found">
           <FileSearch size={22} className="text-accent" />
           <p className="text-[15px] font-medium text-ink">We could not find clear experience lines to suggest from.</p>
@@ -124,9 +125,9 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3" data-tour={walkthrough?'guide-gives':undefined} data-guide-card={walkthrough?'gives-review':undefined}>
         {c.items.map((x, i) => (
-          <div key={x.id}>
+          <div key={x.id} data-guide-anchor={walkthrough&&i===0?'true':undefined}>
             <ItemCard
               label="contribution"
               index={i}
@@ -163,7 +164,7 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
         <Plus size={15} /> Add your own
       </button>
 
-      <PreviewNote>Preview: suggested by simple local rules in your browser that look for job titles, action lines, and skills lists in your text. These suggestions can be wrong. Your links and file name are not used, and your links are not opened. Only the items you keep checked are saved to your profile. Your pasted text is never shown to matches.</PreviewNote>
+      {!walkthrough&&<PreviewNote>Preview: suggested by simple local rules in your browser that look for job titles, action lines, and skills lists in your text. These suggestions can be wrong. Your links and file name are not used, and your links are not opened. Only the items you keep checked are saved to your profile. Your pasted text is never shown to matches.</PreviewNote>}
     </OnboardFrame>
   );
 }
