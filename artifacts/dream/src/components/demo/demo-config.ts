@@ -60,7 +60,7 @@ export function screenOf(pathname: string, search: string): string | null {
   if (pathname === '/org/events/new') return 'org-new';
   if (pathname === '/org/analytics') return 'org-impact';
   if (/^\/org\/events\/[^/]+$/.test(pathname)) return `org-${tab}`;
-  if (pathname === '/onboard') { const t = new URLSearchParams(search).get('tour'); return t === 'gives' ? 'res-gives' : 'res-dreams'; }
+  if (pathname === '/onboard') { const t = new URLSearchParams(search).get('tour'); return t === 'gives' ? 'res-gives' : t === 'review' ? 'res-review' : 'res-dreams'; }
   if (pathname.startsWith('/i/')) return 'res-invite';
   if (pathname.startsWith('/matches')) return 'res-matches';
   if (pathname.startsWith('/messages')) return 'res-messages';
@@ -77,6 +77,7 @@ export const HELP: Record<string, string> = {
   'org-settings': 'Name, look and privacy for this community. Changes here stay in this browser.',
   'org-insights': 'What residents want and what they can offer, side by side, so the community team can see gaps.',
   'res-dreams': 'The real guided questions a new resident answers. Answers stay in this browser.',
+  'res-review': 'The three Dreams drawn from her answers. She can keep, edit or replace each one.',
   'res-gives': 'The real pages where a resident shares what they can offer. Nothing is sent anywhere.',
   'org-impact': 'A summary across every house or event you run, ready to share with your team.',
   'res-invite': 'This is the page a new resident sees after scanning a poster or opening a welcome message.',
@@ -184,7 +185,7 @@ function subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); 
 export function useTour(): TourState { return useSyncExternalStore(subscribe, read, read); }
 
 export function startTour(role: DemoRole) {
-  setTour((t) => ({ ...t, welcomed: true, active: true, role, step: 0, run: t.run + 1,...(coliving?{paused:false,mode:'tour' as const,question:undefined,guideContext:undefined}:{}) }));
+  setTour((t) => ({ ...t, welcomed: true, active: true, role, step: 0, run: t.run + 1,paused:false,mode:'tour' as const,question:undefined,guideContext:undefined }));
 }
 export function clearPackPractice() {
   setTour(t=>({...t,seen:[],draft:undefined,active:false,paused:false,question:undefined}));

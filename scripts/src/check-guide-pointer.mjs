@@ -1,4 +1,4 @@
-// The one-step prototype is now the complete, local-only coliving guide.
-// Keep the original check command as an alias for the current regression suite.
-await import('./check-coliving-guide.mjs');
-await import('./check-guide-attachment.mjs');
+// Compatibility entry point for the shared chapter walkthrough.
+// The old attached-bubble distance check no longer describes the approved design.
+await import('./check-demo-walkthrough.mjs');
+await import('./check-walkthrough-controls.mjs');

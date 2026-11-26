@@ -1,14 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Check, Compass, HelpCircle, RotateCcw, X } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { getEvents, getMatches, getThreads } from '@/lib/selectors';
 import { activeMembership, currentAccount, patchAccount } from '@/lib/attendee/account';
-import { cn } from '@/lib/utils';
-import { DEMO_ADMIN_ENABLED, DEMO_START_PATH } from '@/lib/runtime-mode';
-import { COLIVING, HELP, OPERATOR, ROLE_INFO, clearPackPractice, demoRoleFor, equivalentPath, markSeen, screenOf, setTour, startTour, tourSteps, useTour, type DemoRole } from './demo-config';
-import { CopyDemoLink, DemoTour, DemoWelcome } from './demo-tour';
-import { ColivingGuide } from './coliving-guide';
+import { DEMO_ADMIN_ENABLED } from '@/lib/runtime-mode';
+import { COLIVING, HELP, OPERATOR, ROLE_INFO, demoRoleFor, equivalentPath, markSeen, screenOf, type DemoRole } from './demo-config';
+import { DemoWelcome } from './demo-tour';
+import { WalkthroughGuide } from './coliving-guide';
 
 function ensureRobots() {
   if (typeof document === 'undefined') return;
@@ -18,14 +17,11 @@ function ensureRobots() {
 }
 
 export function DemoChrome() {
-  const { state, update, reset } = useStore();
+  const { state, update } = useStore();
   const nav = useNavigate();
   const { pathname, search } = useLocation();
-  const tour = useTour();
   const [helpOpen, setHelpOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const helpId = useId();
-  const guideRef = useRef<HTMLDivElement>(null);
   const role = demoRoleFor(pathname);
   const events = getEvents(state);
   const account = currentAccount(state);
@@ -45,7 +41,6 @@ export function DemoChrome() {
 
   const switchRole = (to: DemoRole) => {
     if (to === role) return;
-    if (COLIVING) setTour(t => ({ ...t, active: false, welcomed: true }));
     syncCommunity(activeId, to);
     nav(equivalentPath(pathname, search, to, activeId));
   };
@@ -68,12 +63,11 @@ export function DemoChrome() {
     if (routeId && routeId !== 'new') nav(`/org/events/${id}${search}`);
     else if (pathname.startsWith('/i/') && ev?.token) nav(`/i/${ev.token}${search}`);
   };
-  const onTourRole = (r: DemoRole,scope?:string) => syncCommunity(scope??activeId, r);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const onTourRole = useCallback((r: DemoRole,scope?:string) => syncCommunity(scope??activeId, r), [activeId]);
   const threadId = getThreads(state).find(t=>account?.threadIds.includes(t.id)&&getMatches(state).find(m=>m.id===t.matchId)?.eventId===activeId)?.id;
 
   const info = ROLE_INFO[role];
-  const checklist = Array.from(new Map(tourSteps(role, { eventId: activeId, token: active?.token, threadId }).filter((s) => s.screen).map((s) => [s.screen!, s])).values());
-  const seenCount = checklist.filter((s) => tour.seen.includes(s.screen!)).length;
 
   return (
     <>
@@ -113,47 +107,8 @@ export function DemoChrome() {
         </div>
       </header>
 
-      {!COLIVING&&<div className="demo-guide" ref={guideRef} data-testid="role-switcher">
-        {guideOpen && (
-          <div className="demo-guide-panel demo-rise" role="dialog" aria-label="Demo guide" onKeyDown={(e) => { if (e.key === 'Escape') { setGuideOpen(false); guideRef.current?.querySelector<HTMLElement>('[data-testid="button-role-toggle"]')?.focus(); } }}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="demo-kicker">{info.label} screens</p>
-                <p className="demo-serif mt-1 text-[22px] leading-tight text-ink">{seenCount} of {checklist.length} seen</p>
-              </div>
-              <button type="button" className="demo-icon" onClick={() => setGuideOpen(false)} aria-label="Close guide"><X size={15} /></button>
-            </div>
-            <ul className="mt-3 space-y-0.5">
-              {checklist.map((s) => {
-                const done = tour.seen.includes(s.screen!);
-                return (
-                  <li key={s.screen}>
-                    <button type="button" className="demo-check" data-done={done ? 'true' : 'false'} disabled={!s.to}
-                      onClick={() => { if (s.to) { nav(s.to); setGuideOpen(false); } }} data-testid={`button-guide-${s.screen}`}>
-                      <span className="demo-check-box" aria-hidden>{done && <Check size={12} strokeWidth={3} />}</span>
-                      <span className="flex-1 text-left">{s.title}</span>
-                      <span className="sr-only">{done ? 'seen' : 'not seen yet'}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-3 grid gap-2 border-t border-line pt-3">
-              {DEMO_ADMIN_ENABLED&&<><Link className="demo-btn" to="/admin" onClick={()=>setGuideOpen(false)}>Super Admin overview</Link><Link className="demo-btn" to="/admin/matching" onClick={()=>setGuideOpen(false)}>Super Admin matching desk</Link></>}
-              <button type="button" className="demo-btn demo-btn-primary" onClick={() => { onTourRole(role);startTour(role);setGuideOpen(false); }} data-testid="button-restart-tour"><RotateCcw size={14} aria-hidden />Restart {info.label.toLowerCase()} tour</button>
-              <button type="button" className="demo-btn" onClick={() => { const o: DemoRole = role === 'attendee' ? 'organizer' : 'attendee'; onTourRole(o); startTour(o); setGuideOpen(false); }}>Take the {ROLE_INFO[role === 'attendee' ? 'organizer' : 'attendee'].label.toLowerCase()} tour</button>
-              {COLIVING && <CopyDemoLink testId="button-copy-demo-link-guide" />}
-              <button type="button" className="tlink justify-self-start text-[12px]" onClick={() => { reset(); clearPackPractice(); setGuideOpen(false); nav(DEMO_START_PATH); }}>Reset fictional data</button>
-            </div>
-          </div>
-        )}
-        <button type="button" onClick={() => setGuideOpen((v) => !v)} aria-expanded={guideOpen} className={cn('demo-guide-toggle', guideOpen && 'is-open')} data-tour={COLIVING?'guide-origin':undefined} data-testid="button-role-toggle">
-          <Compass size={16} aria-hidden />Guide<span className="demo-guide-count">{seenCount}/{checklist.length}</span>
-        </button>
-      </div>}
-
       <DemoWelcome onRole={onTourRole} />
-      {COLIVING?<ColivingGuide eventId={activeId} token={active?.token} threadId={threadId} onRole={onTourRole}/>:<DemoTour eventId={activeId} token={active?.token} threadId={threadId} onRole={onTourRole}/>}
+      <WalkthroughGuide eventId={activeId} token={active?.token} threadId={threadId} onRole={onTourRole}/>
     </>
   );
 }

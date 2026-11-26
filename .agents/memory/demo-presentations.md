@@ -28,14 +28,14 @@ For animated guide pointers, judge the complete movement separately from the fin
 
 **How to apply:** Observe motion from its start, verify the resting arrow and bubble separately, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
 
-The owner approved pointing guidance for both coliving roles instead of corner tour cards, with role-specific questions under Show me. The pointer and bubble now stay attached even on mobile. Closing pilot offers remain centred.
+Both demo packs use the same three-part walkthrough: the supplied transparent cursor, a whole-section highlight, and a docked chapter widget. Show me answers use that same presentation. On mobile there is no cursor, only the highlight and bottom sheet. Closing pilot offers and the five-line platform loop are centred.
 
-**Why:** The walkthrough should feel like a colleague explaining the real interface, not a separate presentation over it.
+**Why:** The owner replaced the attached purple pointer bubble with a cursor that explores the real interface while the corner widget tells the larger story.
 
-**How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep this guidance specific to the coliving pack.
+**How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep each pack's data and prose separate. Start tours in that pack's first community.
 
-The bubble's nearest edge must always stay within 24px of the actual pointer tip on every tour step and Show me answer, including mobile. Never detach it or draw a long connector. Move the resting point along the target's edges and flip the bubble side. If overlap is unavoidable, cover content outside the target first. Do not hide, collapse or add temporary blank space to real page content. The resident Gives step shows the three offers she keeps, not the background-paste setup.
+The widget must not cover the highlighted section or cursor. Scroll the section into the clear area, then prefer bottom right or bottom left. Keep chapter beats concise, with a separate "Where this fits:" line. The resident Gives step shows the three offers she keeps, not the background-paste setup.
 
-**Why:** The owner found detached gutter placement and temporary space still failing with Linden Alumni selected. They replaced the earlier gutter and 220px preferences with a hard 24px attachment rule.
+**Why:** Earlier attached-bubble placement repeatedly covered content or detached from its target. The new cursor, section and separate widget replace that design, including the former 24px bubble rule.
 
-**How to apply:** Treat attachment as a constraint, not a score. Measure the rendered SVG tip, including rotation and idle motion, against the bubble edge. Check every role, step and answer at 1512x789, 1280x720 and 375px. Keep real quote boxes rendered without guide-created spacers. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists.
+**How to apply:** Check both tours end to end in both packs at 1512x789, 1280x720 and 375px. Preserve real quote boxes and the viewer's own usable cursor. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists.

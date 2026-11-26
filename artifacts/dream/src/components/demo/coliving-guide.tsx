@@ -1,204 +1,239 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {useLocation,useNavigate} from 'react-router-dom';
-import {Check,Compass,Play,RotateCcw,X} from 'lucide-react';
-import {useStore} from '@/lib/store';
-import {getThreads} from '@/lib/selectors';
-import {colivingMetrics} from '@/lib/coliving-metrics';
-import {GuidePointer} from './guide-pointer';
-import {CopyDemoLink} from './demo-tour';
-import {colivingGuideQuestions,colivingGuideSteps,type GuideContext} from './coliving-guide-data';
-import {clearGuideRows,pinGuideRows} from './guide-row-order';
-import {clearPackPractice,demoRoleFor,ROLE_INFO,routeMatches,setTour,startTour,trapTab,usePrefersReducedMotion,useTour,type DemoRole} from './demo-config';
-import {DEMO_START_PATH} from '@/lib/runtime-mode';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Check, Compass, Mail, Play, RotateCcw, X } from 'lucide-react';
+import { useStore } from '@/lib/store';
+import { getEvents, getThreads } from '@/lib/selectors';
+import { colivingMetrics } from '@/lib/coliving-metrics';
+import { DEMO_ADMIN_ENABLED, DEMO_START_PATH } from '@/lib/runtime-mode';
+import { CopyDemoLink } from './demo-tour';
+import type { GuideContext } from './coliving-guide-data';
+import { clearGuideRows, pinGuideRows } from './guide-row-order';
+import { COLIVING, ROLE_INFO, clearPackPractice, demoRoleFor, routeMatches, setTour, startTour, trapTab, useTour, type DemoRole } from './demo-config';
+import { STORY_LINES, walkQuestions, walkthroughFor, type Beat } from './walkthrough-data';
+import { WalkthroughStage, type StageControl } from './walkthrough-stage';
 import './coliving-guide.css';
 
-export function ColivingGuide({eventId,token,threadId,onRole}:{eventId?:string;token?:string;threadId?:string;onRole:(r:DemoRole,scope?:string)=>void}){
-  const {state,reset}=useStore(),tour=useTour(),nav=useNavigate(),{pathname,search}=useLocation();
-  useEffect(()=>{
-    const pill=document.querySelector<HTMLElement>('.cg-guide .demo-guide-toggle');
-    if(!pill)return;
-    const root=document.documentElement,previous=root.style.getPropertyValue('--demo-guide-reserve');
-    const measure=()=>root.style.setProperty('--demo-guide-reserve',`${Math.ceil(innerHeight-pill.getBoundingClientRect().top+16)}px`);
-    const observer=new ResizeObserver(measure);observer.observe(pill);window.addEventListener('resize',measure);measure();
-    return()=>{observer.disconnect();window.removeEventListener('resize',measure);if(previous)root.style.setProperty('--demo-guide-reserve',previous);else root.style.removeProperty('--demo-guide-reserve');};
-  },[]);
-  const reduced=usePrefersReducedMotion(),viewRole=demoRoleFor(pathname),role=tour.role??viewRole;
-  const [menu,setMenu]=useState(false),[playing,setPlaying]=useState(false),[hovered,setHovered]=useState(false);
-  const [ack,setAck]=useState(false),[leaving,setLeaving]=useState(false),[resultTarget,setResultTarget]=useState<string>();
-  const [fallback,setFallback]=useState(false);
-  const transition=useRef<number|undefined>(undefined);
-  const snapshot=useRef<{run:number;ctx:GuideContext}>({run:-1,ctx:{}});
-  if(snapshot.current.run!==tour.run)snapshot.current={run:tour.run,ctx:tour.guideContext??{eventId,token,threadId}};
-  const ctx=snapshot.current.ctx;
-  const ownThread=getThreads(state).find(t=>t.matchId==='cg-e1-maya-portfolio')?.id;
-  const gap=useMemo(()=>colivingMetrics(state,ctx.eventId??'e1').categories.find(x=>x.label==='Career introductions'),[state,ctx.eventId]);
-  const menuGap=useMemo(()=>eventId===ctx.eventId?gap:colivingMetrics(state,eventId??'e1').categories.find(x=>x.label==='Career introductions'),[state,eventId,ctx.eventId,gap]);
-  const guideCtx={...ctx,threadId:ownThread??ctx.threadId,careerWanted:gap?.wanted,careerOffered:gap?.offered};
-  const steps=useMemo(()=>colivingGuideSteps(role,guideCtx),[role,ctx.eventId,ctx.token,guideCtx.threadId,gap?.wanted,gap?.offered]);
-  const questions=useMemo(()=>colivingGuideQuestions(role,guideCtx),[role,ctx.eventId,ctx.token,guideCtx.threadId,gap?.wanted,gap?.offered]);
-  const menuQuestions=colivingGuideQuestions(viewRole,{eventId,token,threadId,careerWanted:menuGap?.wanted,careerOffered:menuGap?.offered});
-  const question=tour.mode==='question'?questions.find(q=>q.id===tour.question):undefined;
-  const step=question??steps[Math.min(tour.step,steps.length-1)];
-  const identity=`${tour.run}:${question?.id??step.id}`;
-  const started=useRef('');
-  const pendingNav=useRef(false);
-  const ready=routeMatches(step.route,pathname,search)&&viewRole===role;
-  const active=tour.active&&tour.welcomed;
-  const contextRef=useRef({active,playing,step,ack,identity,ready,menu});
-  contextRef.current={active,playing,step,ack,identity,ready,menu};
+type Props = { eventId?: string; token?: string; threadId?: string; onRole: (r: DemoRole, scope?: string) => void };
+const MAYA_MATCH = 'cg-e1-maya-portfolio';
+const fill = (b: Beat, row?: string): Beat => {
+  const sub = (s?: string) => s?.replace(/\{row\}/g, row ? CSS.escape(row) : '__none__');
+  return { ...b, target: sub(b.target)!, section: sub(b.section), fallback: sub(b.fallback) };
+};
 
-  const stopTransition=()=>{if(transition.current!==undefined)clearTimeout(transition.current);transition.current=undefined;};
-  const exit=useCallback(()=>{
-    stopTransition();setPlaying(false);setLeaving(false);setMenu(false);clearGuideRows();
-    setTour(t=>({...t,active:false,paused:false,welcomed:true}));
-  },[]);
-  const tuck=useCallback(()=>{
-    stopTransition();setPlaying(false);setLeaving(false);
-    setTour(t=>({...t,active:false,paused:true,welcomed:true}));
-  },[]);
+/** One walkthrough engine for both demo packs: tours, Show me answers, story and closing. */
+export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
+  const { state, reset } = useStore(), tour = useTour(), nav = useNavigate(), { pathname, search } = useLocation();
+  const events = getEvents(state);
+  const first = events[0];
+  const viewRole = demoRoleFor(pathname), role: DemoRole = tour.role ?? viewRole;
+  const [menu, setMenu] = useState(false), [playing, setPlaying] = useState(false), [manual, setManual] = useState(false);
+  const [beat, setBeat] = useState(0), [nonce, setNonce] = useState(0), [rowId, setRowId] = useState<string>();
+  const control = useRef<StageControl | null>(null);
 
-  useEffect(()=>{
-    if(!active)return;
-    if(!tour.guideContext)setTour(t=>({...t,guideContext:ctx}));
-    if(started.current!==identity){
-      started.current=identity;setAck(false);setFallback(false);setResultTarget(undefined);setLeaving(false);setMenu(false);
-      if(!ready){pendingNav.current=true;nav(step.route);}
-    }else if(ready)pendingNav.current=false;
-    else if(!pendingNav.current)tuck();
-  },[active,identity,ready,step.route,ctx,nav,tuck,tour.guideContext]);
-  useEffect(()=>()=>{stopTransition();clearGuideRows();},[]);
-  useEffect(()=>()=>clearGuideRows(),[identity]);
-  useEffect(()=>{
-    if(!active||!ready||!step.fallback)return;
-    const timer=window.setTimeout(()=>{
-      if(!document.querySelector(step.target)&&document.querySelector(step.fallback!))setFallback(true);
-    },150);
-    return()=>clearTimeout(timer);
-  },[active,ready,identity,step.target,step.fallback]);
+  // Keep the sidebar clear of the Show me pill.
+  useEffect(() => {
+    const pill = document.querySelector<HTMLElement>('.cg-guide .demo-guide-toggle');
+    if (!pill) return;
+    const root = document.documentElement, previous = root.style.getPropertyValue('--demo-guide-reserve');
+    const measure = () => root.style.setProperty('--demo-guide-reserve', `${Math.ceil(innerHeight - pill.getBoundingClientRect().top + 16)}px`);
+    const observer = new ResizeObserver(measure); observer.observe(pill); window.addEventListener('resize', measure); measure();
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); if (previous) root.style.setProperty('--demo-guide-reserve', previous); else root.style.removeProperty('--demo-guide-reserve'); };
+  }, []);
 
-  const move=(delta:number)=>{
-    const c=contextRef.current;
-    if(!c.active||leaving)return;
-    setMenu(false);
-    if(tour.mode==='question'){exit();return;}
-    const next=Math.max(0,Math.min(steps.length-1,tour.step+delta));
-    if(next===tour.step)return;
-    setLeaving(true);
-    stopTransition();
-    transition.current=window.setTimeout(()=>{
-      clearGuideRows();
-      setTour(t=>({...t,step:next,paused:false}));
-      setLeaving(false);
-    },reduced?150:280);
+  // Tours always start in the pack's first community. Show me answers keep the scope they were asked from.
+  const firstCtx: GuideContext = { eventId: first?.id, token: first?.token, threadId };
+  const ctx: GuideContext = tour.guideContext ?? (tour.mode === 'question' ? { eventId, token, threadId } : firstCtx);
+  const ownThread = getThreads(state).find((t) => t.matchId === MAYA_MATCH)?.id;
+  const gap = useMemo(() => COLIVING ? colivingMetrics(state, ctx.eventId ?? 'e1').categories.find((x) => x.label === 'Career introductions') : undefined, [state, ctx.eventId]);
+  const defaultThread = getThreads(state).find(t => t.id === (ctx.threadId ?? threadId)) ?? getThreads(state)[0];
+  const fullCtx: GuideContext = { ...ctx, threadId: COLIVING ? (ownThread ?? `cg-thread-${MAYA_MATCH}`) : defaultThread?.id, personId: defaultThread?.personId, careerWanted: gap?.wanted, careerOffered: gap?.offered };
+  const walk = useMemo(() => walkthroughFor(role, fullCtx, COLIVING),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [role, fullCtx.eventId, fullCtx.token, fullCtx.threadId, gap?.wanted, gap?.offered]);
+  const questions = useMemo(() => walkQuestions(role, fullCtx, COLIVING),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [role, fullCtx.eventId, fullCtx.token, fullCtx.threadId, gap?.wanted, gap?.offered]);
+  const menuQuestions = walkQuestions(viewRole, { eventId, token, threadId, careerWanted: gap?.wanted, careerOffered: gap?.offered }, COLIVING);
+  const question = tour.mode === 'question' ? questions.find((q) => q.id === tour.question) : undefined;
+  const stepIndex = Math.min(tour.step, walk.steps.length - 1);
+  const step = question?.step ?? walk.steps[stepIndex];
+  const identity = `${tour.run}:${question?.id ?? step.id}`;
+  const active = tour.active && tour.welcomed;
+  const ready = routeMatches(step.route, pathname, search) && viewRole === role;
+  const centered = !question && (step.kind === 'story' || step.kind === 'closing');
+
+  const exit = useCallback(() => {
+    setPlaying(false); setMenu(false); setManual(false); clearGuideRows(); setRowId(undefined);
+    setTour((t) => ({ ...t, active: false, paused: false, welcomed: true }));
+  }, []);
+
+  // A new run resets the community to the first one and records the scope.
+  const startedRun = useRef(-1);
+  useEffect(() => {
+    if (!active || startedRun.current === tour.run) return;
+    startedRun.current = tour.run;
+    setManual(false); setBeat(0); setRowId(undefined); clearGuideRows();
+    if (tour.mode !== 'question') { onRole(role, first?.id); if (!tour.guideContext) setTour((t) => ({ ...t, guideContext: { eventId: first?.id, token: first?.token } })); }
+  }, [active, tour.run, tour.mode, tour.guideContext, role, first?.id, first?.token, onRole]);
+
+  // Navigate once per step. A visitor who wanders off pauses the tour; we never pull them back.
+  const navigated = useRef(''), arrived = useRef('');
+  const enterAtEnd = useRef(false);
+  useEffect(() => {
+    if (!active) return;
+    if (navigated.current !== identity) {
+      navigated.current = identity; arrived.current = '';
+      setBeat(enterAtEnd.current ? Math.max(0, step.beats.length - 1) : 0); enterAtEnd.current = false;
+      if (!['suggestions', 'accepted'].includes(step.id)) { clearGuideRows(); setRowId(undefined); }
+      if (!manual && !centered && !routeMatches(step.route, pathname, search)) nav(step.route);
+      return;
+    }
+    if (ready) arrived.current = identity;
+    else if (arrived.current === identity && !manual && !centered) { setManual(true); setPlaying(false); }
+  }, [active, identity, ready, manual, centered, step, pathname, search, nav]);
+  useEffect(() => () => clearGuideRows(), []);
+
+  const goStep = (to: number, atEnd = false) => {
+    const n = Math.max(0, Math.min(walk.steps.length - 1, to));
+    if (n === tour.step) return;
+    enterAtEnd.current = atEnd; setMenu(false);
+    setTour((t) => ({ ...t, step: n, paused: false }));
   };
-  const next=()=>{
-    const c=contextRef.current;
-    if(c.step.closing){exit();return;}
-    if(c.step.action!=='point'&&!c.ack&&!fallback){setAck(true);return;}
-    move(1);
+  const advance = () => {
+    if (question) { exit(); return; }
+    if (beat < step.beats.length - 1) { setBeat((b) => b + 1); return; }
+    if (step.kind === 'closing') { exit(); return; }
+    goStep(stepIndex + 1);
   };
-  const nextRef=useRef(next),moveRef=useRef(move);
-  nextRef.current=next;moveRef.current=move;
-  useEffect(()=>{
-    const click=(e:MouseEvent)=>{
-      const el=e.target instanceof Element?e.target:null;
-      if(!e.isTrusted||!el)return;
-      if(!el.closest('.cg-guide'))setMenu(false);
-      if(!contextRef.current.active||el.closest('[data-guide-ui],.demo-scrim'))return;
-      tuck();
+  const back = () => {
+    if (beat > 0) { setBeat((b) => b - 1); return; }
+    if (stepIndex > 0) goStep(stepIndex - 1, true);
+  };
+  const resume = () => {
+    setMenu(false); setManual(false); onRole(role, ctx.eventId);
+    if (!routeMatches(step.route, pathname, search)) { navigated.current = identity; arrived.current = ''; nav(step.route); }
+    setNonce((n) => n + 1);
+  };
+  const advanceRef = useRef(advance), backRef = useRef(back);
+  advanceRef.current = advance; backRef.current = back;
+
+  // Manual clicks and typing pause the tour and move the cursor aside. Keys: arrows, Escape, anything else pauses play.
+  const live = useRef({ active, menu, manual, centered });
+  live.current = { active, menu, manual, centered };
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!e.isTrusted || !el) return;
+      if (!el.closest('.cg-guide')) setMenu(false);
+      if (!live.current.active || live.current.centered || el.closest('[data-guide-ui],.demo-scrim,.wt-scrim')) return;
+      setPlaying(false); setManual(true);
     };
-    const key=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'&&contextRef.current.menu){e.preventDefault();setMenu(false);document.querySelector<HTMLButtonElement>('[data-testid="button-role-toggle"]')?.focus();}
-      if(!contextRef.current.active)return;
-      const el=e.target instanceof Element?e.target:null;
-      if(el?.closest('[data-testid="guide-pointer-play"]')&&['Enter',' '].includes(e.key))return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && live.current.menu) { e.preventDefault(); setMenu(false); document.querySelector<HTMLButtonElement>('[data-testid="button-role-toggle"]')?.focus(); return; }
+      if (!live.current.active) return;
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest('[data-testid="guide-pointer-play"]') && ['Enter', ' '].includes(e.key)) return;
+      if (['Shift', 'Control', 'Meta', 'Alt', 'Tab'].includes(e.key)) return;
       setPlaying(false);
-      if(e.key==='Escape'){e.preventDefault();exit();return;}
-      if(el?.matches('input,textarea,[contenteditable="true"]')){
-        if(e.isTrusted&&!['Tab','Shift','Control','Meta','Alt'].includes(e.key))tuck();
-        return;
-      }
-      if(e.key==='ArrowLeft'){e.preventDefault();moveRef.current(-1);}
-      if(e.key==='ArrowRight'){
-        e.preventDefault();
-        const button=document.querySelector<HTMLButtonElement>('[data-testid="guide-pointer-next"]');
-        if(button&&!button.disabled)button.click();else if(contextRef.current.step.closing)exit();
-      }
+      if (e.key === 'Escape') { e.preventDefault(); exit(); return; }
+      if (el?.matches('input,textarea,select,[contenteditable="true"]')) { if (e.isTrusted && !el.closest('[data-guide-ui]')) setManual(true); return; }
+      if (el?.closest('[data-guide-ui]') && ['Enter', ' '].includes(e.key)) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); backRef.current(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); if (live.current.centered) advanceRef.current(); else control.current?.next(); }
     };
-    document.addEventListener('click',click,true);window.addEventListener('keydown',key);
-    return()=>{document.removeEventListener('click',click,true);window.removeEventListener('keydown',key);};
-  },[exit,tuck]);
-  useEffect(()=>{if(step.closing||!active)setPlaying(false);},[step.closing,active]);
+    document.addEventListener('click', click, true); window.addEventListener('keydown', key);
+    return () => { document.removeEventListener('click', click, true); window.removeEventListener('keydown', key); };
+  }, [exit]);
+  useEffect(() => { if (!active || centered) setPlaying(false); }, [active, centered]);
+  // Autoplay through centered steps is not wanted; story and closing wait for the visitor.
 
-  const openQuestion=(id:string,fromRelated=false)=>{
-    stopTransition();clearGuideRows();setAck(false);setPlaying(false);setMenu(false);
-    const r=fromRelated?role:viewRole;
-    onRole(r,fromRelated?ctx.eventId:eventId);
-    setTour(t=>({...t,welcomed:true,active:true,paused:false,mode:'question',question:id,role:r,step:0,run:t.run+1,guideContext:fromRelated?ctx:{eventId,token,threadId}}));
+  const openQuestion = (id: string, fromRelated = false) => {
+    clearGuideRows(); setPlaying(false); setMenu(false); setManual(false);
+    const r = fromRelated ? role : viewRole;
+    onRole(r, fromRelated ? ctx.eventId : eventId);
+    setTour((t) => ({ ...t, welcomed: true, active: true, paused: false, mode: 'question', question: id, role: r, step: 0, run: t.run + 1, guideContext: fromRelated ? ctx : { eventId, token, threadId } }));
   };
-  const resume=()=>{
-    setMenu(false);setPlaying(false);onRole(role,ctx.eventId);
-    started.current='';setTour(t=>({...t,active:true,paused:false,welcomed:true}));
+  const restart = () => { exit(); setTour((t) => ({ ...t, welcomed: false, mode: 'tour', question: undefined, step: 0 })); };
+  const pinRow = (row: HTMLElement) => {
+    const id = row.dataset.guideMatchId;
+    if (!id || !ctx.eventId) return;
+    const ids = Array.from(row.parentElement?.querySelectorAll<HTMLElement>('[data-guide-match-id][data-tour="guide-match-row"]') ?? []).map((r) => r.dataset.guideMatchId!);
+    pinGuideRows(ctx.eventId, ids);
+    row.style.minHeight = `${row.getBoundingClientRect().height}px`; row.dataset.guideLocked = 'true';
+    setRowId(id);
   };
-  const restart=()=>{exit();setTour(t=>({...t,welcomed:false,mode:'tour',question:undefined,step:0}));};
-  const boundTarget=(el:HTMLElement)=>{
-    if(step.id!=='matches'||role!=='organizer')return;
-    const row=el.closest<HTMLElement>('[data-tour="guide-match-row"]');
-    if(!row||!ctx.eventId)return;
-    const ids=Array.from(row.parentElement?.querySelectorAll<HTMLElement>('[data-guide-match-id][data-tour="guide-match-row"]')??[]).map(r=>r.dataset.guideMatchId!);
-    pinGuideRows(ctx.eventId,ids);
-    row.style.minHeight=`${row.getBoundingClientRect().height}px`;
-    row.dataset.guideLocked='true';
-    setResultTarget(`[data-tour="guide-accepted-result"][data-guide-match-id="${CSS.escape(row.dataset.guideMatchId!)}"]`);
-  };
-  const currentTarget=ack?(resultTarget??step.resultTarget??step.target):fallback?step.fallback!:step.target;
-  const pointerStep={
-    id:`${identity}:${ack?'result':fallback?'available':'action'}`,
-    title:ack?(step.resultTitle??step.title):fallback&&step.resultTitle?step.resultTitle:step.title,
-    body:ack?(step.resultSentence??step.sentence):fallback&&step.resultSentence?step.resultSentence:step.sentence,
-    target:currentTarget,action:ack||fallback?'point' as const:step.action,typeText:step.text,
-  };
-  const related=question?.related.map(id=>{
-    const q=questions.find(x=>x.id===id)!;
-    return{id,label:q.question,onSelect:()=>openQuestion(id,true)};
-  });
-  const checklist=Array.from(new Map(colivingGuideSteps(viewRole,{eventId,token,threadId}).filter(s=>s.screen).map(s=>[s.screen!,s])).values());
-  const seen=checklist.filter(s=>tour.seen.includes(s.screen!)).length;
-  const closeRef=useRef<HTMLButtonElement>(null);
-  const closingRef=useRef<HTMLElement>(null);
-  useEffect(()=>{if(menu)closeRef.current?.focus();},[menu]);
-  useEffect(()=>{if(active&&ready&&step.closing)closingRef.current?.querySelector<HTMLButtonElement>('button')?.focus();},[active,ready,step.closing]);
+  const related = question?.related.map((id) => {
+    const q = questions.find((x) => x.id === id);
+    return q ? { id, label: q.question, onSelect: () => openQuestion(id, true) } : null;
+  }).filter((x): x is { id: string; label: string; onSelect: () => void } => !!x);
+
+  const checklistWalk = walkthroughFor(viewRole, { eventId, token, threadId }, COLIVING);
+  const checklist = Array.from(new Map(checklistWalk.steps.filter((s) => s.screen).map((s) => [s.screen!, s])).values());
+  const seen = checklist.filter((s) => tour.seen.includes(s.screen!)).length;
+  const closeRef = useRef<HTMLButtonElement>(null), cardRef = useRef<HTMLElement>(null);
+  useEffect(() => { if (menu) closeRef.current?.focus(); }, [menu]);
+  useEffect(() => { if (active && centered) cardRef.current?.querySelector<HTMLElement>('h2')?.focus(); }, [active, centered, identity]);
+
+  const other: DemoRole = role === 'organizer' ? 'attendee' : 'organizer';
+  const currentBeat = step.beats[Math.min(beat, step.beats.length - 1)];
+  const tourLabel = question ? 'Show me' : `${ROLE_INFO[role].label} tour`;
+  const showStage = active && !centered && !!currentBeat && (ready || manual);
 
   return <>
     <div className="demo-guide cg-guide" data-guide-ui data-testid="role-switcher">
-      {menu&&<div className="demo-guide-panel" role="dialog" aria-label="Show me" data-testid="show-me-panel">
-        <div className="flex items-center justify-between"><p className="demo-kicker">{ROLE_INFO[viewRole].label} · Show me</p><button ref={closeRef} className="demo-icon" aria-label="Close Show me" onClick={()=>setMenu(false)}><X size={16}/></button></div>
-        {tour.paused&&<button className="demo-btn demo-btn-primary mt-3 w-full" onClick={resume} data-testid="button-resume-guide"><Play size={14}/>Resume {ROLE_INFO[role].label.toLowerCase()} guide</button>}
-        <ul className="cg-questions">{menuQuestions.map(q=><li key={q.id}><button onClick={()=>openQuestion(q.id)} data-testid={`show-me-${q.id}`}>{q.question}</button></li>)}</ul>
-        <details className="mt-3 border-t border-line pt-3"><summary className="cursor-pointer text-sm text-ink-muted">{seen} of {checklist.length} parts seen</summary><ul className="mt-2">{checklist.map(s=><li key={s.id} className="demo-check"><span className="demo-check-box">{tour.seen.includes(s.screen!)&&<Check size={12}/>}</span><span>{s.title}</span></li>)}</ul></details>
+      {menu && <div className="demo-guide-panel" role="dialog" aria-label="Show me" data-testid="show-me-panel">
+        <div className="flex items-center justify-between"><p className="demo-kicker">{ROLE_INFO[viewRole].label} · Show me</p><button ref={closeRef} className="demo-icon" aria-label="Close Show me" onClick={() => setMenu(false)}><X size={16} /></button></div>
+        {active && manual && <button className="demo-btn demo-btn-primary mt-3 w-full" onClick={resume} data-testid="button-resume-guide"><Play size={14} />Resume {ROLE_INFO[role].label.toLowerCase()} tour</button>}
+        {!active && <button className="demo-btn demo-btn-primary mt-3 w-full" onClick={() => startTour(viewRole)} data-testid="button-start-tour"><Play size={14} />Take the {ROLE_INFO[viewRole].label.toLowerCase()} tour</button>}
+        {menuQuestions.length > 0 && <ul className="cg-questions">{menuQuestions.map((q) => <li key={q.id}><button onClick={() => openQuestion(q.id)} data-testid={`show-me-${q.id}`}>{q.question}</button></li>)}</ul>}
+        <details className="mt-3 border-t border-line pt-3"><summary className="cursor-pointer text-sm text-ink-muted">{seen} of {checklist.length} parts seen</summary><ul className="mt-2">{checklist.map((s) => <li key={s.id} className="demo-check" data-done={tour.seen.includes(s.screen!) ? 'true' : 'false'}><span className="demo-check-box">{tour.seen.includes(s.screen!) && <Check size={12} />}</span><span>{s.beats[0]?.title ?? s.title}</span></li>)}</ul></details>
         <div className="mt-3 grid gap-2 border-t border-line pt-3">
-          <button className="demo-btn" onClick={restart} data-testid="button-restart-tour"><RotateCcw size={14}/>Restart tour</button>
-          <CopyDemoLink testId="button-copy-demo-link-guide"/>
-          <button className="tlink justify-self-start text-xs" onClick={()=>{exit();reset();clearPackPractice();nav(DEMO_START_PATH);}}>Reset fictional data</button>
+          {DEMO_ADMIN_ENABLED && <><Link className="demo-btn" to="/admin" onClick={() => setMenu(false)}>Super Admin overview</Link><Link className="demo-btn" to="/admin/matching" onClick={() => setMenu(false)}>Super Admin matching desk</Link></>}
+          <button className="demo-btn" onClick={restart} data-testid="button-restart-tour"><RotateCcw size={14} />Restart tour</button>
+          <CopyDemoLink testId="button-copy-demo-link-guide" />
+          <button className="tlink justify-self-start text-xs" onClick={() => { exit(); reset(); clearPackPractice(); nav(DEMO_START_PATH); }} data-testid="button-reset-demo">Reset fictional data</button>
         </div>
       </div>}
-      <button className="demo-guide-toggle" aria-expanded={menu} onClick={()=>{setPlaying(false);if(active)tuck();setMenu(v=>!v);}} data-tour="guide-origin" data-testid="button-role-toggle"><Compass size={16}/>Show me{tour.paused?<span className="demo-guide-count">Resume</span>:<span className="demo-guide-count">{seen}/{checklist.length}</span>}</button>
+      <button className="demo-guide-toggle" aria-expanded={menu} onClick={() => { setPlaying(false); setMenu((v) => !v); }} data-tour="guide-origin" data-testid="button-role-toggle">
+        <Compass size={16} />Show me{active && manual ? <span className="demo-guide-count">Paused</span> : <span className="demo-guide-count">{seen}/{checklist.length}</span>}
+      </button>
     </div>
-    {active&&ready&&!step.closing&&<GuidePointer step={pointerStep} stepIndex={question?0:tour.step} stepCount={question?1:steps.length}
-      onTarget={boundTarget} onNext={()=>nextRef.current()} onBack={!question&&tour.step>0?()=>moveRef.current(-1):undefined} onClose={exit}
-      playing={playing&&!hovered&&!leaving} onPlayToggle={()=>setPlaying(p=>!p)} onHover={setHovered} exiting={leaving}
-      autoDelay={ack?1200:step.action==='click'?1800:step.action==='type'?1000:4000} related={related} nextLabel={question?'Done':'Next'}/>}
-    {active&&ready&&step.closing&&<div className="cg-closing demo-scrim" data-guide-ui>
-      <section ref={closingRef} className="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-closing-title" data-testid="guide-closing-card" onKeyDown={e=>trapTab(e,closingRef.current)}>
-        <div className="flex items-center justify-between"><p className="demo-kicker">{ROLE_INFO[role].label} · {tour.step+1} of {steps.length}</p><button className="demo-icon" onClick={exit} aria-label="Close guide"><X size={16}/></button></div>
-        <h2 id="guide-closing-title" className="demo-serif mt-4 text-3xl">{step.title}</h2>
-        <p className="mt-4 leading-relaxed">{step.sentence}</p>
+
+    {showStage && <WalkthroughStage key={`${identity}:${nonce}`} beatKey={`${identity}:${beat}:${nonce}:${manual && !ready ? 'd' : 'l'}`}
+      beat={fill(currentBeat, rowId)} beatIndex={beat} beatCount={step.beats.length} stepId={step.id}
+      label={tourLabel} chapters={question ? [] : walk.chapters} chapterIndex={step.chapter}
+      stepIndex={question ? 0 : stepIndex} stepCount={question ? 1 : walk.steps.length} fits={step.fits}
+      detached={manual && !ready} paused={manual} playing={playing && !manual}
+      onNext={() => advanceRef.current()} onBack={question || (stepIndex === 0 && beat === 0) ? undefined : () => backRef.current()}
+      onSkip={exit} onResume={resume} onPlayToggle={() => setPlaying((v) => !v)} onPinRow={pinRow}
+      related={related} nextLabel={question ? 'Done' : 'Next'} control={control} />}
+
+    {active && centered && step.kind === 'story' && <div className="wt-scrim" data-guide-ui>
+      <section ref={cardRef} className="wt-story" role="dialog" aria-modal="true" aria-labelledby="guide-story-title" data-testid="guide-story-card" onKeyDown={(e) => trapTab(e, cardRef.current)}>
+        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · {stepIndex + 1} of {walk.steps.length}</p><button className="demo-icon" onClick={exit} aria-label="Close guide" data-testid="button-story-close"><X size={16} /></button></div>
+        <h2 id="guide-story-title" tabIndex={-1} className="demo-serif mt-4 text-[30px] leading-tight text-ink outline-none">{step.title}</h2>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{step.body}</p>
+        <ol className="wt-loop" data-testid="guide-story-lines">{STORY_LINES.map((l, i) => <li key={l} style={{ animationDelay: `${120 + i * 140}ms` }}>{l}</li>)}</ol>
+        <p className="wt-loop-back" aria-hidden>And round again.</p>
+        <div className="mt-6 flex justify-between gap-2"><button className="demo-btn" onClick={() => back()} data-testid="button-story-back">Back</button><button className="demo-btn demo-btn-primary" onClick={() => advance()} data-testid="button-story-next">Next</button></div>
+      </section>
+    </div>}
+
+    {active && centered && step.kind === 'closing' && <div className="cg-closing demo-scrim" data-guide-ui>
+      <section ref={cardRef} className="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-closing-title" data-testid="guide-closing-card" onKeyDown={(e) => trapTab(e, cardRef.current)}>
+        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · {stepIndex + 1} of {walk.steps.length}</p><button className="demo-icon" onClick={exit} aria-label="Close guide"><X size={16} /></button></div>
+        <h2 id="guide-closing-title" tabIndex={-1} className="demo-serif mt-4 text-3xl outline-none">{step.title}</h2>
+        <p className="mt-4 leading-relaxed">{step.body}</p>
         <p className="mt-4 text-sm text-ink-muted" data-testid="guide-closing-share">Send this to a colleague so they can try it too.</p>
-        <a className="demo-btn demo-btn-primary mt-5 w-full" href="mailto:hello@dream.inc">hello@dream.inc</a>
-        <div className="mt-2"><CopyDemoLink testId={`button-copy-demo-link-${role}`}/></div>
-        <button className="demo-btn mt-2 w-full" onClick={()=>{const r=role==='organizer'?'attendee':'organizer';onRole(r,ctx.eventId);startTour(r);}} data-testid="button-tour-switch">See the {ROLE_INFO[role==='organizer'?'attendee':'organizer'].label.toLowerCase()} tour</button>
-        <div className="mt-5 flex justify-between"><button className="demo-btn" onClick={()=>moveRef.current(-1)}>Back</button><button className="demo-btn demo-btn-primary" onClick={exit} data-testid="button-tour-finish">Finish</button></div>
+        <a className="demo-btn demo-btn-primary mt-5 w-full" href="mailto:hello@dream.inc" data-testid="link-pilot-email"><Mail size={15} aria-hidden />hello@dream.inc</a>
+        <div className="mt-2"><CopyDemoLink testId={`button-copy-demo-link-${role}`} /></div>
+        <button className="demo-btn mt-2 w-full" onClick={() => { onRole(other, first?.id); startTour(other); }} data-testid="button-tour-switch">See the {ROLE_INFO[other].label.toLowerCase()} tour</button>
+        <div className="mt-5 flex justify-between"><button className="demo-btn" onClick={() => back()} data-testid="button-closing-back">Back</button><button className="demo-btn demo-btn-primary" onClick={exit} data-testid="button-tour-finish">Finish</button></div>
       </section>
     </div>}
   </>;
 }
+
+/** Older name kept for existing imports. */
+export const ColivingGuide = WalkthroughGuide;
+export default WalkthroughGuide;

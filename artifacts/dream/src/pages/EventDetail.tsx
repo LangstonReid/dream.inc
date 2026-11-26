@@ -117,7 +117,7 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
             <EmptyState className="mt-6" sentence="Nobody matches that search." action={{ label: 'Clear filters', onClick: () => { setQ(''); setSt('all'); } }} />
           ) : (
             <>
-          <div className="card mt-6 hidden overflow-hidden lg:block">
+          <div className="card mt-6 hidden overflow-hidden lg:block" data-tour={colivingDemo?'guide-people-list':undefined}>
             <table className="w-full table-fixed text-left text-[14px]">
               <thead className="bg-paper-2">
                 <tr>
@@ -128,7 +128,7 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
                 </tr>
               </thead>
               <tbody>
-                {list.map((p) => (
+                {list.map((p, i) => (
                   <tr key={p.id} className="row-hover border-t border-line align-top" data-testid={`row-person-${p.id}`}>
                     <td className="px-5 py-4">
                       <div className="flex items-start gap-3">
@@ -139,16 +139,16 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-ink-2">{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.dreamEntries ?? [p.dream]} />}</td>
-                    <td className="px-5 py-4 text-ink-2">{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.giveEntries ?? [p.give]} />}</td>
+                    <td className="px-5 py-4 text-ink-2" data-tour={colivingDemo&&i===0?'guide-person-dreams':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.dreamEntries ?? [p.dream]} />}</td>
+                    <td className="px-5 py-4 text-ink-2" data-tour={colivingDemo&&i===0?'guide-person-gives':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.giveEntries ?? [p.give]} />}</td>
                     <td className="px-5 py-4"><StatusBadge s={p.status} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <ul className="mt-6 flex flex-col gap-3 lg:hidden">
-            {list.map((p) => (
+          <ul className="mt-6 flex flex-col gap-3 lg:hidden" data-tour={colivingDemo?'guide-people-list':undefined}>
+            {list.map((p, i) => (
               <li key={p.id} className="card p-5" data-testid={`card-person-${p.id}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -162,8 +162,8 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
                 <div className="mt-3"><StatusBadge s={p.status} /></div>
                 {p.status !== 'invited' && (
                   <dl className="mt-4 flex flex-col gap-3 text-[14px]">
-                    <div><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.dreamEntries ?? [p.dream]} /></dd></div>
-                    <div><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.giveEntries ?? [p.give]} /></dd></div>
+                    <div data-tour={colivingDemo&&i===0?'guide-person-dreams':undefined}><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.dreamEntries ?? [p.dream]} /></dd></div>
+                    <div data-tour={colivingDemo&&i===0?'guide-person-gives':undefined}><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.giveEntries ?? [p.give]} /></dd></div>
                   </dl>
                 )}
               </li>
@@ -200,12 +200,12 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
             <span className="text-ink-muted" aria-hidden>↔</span>
             <span className="flex items-center gap-2"><Avatar name={b.name} size={28} /><span className="text-[14px] font-medium text-ink">{b.name}</span></span>
           </div>
-          <p className="mt-1.5 text-[13px] text-ink-muted"><span className="text-ink-2">For:</span> {m.reason}<InlineDemoInfo topic="reason"/></p>
+          <p className="mt-1.5 text-[13px] text-ink-muted" data-tour={colivingDemo?'guide-match-reason':undefined}><span className="text-ink-2">For:</span> {m.reason}<InlineDemoInfo topic="reason"/></p>
           {below && <p className="mt-1.5 inline-block rounded-full bg-paper-3 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">below your strictness, added to reach 3</p>}
         </div>
       </div>
       <div className="flex items-center gap-3 pl-8 lg:pl-0">
-        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score">{displayScore(m.score)}</span><InlineDemoInfo topic="score"/>
+        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score" data-tour={colivingDemo?'guide-match-score':undefined}>{displayScore(m.score)}</span><InlineDemoInfo topic="score"/>
         {m.status === 'pending' && (
           <>
             {m.organizerStatus && <span className="badge">{m.organizerStatus}</span>}

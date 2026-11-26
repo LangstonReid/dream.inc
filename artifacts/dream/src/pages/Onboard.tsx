@@ -25,7 +25,7 @@ import {sourceKeyOf} from '@/lib/attendee/contributions';
 import {structuredText} from '@/lib/attendee/structure';
 
 /** Coliving walkthrough only: ?tour=dreams|gives seeds a browser-local draft from the persona's saved profile. No account is created. */
-type Prep = 'dreams' | 'gives';
+type Prep = 'dreams' | 'review' | 'gives';
 function prepDraft(eventId: string, prep: Prep, profile?: AttendeeProfile): Draft {
   const dreams = (profile?.dreams ?? []).slice(0, 3);
   const typed = [0, 1, 2].map((i) => dreams[i]?.text ?? '') as [string, string, string];
@@ -33,12 +33,13 @@ function prepDraft(eventId: string, prep: Prep, profile?: AttendeeProfile): Draf
   const coaching = { situation: ['new-city'], hardest: ['shared-interests'], progress: ['real-friends'], people: ['local-guide'], other: '' };
   const base = { ...newDraft(eventId), mode: 'coaching' as const, coaching, typed };
   if (prep === 'dreams') return saveDraft({ ...base, step: 'coach-1', history: ['mode'] });
+  const atReview = prep === 'review';
   const gives=(profile?.gives??[]).slice(0,3).map(g=>({...g,text:g.text.replace(/\.{2,}/g,'.').trim()}));
   const sourceText=gives.map(g=>g.text).join('\n');
   const sections=[{id:'walkthrough-offers',title:'What I can offer',items:gives.map(g=>({id:g.id,text:g.text}))}];
   const approvedText=structuredText(sections).trim();
   return saveDraft({
-    ...base, step: 'contributions', history: ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review'], sourceText,
+    ...base, step: atReview ? 'review' : 'contributions', history: atReview ? ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4'] : ['mode', 'coach-1', 'coach-2', 'coach-3', 'coach-4', 'review'], sourceText,
     structure:{sourceKey:sourceKeyOf(sourceText),sections,approved:true,edited:false},
     contributions:{sourceKey:sourceKeyOf(approvedText),items:gives.map(g=>({id:g.id,text:g.text,evidence:'',selected:true,source:'user_added'})),replaced:false,stats:{chars:approvedText.length,lines:gives.length,roleLines:0,experienceLines:0,skillLines:0}},
     review: { northStar: (profile?.northStar || 'Feel at home in Brussels and help my neighbours feel at home too.').replace(/\bneighbors\b/g,'neighbours'), dreams: dreams.map((d, i) => ({ ...d, selected: true, dreamIndex: i })), regenerations: 0, sourceKey: '', fallback: true, selectionPolicy: 2 },
@@ -138,6 +139,6 @@ export default function Onboard() {
     return <AttendeeError event={ev} title="Your earlier answers are on another browser" body="We could not find an active draft in this browser. Your account can still be used here, but private onboarding answers do not transfer between browsers or devices. Return to the browser where you started, or begin again here." action={{label:'Start again here',onClick:()=>setRestart(eventId)}} />;
   }
   const tourPrep = params.get('tour');
-  const prep: Prep | undefined = colivingDemo && (tourPrep === 'dreams' || tourPrep === 'gives') ? tourPrep : undefined;
+  const prep: Prep | undefined = colivingDemo && (tourPrep === 'dreams' || tourPrep === 'review' || tourPrep === 'gives') ? tourPrep : undefined;
   return <Flow key={`${ev.id}:${prep ?? ''}`} eventId={ev.id} prep={prep} resumed={!prep && params.get('resume') === '1'&&restart!==eventId} />;
 }

@@ -1,6 +1,6 @@
 import type { DemoRole } from './demo-config';
 
-export type GuideContext = {eventId?:string;token?:string;threadId?:string;careerWanted?:number;careerOffered?:number};
+export type GuideContext = {eventId?:string;token?:string;threadId?:string;personId?:string;careerWanted?:number;careerOffered?:number};
 export type ColivingGuideStep = {
   id:string; title:string; sentence:string; target:string; route:string;
   action:'point'|'click'|'type'; text?:string; screen?:string; closing?:boolean;

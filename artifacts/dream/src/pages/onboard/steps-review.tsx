@@ -1,3 +1,4 @@
+import { colivingDemo } from '@/lib/runtime-mode';
 import { useEffect, useRef, useState } from 'react';
 import { Info, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
@@ -169,7 +170,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
           {[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] animate-pulse rounded-[20px] bg-paper-3" />)}
         </div>
       ) : (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-3" data-tour={colivingDemo?'guide-review-dreams':undefined}>
           {r.dreams.map((x, i) => (
             <div key={x.id}>
               {x.dreamIndex !== undefined && <p className="eyebrow mb-1.5" data-testid={`text-dream-origin-${i}`}>From Dream {x.dreamIndex + 1}</p>}

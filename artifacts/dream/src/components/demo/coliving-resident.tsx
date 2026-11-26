@@ -44,7 +44,7 @@ export function ColivingMatches(){
       <p className="eyebrow">Your community</p><h1 className="h2 mt-2">All your matches</h1>
       <p className="mt-3 text-sm text-ink-muted">{active.length} introductions across your house, Linden Houses in Brussels and the alumni network. Every person and conversation here is fictional.</p>
       <div className="mt-6 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]" data-tour="resident-matches">
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour="guide-match-list">
           {active.length===0&&<p className="card p-5">No matches yet. We will email you when there is one.</p>}
           {active.map(m=>{const p=getPerson(state,otherId(m))!,v=demoIntroductionState(state,m);
             return <div key={m.id} className={`card relative ${chosen?.id===m.id?'border-accent ring-1 ring-accent':''}`}>
@@ -61,14 +61,14 @@ export function ColivingMatches(){
         {chosen&&person&&intro&&<section className="card min-w-0 self-start p-5 sm:p-7" data-tour="intro-consent" data-guide-protect="true" data-guide-card="resident-introduction">
           <div className="flex items-center gap-3"><Avatar name={person.name} size={48}/><div><h2 className="h3">{person.name}</h2><p className="mt-1 text-xs text-ink-muted">{[...new Set([colivingDetails(person.id)?.house,getEvent(state,chosen.eventId)?.name].filter(Boolean))].join(' · ')}</p></div></div>
           <p className="mt-4 text-sm text-ink-muted">{person.bio}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2" data-tour="guide-intro-outcome">
             <InlineDemoInfo topic="consent"/>
             {intro.unlocked?<><Contact/><Link className="btn btn-accent w-full sm:w-auto" to={`/messages/${getThreads(state).find(t=>t.matchId===chosen.id)?.id??`cg-thread-${chosen.id}`}`}>Open conversation</Link></>
               :intro.accepted?<p className="rounded-xl bg-paper-2 p-4 text-sm" role="status">You said yes. Waiting on {firstName(person.name)}.</p>
               :<><button type="button" className="btn btn-accent flex-1" onClick={accept} disabled={working} data-tour="guide-intro-yes">{working?'Saving…':'Yes, introduce us'}</button><button className="btn btn-outline" onClick={()=>update(s=>({...s,passed:[...s.passed,chosen.id]}))}>Not now</button></>}
           </div>
           <h3 className="eyebrow mt-7" data-tour="guide-intro-result">Why this is a match <InlineDemoInfo topic="reason"/></h3><p className="mt-2 leading-relaxed" data-tour="guide-intro-reason">{reason}</p>
-          <div className="mt-5 space-y-3">
+          <div className="mt-5 space-y-3" data-tour="guide-intro-entries">
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.aId==='p000'?'Your Dream':`${firstName(dreamer!.name)}’s Dream`}</p><p className="mt-2 text-sm">{dreamer?.dreamEntries?.[story?.dreamIndex??0]}</p></blockquote>
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.bId==='p000'?'Your Give':`${firstName(giver!.name)}’s Give`}</p><p className="mt-2 text-sm">{giver?.giveEntries?.[story?.giveIndex??0]}</p></blockquote>
           </div>
