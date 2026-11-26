@@ -72,7 +72,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   useEffect(() => {
     if (!active || startedRun.current === tour.run) return;
     startedRun.current = tour.run;
-    setManual(false); setBeat(0); setRowId(undefined); clearGuideRows();
+    setMenu(false); setManual(false); setBeat(0); setRowId(undefined); clearGuideRows();
     if (tour.mode !== 'question') { onRole(role, first?.id); if (!tour.guideContext) setTour((t) => ({ ...t, guideContext: { eventId: first?.id, token: first?.token } })); }
   }, [active, tour.run, tour.mode, tour.guideContext, role, first?.id, first?.token, onRole]);
 
@@ -177,14 +177,14 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const other: DemoRole = role === 'organizer' ? 'attendee' : 'organizer';
   const currentBeat = step.beats[Math.min(beat, step.beats.length - 1)];
   const tourLabel = question ? 'Show me' : `${ROLE_INFO[role].label} tour`;
-  const showStage = active && !centered && !!currentBeat && (ready || manual);
+  const showStage = active && !centered && !!currentBeat;
 
   return <>
     <div className="demo-guide cg-guide" data-guide-ui data-testid="role-switcher">
       {menu && <div className="demo-guide-panel" role="dialog" aria-label="Show me" data-testid="show-me-panel">
         <div className="flex items-center justify-between"><p className="demo-kicker">{ROLE_INFO[viewRole].label} · Show me</p><button ref={closeRef} className="demo-icon" aria-label="Close Show me" onClick={() => setMenu(false)}><X size={16} /></button></div>
         {active && manual && <button className="demo-btn demo-btn-primary mt-3 w-full" onClick={resume} data-testid="button-resume-guide"><Play size={14} />Resume {ROLE_INFO[role].label.toLowerCase()} tour</button>}
-        {!active && <button className="demo-btn demo-btn-primary mt-3 w-full" onClick={() => startTour(viewRole)} data-testid="button-start-tour"><Play size={14} />Take the {ROLE_INFO[viewRole].label.toLowerCase()} tour</button>}
+        {!active && <button className="demo-btn demo-btn-primary mt-3 w-full" onClick={() => { setMenu(false); startTour(viewRole); }} data-testid="button-start-tour"><Play size={14} />Take the {ROLE_INFO[viewRole].label.toLowerCase()} tour</button>}
         {menuQuestions.length > 0 && <ul className="cg-questions">{menuQuestions.map((q) => <li key={q.id}><button onClick={() => openQuestion(q.id)} data-testid={`show-me-${q.id}`}>{q.question}</button></li>)}</ul>}
         <details className="mt-3 border-t border-line pt-3"><summary className="cursor-pointer text-sm text-ink-muted">{seen} of {checklist.length} parts seen</summary><ul className="mt-2">{checklist.map((s) => <li key={s.id} className="demo-check" data-done={tour.seen.includes(s.screen!) ? 'true' : 'false'}><span className="demo-check-box">{tour.seen.includes(s.screen!) && <Check size={12} />}</span><span>{s.beats[0]?.title ?? s.title}</span></li>)}</ul></details>
         <div className="mt-3 grid gap-2 border-t border-line pt-3">
@@ -199,11 +199,11 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
       </button>
     </div>
 
-    {showStage && <WalkthroughStage key={`${identity}:${nonce}`} beatKey={`${identity}:${beat}:${nonce}:${manual && !ready ? 'd' : 'l'}`}
+    {showStage && <WalkthroughStage key={`${tour.run}:${nonce}`} beatKey={`${identity}:${beat}:${nonce}:${manual && !ready ? 'd' : 'l'}`}
       beat={fill(currentBeat, rowId)} beatIndex={beat} beatCount={step.beats.length} stepId={step.id}
       label={tourLabel} chapters={question ? [] : walk.chapters} chapterIndex={step.chapter}
       stepIndex={question ? 0 : stepIndex} stepCount={question ? 1 : walk.steps.length} fits={step.fits}
-      detached={manual && !ready} paused={manual} playing={playing && !manual}
+      detached={manual && !ready} transitioning={!ready && !manual} pageKey={`${pathname}${search}`} paused={manual} playing={playing && !manual}
       onNext={() => advanceRef.current()} onBack={question || (stepIndex === 0 && beat === 0) ? undefined : () => backRef.current()}
       onSkip={exit} onResume={resume} onPlayToggle={() => setPlaying((v) => !v)} onPinRow={pinRow}
       related={related} nextLabel={question ? 'Done' : 'Next'} control={control} />}

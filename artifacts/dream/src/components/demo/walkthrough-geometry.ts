@@ -15,7 +15,9 @@ const SECTION_SEL = '[data-guide-section], [data-guide-card], section, form, fie
 export const visible = (el: Element | null): el is HTMLElement => {
   if (!el) return false;
   const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0;
+  const style = getComputedStyle(el);
+  return r.width > 1 && r.height > 1 && style.visibility !== 'hidden' && style.visibility !== 'collapse'
+    && !el.closest('.sr-only,[hidden],[aria-hidden="true"]');
 };
 
 export function queryVisible(sel: string, root: ParentNode = document): HTMLElement | null {
@@ -41,7 +43,7 @@ export function queryVisible(sel: string, root: ParentNode = document): HTMLElem
 /** A question can name a whole section; the cursor still points at a meaningful element inside it. */
 export function focusTarget(el: HTMLElement): HTMLElement {
   if (el.matches('button, a, input, textarea, select, label, [role="button"]') || el.getBoundingClientRect().height < 160) return el;
-  return queryVisible('[data-guide-anchor], h2, h3, h4, legend, label, p, input, textarea, button', el) ?? el;
+  return queryVisible('[data-guide-anchor], h2, h3, h4, legend, label, input, textarea, p, button', el) ?? el;
 }
 
 export function band(vp: Viewport): Rect {
@@ -66,7 +68,7 @@ export function resolveSection(target: HTMLElement, spec: string | undefined, vp
   if (spec) {
     let found: HTMLElement | null = null;
     try { found = spec.startsWith('^') ? target.closest<HTMLElement>(spec.slice(1)) : queryVisible(spec); } catch { found = null; }
-    if (visible(found) && !isPageRoot(found)) {
+    if (visible(found) && found.contains(target) && !isPageRoot(found)) {
       if (fits(found)) return found;
       if (found.contains(target)) stop = found; // too tall: choose a logical subsection inside it
     }
@@ -150,11 +152,14 @@ export function chooseDock(vp: Viewport, w: number, h: number, section: Rect | n
   return best;
 }
 
-/** The exact interior point the cursor tip rests on. */
+/** Keep the arrow body below the label; buttons use their lower right corner. */
 export function aimPoint(target: Rect, el: Element | null): Point {
-  const field = !!el && el.matches('input, textarea, select, [contenteditable="true"]');
-  const x = field ? target.left + Math.min(28, target.width / 2) : target.left + Math.min(target.width * 0.5, Math.max(14, target.width * 0.32));
-  const y = target.top + Math.min(target.height * 0.58, Math.max(10, target.height * 0.5));
+  const button = !!el && el.matches('button, [role="button"], a');
+  const left = target.left + Math.min(2, target.width / 2);
+  const wanted = button ? target.left + target.width - Math.min(2, target.width / 2) : left;
+  const room = typeof window === 'undefined' ? Infinity : window.innerWidth - CURSOR_W - 8;
+  const x = Math.max(left, Math.min(wanted, room));
+  const y = target.top + target.height - Math.min(1, target.height / 2);
   return { x, y };
 }
 

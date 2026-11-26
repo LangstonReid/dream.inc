@@ -5,6 +5,8 @@ import {mkdir,writeFile} from 'node:fs/promises';
 const {chromium}=createRequire(new URL('../../src/server/package.json',import.meta.url))('playwright');
 const origin=process.env.DEMO_TEST_ORIGIN??'http://127.0.0.1:80';
 const out='generated-artifacts/demo-walkthrough';
+const focusGap=process.env.DEMO_WALK_FOCUS==='gap';
+const reportName=focusGap?'gap-report':'report';
 await mkdir(out,{recursive:true});
 const sizes=[{width:1512,height:789},{width:1280,height:720},{width:375,height:812}]
   .filter(v=>!process.env.DEMO_WALK_WIDTH||v.width===Number(process.env.DEMO_WALK_WIDTH));
@@ -20,14 +22,42 @@ async function snapshot(p){
     const widget=document.querySelector('[data-testid="guide-widget"]');
     const cursor=document.querySelector('[data-testid="guide-cursor"]');
     const ring=document.querySelector('[data-testid="guide-section-ring"]');
+    const target=document.querySelector('[data-guide-cursor-target="true"]');
     const overlap=(a,b)=>!a||!b?0:Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
     const w=box(widget),c=box(cursor),r=box(ring);
     const img=cursor?.querySelector('img');
+    const image=box(img),targetBox=box(target);
+    const body=image?{x:image.x+3,y:image.y+6,w:image.w-6,h:image.h-6}:null;
+    const textRects=[];
+    const textScope=target?.closest('[data-tour="guide-supply-demand"]')??target;
+    const textBox=box(textScope);
+    if(textScope){
+      const walker=document.createTreeWalker(textScope,NodeFilter.SHOW_TEXT);
+      while(walker.nextNode()){
+        if(!walker.currentNode.textContent.trim()||walker.currentNode.parentElement.closest('.sr-only,[hidden],[aria-hidden="true"]'))continue;
+        const range=document.createRange();range.selectNodeContents(walker.currentNode);
+        // Font ranges include unpainted ascender/descender leading beyond their CSS line boxes.
+        for(const rr of range.getClientRects()){
+          const x=Math.max(rr.x,textBox.x),y=Math.max(rr.y,textBox.y);
+          const right=Math.min(rr.right,textBox.x+textBox.w),bottom=Math.min(rr.bottom,textBox.y+textBox.h);
+          if(right>x&&bottom>y)textRects.push({x,y,w:right-x,h:bottom-y});
+        }
+      }
+    }
+    const chapters=[...document.querySelectorAll('[data-testid="guide-chapters"] li')].map(box);
     return{phase:layer?.dataset.phase,step:layer?.dataset.stepId,beat:layer?.dataset.beatId,
       action:layer?.dataset.action,title:document.querySelector('[data-testid="guide-pointer-title"]')?.textContent,
       body:document.querySelector('[data-testid="guide-pointer-body"]')?.textContent,
       fits:document.querySelector('[data-testid="guide-fits"]')?.textContent,
-      widget:w,cursor:c,ring:r,dock:widget?.dataset.dock,
+      widget:w,cursor:c,ring:r,dock:widget?.dataset.dock,target:targetBox,
+      tip:image?{x:image.x+1.5,y:image.y+1}:null,
+      targetButton:target?.matches('button,[role="button"],a'),
+      targetLabel:target?.closest('li[aria-label]')?.getAttribute('aria-label'),
+      targetText:target?.textContent,
+      bodyTextOverlap:textRects.reduce((n,t)=>n+overlap(body,t),0),
+      chaptersOneLine:chapters.every(c=>Math.abs(c.y-chapters[0].y)<1),
+      chapterOverflow:(document.querySelector('[data-testid="guide-chapters"]')?.scrollWidth??0)>(document.querySelector('[data-testid="guide-chapters"]')?.clientWidth??0)+1,
+      showMeOpen:!!document.querySelector('[data-testid="show-me-panel"]'),
       ringOverlap:overlap(w,r),cursorOverlap:overlap(w,c),width:innerWidth,height:innerHeight,
       imageReady:!!img?.complete&&img.naturalWidth>0,
       pointerEvents:layer?getComputedStyle(layer).pointerEvents:null,
@@ -58,10 +88,26 @@ async function verify(p,label){
   assert(s.cursorOverlap<=1,`${label}: widget covers cursor`);
   assert(words(s.body)<=30,`${label}: body has ${words(s.body)} words`);
   assert(s.fits?.startsWith('Where this fits:'),`${label}: missing platform context`);
+  assert(!s.showMeOpen,`${label}: Show me panel stayed open`);
+  assert(s.chaptersOneLine&&!s.chapterOverflow,`${label}: chapter labels wrapped or overflowed`);
   assert(!/\u2014|\b(?:AI|algorithm|model|generated)\b/i.test(`${s.title} ${s.body} ${s.fits}`),`${label}: prohibited copy`);
   if(s.width<768){assert.equal(s.cursor,null,`${label}: mobile cursor`);assert.equal(s.dock,'sheet');}
   else{assert(s.cursor&&s.imageReady,`${label}: supplied cursor image not loaded`);assert(Math.abs(s.cursor.w-34)<1);}
-  if(s.cursor)assert(s.cursor.x+1.5>=s.ring.x-1&&s.cursor.x+1.5<=s.ring.x+s.ring.w+1&&s.cursor.y+1>=s.ring.y-1&&s.cursor.y+1<=s.ring.y+s.ring.h+1,`${label}: cursor tip is outside its highlighted section`);
+   if(s.cursor){
+     assert(s.tip.x>=s.ring.x-1&&s.tip.x<=s.ring.x+s.ring.w+1&&s.tip.y>=s.ring.y-1&&s.tip.y<=s.ring.y+s.ring.h+1,`${label}: cursor tip is outside its highlighted section`);
+     assert(s.target,`${label}: no real bound target`);
+     assert(s.tip.y>=s.target.y+s.target.h-5&&s.tip.y<=s.target.y+s.target.h+1,`${label}: cursor is not below the label`);
+     const left=s.target.x+Math.min(2,s.target.w/2);
+     const expected=s.targetButton?Math.max(left,Math.min(s.target.x+s.target.w-Math.min(2,s.target.w/2),s.width-34-8)):left;
+     assert(Math.abs(s.tip.x-expected)<1.5,`${label}: wrong cursor corner`);
+     assert(s.bodyTextOverlap<=1,`${label}: cursor body covers target text`);
+   }
+   if(s.step==='gap'||s.step==='q-needs'){
+     const topic=s.beat==='wanted'?'Career introductions':'Language exchange';
+     const expectedTopic=s.step==='q-needs'?'Career introductions':topic;
+     assert(s.targetLabel?.startsWith(expectedTopic+':'),`${label}: wrong chart row for ${s.beat}`);
+     if(expectedTopic==='Career introductions')assert(s.targetLabel.includes('8 wanted, 1 offered'),`${label}: career gap numbers`);
+   }
   assert(await p.getByTestId('guide-pointer-next').isEnabled(),`${label}: Next disabled`);
   results.push({label,...s});
   console.log(`PASS ${label}: ${s.step}/${s.beat}, ${s.dock}`);
@@ -88,7 +134,7 @@ async function advance(p,key){
 }
 try{
   for(const viewport of sizes)for(const pack of packs)for(const role of roles){
-    const ctx=await browser.newContext({viewport,reducedMotion:'reduce'});
+    const ctx=await browser.newContext({viewport,reducedMotion:process.env.DEMO_WALK_MOTION??'no-preference'});
     ctx.setDefaultTimeout(15000);
     await ctx.route('**/*',route=>{
       const req=route.request(),u=new URL(req.url());
@@ -114,6 +160,30 @@ try{
     for(const step of model.steps)for(const b of step.beats){
       assert(words(b.body)<=30,`${label}: ${step.id}/${b.id} copy exceeds30 words`);
     }
+    if(focusGap){
+      assert(pack.endsWith('coliving')&&role==='organizer','Gap focus requires the coliving organizer filter');
+      await p.evaluate(async index=>(await import('/src/components/demo/demo-config.ts')).setTour(t=>({...t,step:index})),model.steps.findIndex(s=>s.id==='gap'));
+      await p.waitForFunction(()=>document.querySelector('[data-testid="guide-pointer-layer"]')?.dataset.stepId==='gap');
+      for(const beat of ['wanted','offered']){
+        const s=await verify(p,`${label} focused ${beat}`);
+        assert.equal(s.beat,beat);
+        await p.screenshot({path:`${out}/coliving-${role}-${viewport.width}-gap-${beat}.png`});
+        if(beat==='wanted')await advance(p,`${s.step}/${s.beat}`);
+      }
+      await p.keyboard.press('Escape');
+      await p.getByTestId('button-role-toggle').click();
+      await p.getByTestId('show-me-needs').click();
+      await verify(p,`${label} focused answer needs`);
+      await ctx.close();
+      await writeFile(`${out}/${reportName}.json`,JSON.stringify({results,errors,forbidden,failures},null,2));
+      continue;
+    }
+    if(pack.endsWith('coliving')&&role==='attendee'){
+      const beyond=model.steps.findIndex(s=>s.id==='beyond'),recap=model.steps.findIndex(s=>s.id==='together');
+      assert(beyond>=0&&beyond<recap,`${label}: wider community must come before recap`);
+      assert(model.steps[beyond].beats.some(b=>b.id==='house'&&b.body.includes('Cedar House')));
+      assert(model.steps[beyond].beats.some(b=>b.id==='alumni'&&b.body.includes('Paris')));
+    }
     const reached=new Set();
     let storySeen=false,closed=false;
     for(let turn=0;turn<75;turn++){
@@ -134,6 +204,9 @@ try{
       assert.equal(s.chapterCount,5,`${label}: chapter row`);
       assert(!/\/(?:events\/e3|onboard\?e=e3)/.test(p.url()),`${label}: tour did not start in first community`);
       const key=`${s.step}/${s.beat}`;
+       if(pack.endsWith('coliving')&&s.step==='beyond'){
+         assert(s.targetText?.includes(s.beat==='house'?'Cedar House':'Paris'),`${label}: wider-community person is not actually displayed`);
+       }
       assert(!reached.has(key),`${label}: repeated beat ${key}`);reached.add(key);
       if(['invite','reason','gap','suggestions'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
       const beforeRow=pack.endsWith('coliving')&&s.step==='suggestions'&&s.beat==='accept'
@@ -162,7 +235,7 @@ try{
     assert((await p.locator('meta[name="robots"]').getAttribute('content')).includes('noindex'));
     assert.equal(await p.getByText('Super Admin',{exact:true}).count(),0);
     await ctx.close();
-    await writeFile(`${out}/report.json`,JSON.stringify({results,errors,forbidden,failures},null,2));
+    await writeFile(`${out}/${reportName}.json`,JSON.stringify({results,errors,forbidden,failures},null,2));
   }
   assert.deepEqual(errors,[],'Browser console errors');
   assert.deepEqual(forbidden,[],'Production, email or mutation requests');

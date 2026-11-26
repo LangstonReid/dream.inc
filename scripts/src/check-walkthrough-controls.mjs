@@ -49,8 +49,10 @@ try{
   await p.keyboard.press('Escape');check('Escape exits',await p.getByTestId('guide-widget').count()===0);
   // Observe real rendered cursor frames, not just the path helper.
   await p.emulateMedia({reducedMotion:'no-preference'});
-  await p.evaluate(async()=>{(await import('/src/components/demo/demo-config.ts')).startTour('attendee');});
+  await p.getByTestId('button-role-toggle').click();
+  await p.getByTestId('button-start-tour').click();
   await settled();
+  check('Starting a tour closes Show me',await p.getByTestId('show-me-panel').count()===0);
   await p.evaluate(()=>{
     window.__walkFrames=[];
     const end=performance.now()+2300;
@@ -66,8 +68,19 @@ try{
   const a=moving[0],z=moving.at(-1),d=Math.hypot(z.x-a.x,z.y-a.y);
   check('The rendered flight is curved',d>20&&moving.some(v=>Math.abs((z.x-a.x)*(a.y-v.y)-(a.x-v.x)*(z.y-a.y))/d>1));
   await p.screenshot({path:`${out}/controls-cursor.png`});
+  await p.evaluate(()=>{
+    window.__pageFrames=[];const end=performance.now()+2600;
+    const sample=()=>{const l=document.querySelector('[data-testid="guide-pointer-layer"]'),c=document.querySelector('[data-testid="guide-cursor"]');if(l&&c){const r=c.getBoundingClientRect();window.__pageFrames.push({phase:l.dataset.phase,step:l.dataset.stepId,x:r.x,y:r.y,opacity:Number(getComputedStyle(c).opacity),path:location.pathname});}if(performance.now()<end)requestAnimationFrame(sample);};requestAnimationFrame(sample);
+  });
+  await p.getByTestId('guide-pointer-next').click();
+  await p.waitForFunction(()=>document.querySelector('[data-testid="guide-pointer-layer"]')?.dataset.stepId==='questions');
+  await settled();await p.waitForTimeout(1600);
+  const pageFrames=await p.evaluate(()=>window.__pageFrames);
+  check('Page changes never flash the cursor at the window origin',pageFrames.every(f=>f.opacity<0.05||f.x>20||f.y>20));
+  check('Page changes fade rather than fly across pages',pageFrames.filter(f=>f.step==='questions').every(f=>f.phase!=='travelling'));
+  check('The new page becomes ready for Next',await p.getByTestId('guide-pointer-next').isEnabled());
   await p.keyboard.press('Escape');
   check('No production, email or mutation requests',blocked.length===0);
   check('No browser errors',errors.length===0);
-  await writeFile(`${out}/controls.json`,JSON.stringify({checks,errors,blocked,moving},null,2));
+  await writeFile(`${out}/controls.json`,JSON.stringify({checks,errors,blocked,moving,pageFrames},null,2));
 }finally{await browser.close();}

@@ -8,6 +8,8 @@
   transition: transform 320ms cubic-bezier(.2,.7,.2,1), width 320ms cubic-bezier(.2,.7,.2,1), height 320ms cubic-bezier(.2,.7,.2,1);
   animation: wt-fade 260ms ease-out;
 }
+.wt-layer[data-phase='settled'] .wt-section,
+.wt-layer[data-phase='acting'] .wt-section { transition: opacity 200ms ease; }
 
 .wt-cursor { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; transition: opacity 240ms ease; }
 .wt-cursor img { display: block; width: 100%; height: 100%; user-select: none; filter: drop-shadow(0 3px 5px rgba(29,17,7,0.22)); transform-origin: 1.5px 1px; transition: transform 140ms ease-out; }
@@ -27,13 +29,13 @@
   padding: 18px 20px 14px; border-radius: 20px; background: var(--paper);
   border: 1px solid color-mix(in srgb, var(--dream-purple) 25%, var(--line));
   box-shadow: 0 24px 60px -18px rgba(29,17,7,0.32);
-  transition: transform 300ms cubic-bezier(.2,.7,.2,1), opacity 200ms ease;
+  transition: opacity 200ms ease;
 }
 .wt-widget[data-ready='false'] { opacity: 0; }
 .wt-widget[data-dock='sheet'] { left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: 48dvh; border-radius: 20px 20px 0 0; transform: none; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 
-.wt-chapters { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-right: 30px; margin-bottom: 12px; list-style: none; }
-.wt-chapters li { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--ink-muted) 60%, var(--paper)); transition: color 200ms ease; }
+.wt-chapters { display: flex; flex-wrap: nowrap; gap: 6px; padding-right: 24px; margin-bottom: 12px; list-style: none; }
+.wt-chapters li { white-space: nowrap; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: color-mix(in srgb, var(--ink-muted) 60%, var(--paper)); transition: color 200ms ease; }
 .wt-chapters li[data-done='true'] { color: var(--ink-muted); }
 .wt-chapters li[data-on='true'] { color: var(--dream-purple); }
 .wt-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

@@ -13,7 +13,7 @@ export type StageRelated = { id: string; label: string; onSelect: () => void };
 export type StageProps = {
   beatKey: string; beat: Beat; beatIndex: number; beatCount: number; stepId: string;
   label: string; chapters: string[]; chapterIndex: number; stepIndex: number; stepCount: number; fits: string;
-  detached: boolean; paused: boolean; playing: boolean;
+  detached: boolean; transitioning: boolean; pageKey: string; paused: boolean; playing: boolean;
   onNext: () => void; onBack?: () => void; onSkip: () => void; onResume: () => void; onPlayToggle: () => void; onHover?: (v: boolean) => void;
   onPinRow?: (row: HTMLElement) => void; related?: StageRelated[]; nextLabel?: string; control: MutableRefObject<StageControl | null>;
 };
@@ -54,6 +54,10 @@ export function WalkthroughStage(p: StageProps) {
   const destRef = useRef<Point | null>(null);
   const phaseRef = useRef<Phase>('seeking');
   const sectionStepRef = useRef('');
+  const pageRef = useRef(p.pageKey);
+  const fadeArrival = useRef(false);
+  const fadeStarted = useRef(0);
+  const bindingRun = useRef(0);
   const alive = useRef(true);
   const done = useRef(false);
   const timers = useRef<number[]>([]);
@@ -70,6 +74,16 @@ export function WalkthroughStage(p: StageProps) {
     lastPos = pt;
     if (cursorRef.current) cursorRef.current.style.transform = `translate3d(${pt.x - HOTSPOT.x}px, ${pt.y - HOTSPOT.y}px, 0)`;
   };
+  const bindTarget = (el: HTMLElement | null) => {
+    targetRef.current?.removeAttribute('data-guide-cursor-target');
+    targetRef.current = el;
+    el?.setAttribute('data-guide-cursor-target', 'true');
+  };
+  useLayoutEffect(() => {
+    if (lastPos) placeCursor(lastPos);
+    // Restore the last transform before the first paint, never at the window origin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const widgetSize = () => ({ w: widgetRef.current?.offsetWidth ?? 360, h: widgetRef.current?.offsetHeight ?? 260 });
 
   const parkPoint = (vp = readViewport(), d: Dock = dock): Point => {
@@ -93,7 +107,10 @@ export function WalkthroughStage(p: StageProps) {
     setDock(d); setSection(s); setBox(dockRect(d, vp, w, h));
     const root = document.documentElement;
     root.style.setProperty('--wt-sheet-h', `${m ? Math.ceil(h) : 0}px`);
-    if (moveCursor && !m) placeCursor(cb.current.paused ? parkPoint(vp, d) : aim ?? parkPoint(vp, d));
+    if (moveCursor && !m) {
+      if (cb.current.paused) placeCursor(parkPoint(vp, d));
+      else if (aim) placeCursor(aim);
+    }
   };
 
   const travel = () => {
@@ -101,6 +118,17 @@ export function WalkthroughStage(p: StageProps) {
     const to = destRef.current;
     if (!to || isMobile()) { setPhase('settled'); return; }
     if (cb.current.paused) { placeCursor(parkPoint()); setPhase('settled'); return; }
+    if (fadeArrival.current) {
+      // Finish fading at the old position before placing the hidden cursor at the new target.
+      const remaining = reducedMotion() ? 0 : Math.max(0, 260 - (performance.now() - fadeStarted.current));
+      later(() => {
+        update(false);
+        if (destRef.current) placeCursor(destRef.current);
+        fadeArrival.current = false;
+        frame(() => setPhase('settled'));
+      }, remaining);
+      return;
+    }
     const pill = document.querySelector('[data-tour="guide-origin"]');
     const from = lastPos ?? (pill ? { x: rectOf(pill).left + 20, y: rectOf(pill).top } : { x: window.innerWidth - 60, y: window.innerHeight - 60 });
     if (reducedMotion() || Math.hypot(to.x - from.x, to.y - from.y) < 2) { placeCursor(to); setPhase('settled'); return; }
@@ -115,7 +143,13 @@ export function WalkthroughStage(p: StageProps) {
   };
 
   useEffect(() => {
-    alive.current = true; done.current = false; targetRef.current = null; sectionRef.current = null;
+    const run = ++bindingRun.current;
+    alive.current = true; done.current = false; bindTarget(null); sectionRef.current = null;
+    if (p.transitioning || pageRef.current !== p.pageKey) {
+      if (!fadeArrival.current) fadeStarted.current = performance.now();
+      fadeArrival.current = true;
+    }
+    pageRef.current = p.pageKey;
     let raised: { node: HTMLElement; bottom: string } | undefined;
     const restoreRaised = () => { if (raised) raised.node.style.bottom = raised.bottom; };
     setRipple(null); setPress(false); setUsingFallback(false);
@@ -129,7 +163,9 @@ export function WalkthroughStage(p: StageProps) {
       return () => { alive.current = false; clearAll(); };
     }
     setPhase('seeking');
+    if (p.transitioning) return () => { alive.current = false; clearAll(); };
     let tries = 0;
+    let observeTargets = () => {};
     const look = () => {
       let el = queryVisible(beat.target), fb = false;
       if (!el && beat.fallback && tries > 6) { el = queryVisible(beat.fallback); fb = !!el; }
@@ -145,13 +181,14 @@ export function WalkthroughStage(p: StageProps) {
           break;
         }
       }
-      targetRef.current = el; setUsingFallback(fb);
+      bindTarget(el); setUsingFallback(fb);
       if (beat.pinRow) { const row = el.closest<HTMLElement>('[data-tour="guide-match-row"]'); if (row) cb.current.onPinRow?.(row); }
       const vp = readViewport();
       const m = isMobile();
       const { w, h } = widgetSize();
       const sec = resolveSection(el, beat.section, vp, h);
       sectionRef.current = sec;
+      observeTargets();
       const s = rectOf(sec), t = rectOf(el);
       const reserve = needsBottomReserve(s, vp, { w, h }, m) ? h + 12 : 0;
       document.documentElement.style.setProperty('--wt-reserve', `${reserve}px`);
@@ -164,32 +201,37 @@ export function WalkthroughStage(p: StageProps) {
         waitStable(() => rectOf(sec), travel, reduce, frame);
       } else frame(travel);
     };
-    look();
-
     const onMove = () => frame(() => {
+      if (run !== bindingRun.current) return;
       const ph = phaseRef.current;
       if (ph === 'travelling' || ph === 'scrolling' || ph === 'seeking') { if (ph === 'travelling') update(false); return; }
       if (targetRef.current && !targetRef.current.isConnected) {
         let again = queryVisible(beat.target) ?? (beat.fallback ? queryVisible(beat.fallback) : null);
         if (again && (beat.action ?? 'point') === 'point') again = focusTarget(again);
-        if (again) { targetRef.current = again; sectionRef.current = resolveSection(again, beat.section, readViewport(), widgetSize().h); }
+        if (again) { bindTarget(again); sectionRef.current = resolveSection(again, beat.section, readViewport(), widgetSize().h); observeTargets(); }
       }
       update(ph !== 'acting');
     });
-    const mo = new MutationObserver(() => { if (targetRef.current && !targetRef.current.isConnected) onMove(); });
+    const mo = new MutationObserver(onMove);
     mo.observe(document.body, { childList: true, subtree: true });
     const ro = new ResizeObserver(onMove);
+    observeTargets = () => {
+      if (targetRef.current) ro.observe(targetRef.current);
+      if (sectionRef.current) ro.observe(sectionRef.current);
+    };
     if (widgetRef.current) ro.observe(widgetRef.current);
     window.addEventListener('scroll', onMove, true);
     window.addEventListener('resize', onMove);
     window.visualViewport?.addEventListener('resize', onMove);
+    look();
+    document.fonts?.ready.then(() => { if (alive.current && run === bindingRun.current) onMove(); });
     return () => {
-      alive.current = false; clearAll(); restoreRaised(); mo.disconnect(); ro.disconnect();
+      alive.current = false; clearAll(); bindTarget(null); restoreRaised(); mo.disconnect(); ro.disconnect();
       window.removeEventListener('scroll', onMove, true); window.removeEventListener('resize', onMove);
       window.visualViewport?.removeEventListener('resize', onMove);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.beatKey, p.detached]);
+  }, [p.beatKey, p.detached, p.transitioning, p.pageKey, beat.target, beat.section, beat.fallback, beat.action]);
 
   useEffect(() => () => {
     const r = document.documentElement;
@@ -204,7 +246,7 @@ export function WalkthroughStage(p: StageProps) {
   }, [phase, p.beatKey]);
 
   const next = () => {
-    if (done.current || phase === 'acting') return;
+    if (done.current || p.transitioning || ['acting', 'seeking', 'scrolling', 'travelling'].includes(phase)) return;
     const el = targetRef.current;
     const ready = phase === 'settled' && !p.paused && !!el?.isConnected;
     if (action === 'point' || !ready || !el) { done.current = true; cb.current.onNext(); return; }
@@ -245,7 +287,7 @@ export function WalkthroughStage(p: StageProps) {
 
   if (typeof document === 'undefined') return null;
   const hover = (v: boolean) => { setHovered(v); cb.current.onHover?.(v); };
-  const ringOn = !!section && !p.detached && phase !== 'missing';
+  const ringOn = !!section && !p.detached && !p.transitioning && phase !== 'missing';
   const pad = 8;
   const missing = phase === 'missing';
   const title = missing ? 'This part is not showing yet' : beat.title;
@@ -262,7 +304,7 @@ export function WalkthroughStage(p: StageProps) {
       {!mobile && (
         <div ref={cursorRef} className="wt-cursor" data-testid="guide-cursor" aria-hidden data-press={press ? 'true' : 'false'}
           data-state={p.paused || p.detached ? 'aside' : phase === 'travelling' ? 'moving' : 'still'}
-          style={{ width: CURSOR_W, height: CURSOR_H, opacity: lastPos || phase === 'travelling' || phase === 'settled' || phase === 'acting' ? undefined : 0 }}>
+          style={{ width: CURSOR_W, height: CURSOR_H, opacity: !p.transitioning && ['travelling', 'settled', 'acting', 'detached'].includes(phase) ? undefined : 0 }}>
           <div className="wt-bob"><img src={cursorSrc} alt="" width={CURSOR_W} height={CURSOR_H} draggable={false} /></div>
         </div>
       )}
@@ -302,7 +344,7 @@ export function WalkthroughStage(p: StageProps) {
             {p.playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
             {p.playing && !hovered && !p.paused && phase === 'settled' && <span className="wt-meter" key={`m-${p.beatKey}`} style={{ animationDuration: `${AUTOPLAY_MS}ms` }} aria-hidden />}
           </button>
-          <button type="button" className="wt-btn wt-next" onClick={next} disabled={p.detached || phase === 'acting' || phase === 'seeking' || phase === 'scrolling' || phase === 'travelling'} data-testid="guide-pointer-next">{p.nextLabel ?? 'Next'}</button>
+          <button type="button" className="wt-btn wt-next" onClick={next} disabled={p.detached || p.transitioning || phase === 'acting' || phase === 'seeking' || phase === 'scrolling' || phase === 'travelling'} data-testid="guide-pointer-next">{p.nextLabel ?? 'Next'}</button>
         </div>
         <button type="button" className="wt-x" onClick={() => { clearAll(); cb.current.onSkip(); }} aria-label="Close guide" data-testid="guide-widget-close"><X size={15} aria-hidden /></button>
       </div>

@@ -16,7 +16,7 @@ The coliving pack represents **Linden Houses in Brussels**, with residents aged 
 
 **How to apply:** Write residents as individuals with a job, a time in the house and distinct everyday or ambitious hopes. Do not replace names and places inside one shared prose template. Demand and supply should reveal believable gaps, not identical topic counts or the same three topic slots for everyone. A resident's five sample introductions should make cross-house and alumni value visible.
 
-Use British spelling in the coliving pack. Treat its tour as optional guidance: manual navigation or a role switch must minimise it to Show me with Resume, not force the viewer back or leave another role's card open. Welcome is once per browser and returns only through an explicit restart.
+Use British spelling in the coliving pack. Treat its tour as optional guidance: manual navigation or a role switch must pause it with Resume, not force the viewer back or leave another role's guidance running. Welcome is once per browser and returns only through an explicit restart.
 
 **Why:** The owner found a community-team closing card on resident pages and a repeating welcome on return visits.
 
@@ -26,11 +26,11 @@ For animated guide pointers, judge the complete movement separately from the fin
 
 **Why:** Percentage-based overshoot becomes conspicuous on cross-screen moves, and a late observation can miss the curve during ease-out. Responsive reflow can also move an otherwise correctly anchored target behind the fixed role bar.
 
-**How to apply:** Observe motion from its start, verify the resting arrow and bubble separately, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
+**How to apply:** Observe motion from its start, verify the resting arrow and section highlight together, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
 
 Both demo packs use the same three-part walkthrough: the supplied transparent cursor, a whole-section highlight, and a docked chapter widget. Show me answers use that same presentation. On mobile there is no cursor, only the highlight and bottom sheet. Closing pilot offers and the five-line platform loop are centred.
 
-**Why:** The owner replaced the attached purple pointer bubble with a cursor that explores the real interface while the corner widget tells the larger story.
+**Why:** The owner replaced the attached purple pointer bubble with a cursor that explores the real interface while the corner widget tells the larger story. After walking both coliving tours, the owner confirmed this combination works well.
 
 **How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep each pack's data and prose separate. Start tours in that pack's first community.
 
@@ -39,3 +39,9 @@ The widget must not cover the highlighted section or cursor. Scroll the section 
 **Why:** Earlier attached-bubble placement repeatedly covered content or detached from its target. The new cursor, section and separate widget replace that design, including the former 24px bubble rule.
 
 **How to apply:** Check both tours end to end in both packs at 1512x789, 1280x720 and 375px. Preserve real quote boxes and the viewer's own usable cursor. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists.
+
+Walkthrough copy explains what happens for people, not how the interface changes. Every "Where this fits:" line is a full sentence connecting the feature to the community loop.
+
+**Why:** The owner accepted the three-part presentation but rejected fragments and copy about a row staying in place instead of residents receiving an invitation.
+
+**How to apply:** Describe the benefit or next human outcome of each beat. Keep the cursor tip inside the highlighted section and the arrow body below labels. Across page changes, fade at the previous position and reappear at the new target instead of flying from a default window position.
