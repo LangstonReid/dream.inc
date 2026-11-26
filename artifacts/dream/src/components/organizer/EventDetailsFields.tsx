@@ -10,12 +10,12 @@ export function EventDetailsFields({value,set,locked=false}:{value:EditableEvent
   const field=(key:Exclude<keyof EditableEvent,'hostLine'>,label:string,placeholder:string,maxLength:number,type='text')=>
     <div>
       <label className="label" htmlFor={`${id}-${key}`}>{label}</label>
-      <input id={`${id}-${key}`} className="field" type={type} value={value[key]} maxLength={maxLength}
+      <input id={`${id}-${key}`} className="field" type={type} value={value[key]} maxLength={maxLength} data-tour={colivingDemo&&key==='name'?'guide-community-name':undefined}
         min={type==='date'?'1000-01-01':undefined} max={type==='date'?'9999-12-31':undefined}
         onChange={e=>set({...value,[key]:e.target.value})} placeholder={placeholder}
         data-testid={`input-${({name:'event-name',host:'host-name',eventDate:'event-date',dateOverride:'event-date-label',location:'event-location'})[key]}`} />
     </div>;
-  return <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5">
+  return <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5" data-guide-protect={colivingDemo?'true':undefined}>
     {field('name',colivingDemo?'Community name':'Event name',colivingDemo?'Your house or city community':'The Long Table',200)}
     <div className="grid gap-5 sm:grid-cols-2">{field('host',colivingDemo?'Community team contact':'Host name',colivingDemo?'Lena Hart':'Celia Marchetti',100)}{field('eventDate',colivingDemo?'Community date':'Event date','',10,'date')}</div>
     {field('dateOverride','Date label (optional)','For example, Saturday evening or Sample event',100)}

@@ -58,16 +58,16 @@ export function ColivingMatches(){
             </button></div>;
           })}
         </div>
-        {chosen&&person&&intro&&<section className="card min-w-0 self-start p-5 sm:p-7" data-tour="intro-consent">
+        {chosen&&person&&intro&&<section className="card min-w-0 self-start p-5 sm:p-7" data-tour="intro-consent" data-guide-protect="true">
           <div className="flex items-center gap-3"><Avatar name={person.name} size={48}/><div><h2 className="h3">{person.name}</h2><p className="mt-1 text-xs text-ink-muted">{[...new Set([colivingDetails(person.id)?.house,getEvent(state,chosen.eventId)?.name].filter(Boolean))].join(' · ')}</p></div></div>
           <p className="mt-4 text-sm text-ink-muted">{person.bio}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <InlineDemoInfo topic="consent"/>
             {intro.unlocked?<><Contact/><Link className="btn btn-accent w-full sm:w-auto" to={`/messages/${getThreads(state).find(t=>t.matchId===chosen.id)?.id??`cg-thread-${chosen.id}`}`}>Open conversation</Link></>
               :intro.accepted?<p className="rounded-xl bg-paper-2 p-4 text-sm" role="status">You said yes. Waiting on {firstName(person.name)}.</p>
-              :<><button type="button" className="btn btn-accent flex-1" onClick={accept} disabled={working}>{working?'Saving…':'Yes, introduce us'}</button><button className="btn btn-outline" onClick={()=>update(s=>({...s,passed:[...s.passed,chosen.id]}))}>Not now</button></>}
+              :<><button type="button" className="btn btn-accent flex-1" onClick={accept} disabled={working} data-tour="guide-intro-yes">{working?'Saving…':'Yes, introduce us'}</button><button className="btn btn-outline" onClick={()=>update(s=>({...s,passed:[...s.passed,chosen.id]}))}>Not now</button></>}
           </div>
-          <h3 className="eyebrow mt-7">Why this is a match <InlineDemoInfo topic="reason"/></h3><p className="mt-2 leading-relaxed">{reason}</p>
+          <h3 className="eyebrow mt-7" data-tour="guide-intro-result">Why this is a match <InlineDemoInfo topic="reason"/></h3><p className="mt-2 leading-relaxed" data-tour="guide-intro-reason">{reason}</p>
           <div className="mt-5 space-y-3">
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.aId==='p000'?'Your Dream':`${firstName(dreamer!.name)}’s Dream`}</p><p className="mt-2 text-sm">{dreamer?.dreamEntries?.[story?.dreamIndex??0]}</p></blockquote>
             <blockquote className="rounded-xl bg-paper-2 p-4"><p className="eyebrow">{chosen.bId==='p000'?'Your Give':`${firstName(giver!.name)}’s Give`}</p><p className="mt-2 text-sm">{giver?.giveEntries?.[story?.giveIndex??0]}</p></blockquote>
@@ -129,7 +129,7 @@ export function ColivingMessages(){
         <div className="mb-4 flex items-start justify-between gap-4"><label htmlFor="demo-alerts" className="text-sm">Email me when {firstName(person.name)} replies<span className="mt-1 block text-xs leading-relaxed text-ink-muted">One email at most every 10 minutes. You can turn this off anytime.</span></label><button id="demo-alerts" role="switch" aria-checked={alerts} type="button" className={`mt-1 h-6 w-11 shrink-0 rounded-full p-1 ${alerts?'bg-accent':'bg-line-strong'}`} onClick={()=>{update(s=>patchAccount(s,account.id,a=>({...a,notify:{...a.notify,newMessage:!alerts}})));setNotice(alerts?'Email alerts off.':'Email alerts on. Demo only, no email will be sent.');}}><span className={`block h-4 w-4 rounded-full bg-white transition-transform ${alerts?'translate-x-5':''}`}/></button></div>
         {notice&&<p className="mb-3 text-xs text-ink-muted" role="status">{notice}</p>}
         {!hasMine&&<p className="mb-2 text-xs text-ink-muted">A first message to get you started. Edit it or write your own.</p>}
-        <label className="sr-only" htmlFor="demo-message">Your message</label><textarea id="demo-message" rows={3} className="field resize-y" value={text} onChange={e=>setText(e.target.value)} placeholder={`Write to ${firstName(person.name)}`} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}/>
+        <label className="sr-only" htmlFor="demo-message">Your message</label><textarea id="demo-message" rows={3} className="field resize-y" data-tour="guide-composer" value={text} onChange={e=>setText(e.target.value)} placeholder={`Write to ${firstName(person.name)}`} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}/>
         <button className="btn btn-accent mt-3 min-h-12 w-full" disabled={!text.trim()} type="submit">Send</button>
       </form>
     </section>}

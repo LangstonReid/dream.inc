@@ -202,7 +202,7 @@ export function BackgroundStep({ draft, set, go, frame, ev }: StepProps) {
             placeholder={'Paste your experience here, for example:\nProduct Designer at Halden Health, 2019 to 2023\nLed redesign of the patient intake flow used by 40 clinics\nSkills: user research, Figma, design systems'}
             value={text}
             onChange={(e) => set((d) => ({ ...d, sourceText: e.target.value }))}
-            data-testid="input-source-text"
+            data-testid="input-source-text" data-tour={colivingDemo?'guide-background':undefined}
           />
           <p className="mt-1.5 flex justify-between gap-3 text-[12px] text-ink-muted">
             <span>Edit or delete anything that is wrong or private. Next, we sort it into sections for you to check.</span>

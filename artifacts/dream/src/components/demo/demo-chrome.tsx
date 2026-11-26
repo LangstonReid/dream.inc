@@ -8,15 +8,7 @@ import { cn } from '@/lib/utils';
 import { DEMO_ADMIN_ENABLED, DEMO_START_PATH } from '@/lib/runtime-mode';
 import { COLIVING, HELP, OPERATOR, ROLE_INFO, clearPackPractice, demoRoleFor, equivalentPath, markSeen, screenOf, setTour, startTour, tourSteps, useTour, type DemoRole } from './demo-config';
 import { CopyDemoLink, DemoTour, DemoWelcome } from './demo-tour';
-import { GuidePointer, type GuidePointerStep } from './guide-pointer';
-
-const POINTER_STEP: GuidePointerStep = {
-  id: 'suggested-introductions',
-  target: '[data-tour="waiting-suggestion-accept"]',
-  title: 'Suggested introductions',
-  body: 'Review this suggestion, then press Next to accept it for this fictional community.',
-  click: true,
-};
+import { ColivingGuide } from './coliving-guide';
 
 function ensureRobots() {
   if (typeof document === 'undefined') return;
@@ -35,18 +27,6 @@ export function DemoChrome() {
   const helpId = useId();
   const guideRef = useRef<HTMLDivElement>(null);
   const role = demoRoleFor(pathname);
-  const pointerFlag = COLIVING && new URLSearchParams(search).get('pointer') === '1';
-  const pointerPage = role === 'organizer' && /^\/org\/events\/[^/]+$/.test(pathname)
-    && new URLSearchParams(search).get('tab') === 'matches';
-  const pointerKey = `${pathname}${search}`;
-  const [pointerDismissedAt, setPointerDismissedAt] = useState<string | null>(null);
-  const closePointer = () => setPointerDismissedAt(pointerKey);
-  const leavePointer = () => {
-    if (!pointerFlag) return;
-    const next = new URLSearchParams(search);
-    next.delete('pointer');
-    nav(`${pathname}${next.size ? `?${next}` : ''}`, { replace: true });
-  };
   const events = getEvents(state);
   const account = currentAccount(state);
   const routeId = pathname.match(/^\/org\/events\/([^/?]+)/)?.[1];
@@ -88,7 +68,7 @@ export function DemoChrome() {
     if (routeId && routeId !== 'new') nav(`/org/events/${id}${search}`);
     else if (pathname.startsWith('/i/') && ev?.token) nav(`/i/${ev.token}${search}`);
   };
-  const onTourRole = (r: DemoRole) => syncCommunity(activeId, r);
+  const onTourRole = (r: DemoRole,scope?:string) => syncCommunity(scope??activeId, r);
   const threadId = getThreads(state).find(t=>account?.threadIds.includes(t.id)&&getMatches(state).find(m=>m.id===t.matchId)?.eventId===activeId)?.id;
 
   const info = ROLE_INFO[role];
@@ -133,7 +113,7 @@ export function DemoChrome() {
         </div>
       </header>
 
-      <div className="demo-guide" ref={guideRef} data-testid="role-switcher">
+      {!COLIVING&&<div className="demo-guide" ref={guideRef} data-testid="role-switcher">
         {guideOpen && (
           <div className="demo-guide-panel demo-rise" role="dialog" aria-label="Demo guide" onKeyDown={(e) => { if (e.key === 'Escape') { setGuideOpen(false); guideRef.current?.querySelector<HTMLElement>('[data-testid="button-role-toggle"]')?.focus(); } }}>
             <div className="flex items-start justify-between gap-3">
@@ -160,8 +140,8 @@ export function DemoChrome() {
             </ul>
             <div className="mt-3 grid gap-2 border-t border-line pt-3">
               {DEMO_ADMIN_ENABLED&&<><Link className="demo-btn" to="/admin" onClick={()=>setGuideOpen(false)}>Super Admin overview</Link><Link className="demo-btn" to="/admin/matching" onClick={()=>setGuideOpen(false)}>Super Admin matching desk</Link></>}
-              <button type="button" className="demo-btn demo-btn-primary" onClick={() => { if(COLIVING)setTour(t=>({...t,welcomed:false,active:false}));else {onTourRole(role);startTour(role);} leavePointer(); setGuideOpen(false); }} data-testid="button-restart-tour"><RotateCcw size={14} aria-hidden />Restart {info.label.toLowerCase()} tour</button>
-              <button type="button" className="demo-btn" onClick={() => { const o: DemoRole = role === 'attendee' ? 'organizer' : 'attendee'; onTourRole(o); startTour(o); leavePointer(); setGuideOpen(false); }}>Take the {ROLE_INFO[role === 'attendee' ? 'organizer' : 'attendee'].label.toLowerCase()} tour</button>
+              <button type="button" className="demo-btn demo-btn-primary" onClick={() => { onTourRole(role);startTour(role);setGuideOpen(false); }} data-testid="button-restart-tour"><RotateCcw size={14} aria-hidden />Restart {info.label.toLowerCase()} tour</button>
+              <button type="button" className="demo-btn" onClick={() => { const o: DemoRole = role === 'attendee' ? 'organizer' : 'attendee'; onTourRole(o); startTour(o); setGuideOpen(false); }}>Take the {ROLE_INFO[role === 'attendee' ? 'organizer' : 'attendee'].label.toLowerCase()} tour</button>
               {COLIVING && <CopyDemoLink testId="button-copy-demo-link-guide" />}
               <button type="button" className="tlink justify-self-start text-[12px]" onClick={() => { reset(); clearPackPractice(); setGuideOpen(false); nav(DEMO_START_PATH); }}>Reset fictional data</button>
             </div>
@@ -170,12 +150,10 @@ export function DemoChrome() {
         <button type="button" onClick={() => setGuideOpen((v) => !v)} aria-expanded={guideOpen} className={cn('demo-guide-toggle', guideOpen && 'is-open')} data-tour={COLIVING?'guide-origin':undefined} data-testid="button-role-toggle">
           <Compass size={16} aria-hidden />Guide<span className="demo-guide-count">{seenCount}/{checklist.length}</span>
         </button>
-      </div>
+      </div>}
 
-      {!pointerFlag && <><DemoWelcome onRole={onTourRole} />
-      <DemoTour eventId={activeId} token={active?.token} threadId={threadId} onRole={onTourRole} /></>}
-      {pointerFlag && pointerPage && pointerDismissedAt !== pointerKey &&
-        <GuidePointer key={pointerKey} step={POINTER_STEP} stepIndex={0} stepCount={1} onNext={closePointer} onClose={closePointer} />}
+      <DemoWelcome onRole={onTourRole} />
+      {COLIVING?<ColivingGuide eventId={activeId} token={active?.token} threadId={threadId} onRole={onTourRole}/>:<DemoTour eventId={activeId} token={active?.token} threadId={threadId} onRole={onTourRole}/>}
     </>
   );
 }

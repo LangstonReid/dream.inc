@@ -16,7 +16,7 @@ The coliving pack represents **Linden Houses in Brussels**, with residents aged 
 
 **How to apply:** Write residents as individuals with a job, a time in the house and distinct everyday or ambitious hopes. Do not replace names and places inside one shared prose template. Demand and supply should reveal believable gaps, not identical topic counts or the same three topic slots for everyone. A resident's five sample introductions should make cross-house and alumni value visible.
 
-Use British spelling in the coliving pack. Treat its tour as optional guidance: manual navigation or a role switch must minimise it to Guide, not force the viewer back or leave another role's card open. Welcome is once per browser and returns only through an explicit restart.
+Use British spelling in the coliving pack. Treat its tour as optional guidance: manual navigation or a role switch must minimise it to Show me with Resume, not force the viewer back or leave another role's card open. Welcome is once per browser and returns only through an explicit restart.
 
 **Why:** The owner found a community-team closing card on resident pages and a repeating welcome on return visits.
 
@@ -27,3 +27,9 @@ For animated guide pointers, judge the complete movement separately from the fin
 **Why:** Percentage-based overshoot becomes conspicuous on cross-screen moves, and a late observation can miss the curve during ease-out. Responsive reflow can also move an otherwise correctly anchored target behind the fixed role bar.
 
 **How to apply:** Observe motion from its start, verify the resting arrow and bubble separately, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
+
+The owner approved pointing guidance for both coliving roles instead of corner tour cards: a desktop pointer, a mobile target ring and bottom sheet, and role-specific questions under Show me. Closing pilot offers remain centred.
+
+**Why:** The walkthrough should feel like a colleague explaining the real interface, not a separate presentation over it.
+
+**How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result. Protect nearby controls as well as the target, and preserve independent exploration with Resume. Keep this guidance specific to the coliving pack.

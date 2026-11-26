@@ -177,7 +177,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
       )}
 
       {/* Layer 1: summary */}
-      <section className="card card-lg overflow-hidden" data-testid="card-summary">
+      <section className="card card-lg overflow-hidden" data-testid="card-summary" data-tour={colivingDemo?'guide-impact-summary':undefined}>
         <div className="h-1.5" style={{ background: primary }} />
         <div className="p-6 sm:p-10">
           <p className="eyebrow">{m.title} · {m.rangeLabel}</p>
@@ -265,9 +265,9 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
           <Small>{m.dreamThemes.slice(0, 3).map((theme) => `${theme.label}: ${theme.count} dreams`).join('. ')}.</Small>
         ) : (
           <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-            <div data-tour="insight-wanted">{colivingDemo&&<h3 className="mb-4 text-[15px] font-medium text-ink">What residents want</h3>}<ThemeBars themes={m.dreamThemes} color={accent} limit={6} quote={!shared} /></div>
+            <div data-tour="insight-wanted">{colivingDemo&&<h3 className="mb-4 text-[15px] font-medium text-ink" data-tour="guide-wanted">What residents want</h3>}<ThemeBars themes={m.dreamThemes} color={accent} limit={6} quote={!shared} /></div>
             <div data-tour="insight-offered">
-              <h3 className="text-[15px] font-medium text-ink">What people can offer</h3>
+              <h3 className="text-[15px] font-medium text-ink" data-tour={colivingDemo?'guide-offered':undefined}>What people can offer</h3>
               <div className="mt-4"><ThemeBars themes={m.giveThemes} color={primary} limit={5} quote={false} /></div>
             </div>
           </div>
@@ -352,7 +352,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
         <section className="flex flex-col gap-6" data-testid="section-actions">
           <div className="pt-4"><p className="eyebrow">What to do next</p><h2 className="h3 mt-2">A short list for this week</h2></div>
           <div className="grid items-start gap-5 xl:grid-cols-3">
-          <div className="card card-lg p-5 sm:p-8" data-testid="card-attention">
+          <div className="card card-lg p-5 sm:p-8" data-testid="card-attention" data-tour={colivingDemo?'guide-attention':undefined}>
             <h3 className="text-[18px] font-medium text-ink">People who need attention</h3>
             <p className="caption mt-1">Messages open as drafts you can copy or send yourself. Dream does not send email in this demo.</p>
             {m.attention.length === 0 ? <p className="mt-4 text-[15px] text-ink-muted">Everyone is on track. Nothing needs you right now.</p> : (
@@ -371,7 +371,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
             )}
           </div>
 
-          <div className="card card-lg p-5 sm:p-8" data-testid="card-connectors">
+          <div className="card card-lg p-5 sm:p-8" data-testid="card-connectors" data-tour={colivingDemo?'guide-contributors':undefined}>
             <h3 className="text-[18px] font-medium text-ink">People making the most introductions possible</h3>
             <p className="caption mt-1">Counted by accepted matches where this person was the one offering help.</p>
             {m.connectors.length === 0 ? <p className="mt-4 text-[15px] text-ink-muted">No accepted matches yet, so no connectors to thank.</p> : (

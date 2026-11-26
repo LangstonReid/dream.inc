@@ -67,7 +67,7 @@ function NorthStar({ value, onSave }: { value: string; onSave: (v: string) => vo
     return () => window.removeEventListener('resize', fit);
   }, [v]);
   return (
-    <section className="rounded-[20px] bg-accent p-5 text-accent-foreground sm:p-6">
+    <section className="rounded-[20px] bg-accent p-5 text-accent-foreground sm:p-6" data-tour={colivingDemo?'guide-main-goal':undefined}>
       <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] opacity-85"><Star size={13} /> North Star</p>
       <p id="p-ns-sub" className="mt-1.5 max-w-[56ch] text-[14px] leading-[1.5] opacity-90">What's your overarching goal for this stage of life? Let it guide your dreams.</p>
       <label htmlFor="p-ns" className="sr-only">North Star</label>
@@ -220,14 +220,14 @@ export default function Profile() {
 
         <div className="mt-4"><NorthStar value={p.northStar} onSave={(v) => edit((x) => ({ ...x, northStar: v }))} /></div>
 
-        <section className="mt-10" aria-labelledby="h-dreams">
-          <h2 id="h-dreams" className="h3">My {dreamsLabel.toLowerCase()} <InlineDemoInfo topic="Dreams"/></h2>
+        <section className="mt-10" aria-labelledby="h-dreams" data-guide-protect={colivingDemo?'true':undefined}>
+          <h2 id="h-dreams" className="h3" data-tour={colivingDemo?'guide-profile-dreams':undefined}>My {dreamsLabel.toLowerCase()} <InlineDemoInfo topic="Dreams"/></h2>
           <p className="mt-1 text-[14px] text-ink-muted">{colivingDemo?'Try editing a Dream here. Your practice stays in this browser; the sample introductions stay the same.':liveEnabled ? 'Your approved edits are saved to your account. Pick your 3 Dreams and pick your 3 Gives.' : 'Edits re-rank your matches right away.'}</p>
           <div className="mt-4"><ItemsSection title={dreamsLabel} kind="dream" items={p.dreams} placeholder={`One specific thing someone could help with for your ${dreamsLabel.toLowerCase()}`} onChange={(dreams) => edit((x) => ({ ...x, dreams }))} /></div>
         </section>
 
-        <section className="mt-10" aria-labelledby="h-gives">
-          <h2 id="h-gives" className="h3">My {givesLabel.toLowerCase()} <InlineDemoInfo topic="Gives"/></h2>
+        <section className="mt-10" aria-labelledby="h-gives" data-guide-protect={colivingDemo?'true':undefined}>
+          <h2 id="h-gives" className="h3" data-tour={colivingDemo?'guide-profile-gives':undefined}>My {givesLabel.toLowerCase()} <InlineDemoInfo topic="Gives"/></h2>
           {filled === 0 ? (
             <div className="mt-3 rounded-2xl border border-dashed border-line-strong p-4" data-testid="panel-gives-empty">
               <p className="text-[15px] font-medium text-ink">Add what you can offer others.</p>

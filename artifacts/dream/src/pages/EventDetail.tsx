@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { joinUrl } from './EventNew';
 import { EventAnalytics } from './org/EventAnalytics';
 import BrandingSettings from '@/components/organizer/BrandingSettings';
+import {useGuideRowOrder} from '@/components/demo/guide-row-order';
 import EventDetailsSettings from '@/components/organizer/EventDetailsSettings';
 import { liveEnabled } from '@/lib/live/client';
 import { useLiveRoomMatches } from '@/lib/live/matches';
@@ -35,7 +36,7 @@ function EventJoinLink({ ev }: { ev: DreamEvent }) {
   const [copied, setCopied] = useState(false);
   const url = joinUrl(ev.token);
   return (
-    <div className="min-w-0 border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0" data-testid="banner-join-link">
+    <div className="min-w-0 border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0" data-testid="banner-join-link" data-tour={colivingDemo?'guide-join-link':undefined} data-guide-protect={colivingDemo?'true':undefined}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">Join link <InlineDemoInfo topic="join link"/></p>
@@ -88,7 +89,7 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
   const list = ppl.filter((p) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.dream} ${p.give}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats" data-tour={colivingDemo?'guide-people':undefined}>
         <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
         <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
         <Stat label={colivingDemo?'Suggested':'Matches made'} value={colivingDemo?suggested:matchesMade} note={colivingDemo?`${matchesMade} accepted by the team · ${waiting} awaiting review`:undefined} />
@@ -186,7 +187,7 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
   if (!a || !b) return null;
   const below = m.filled && m.score < ev.strictness;
   return (
-    <li className="row-hover flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center" onClick={onSeen} data-testid={`row-match-${m.id}`}>
+    <li className="row-hover flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center" onClick={onSeen} data-testid={`row-match-${m.id}`} data-tour={colivingDemo?'guide-match-row':undefined} data-guide-match-id={colivingDemo?m.id:undefined} data-guide-protect={colivingDemo?'true':undefined}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {onSelect ? (
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Select ${a.name} and ${b.name}`} className="mt-3 h-5 w-5 rounded-md border-line-strong data-[state=checked]:bg-ink data-[state=checked]:text-paper" />
@@ -214,7 +215,7 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
         )}
         {m.status === 'accepted' && (
           <>
-            <span className="badge badge-success">{m.organizerStatus ?? 'Accepted'}</span>
+            <span className="badge badge-success" data-tour={colivingDemo?'guide-accepted-result':undefined} data-guide-match-id={colivingDemo?m.id:undefined}>{m.organizerStatus ?? 'Accepted'}</span>
             <button className="btn btn-ghost btn-sm" disabled={!!m.organizerStatus} onClick={() => onDecide('archived')} data-testid={`button-archive-${m.id}`}>Archive</button>
           </>
         )}
@@ -246,7 +247,9 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
   const canSuggest = !liveEnabled && inNet.length >= 20 && runsLeft > 0;
 
   const scoped = personFilter ? ms.filter((match) => match.aId === personFilter || match.bId === personFilter) : ms;
+  const pinnedOrder=useGuideRowOrder(ev.id);
   const active = scoped.filter((m) => m.status === 'accepted'||(m.status==='pending'&&(!colivingDemo||m.score>=ev.strictness))).sort((a, b) => (a.status === b.status ? b.score - a.score : a.status === 'pending' ? -1 : 1));
+  if(colivingDemo&&pinnedOrder)active.sort((a,b)=>(pinnedOrder.indexOf(a.id)<0?pinnedOrder.length:pinnedOrder.indexOf(a.id))-(pinnedOrder.indexOf(b.id)<0?pinnedOrder.length:pinnedOrder.indexOf(b.id)));
   const archived = scoped.filter((m) => m.status === 'skipped' || m.status === 'archived');
   const list = sub === 'active' ? active : archived;
   const pendingIds = active.filter((m) => m.status === 'pending').map((m) => m.id);
@@ -300,7 +303,7 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const next = new URLSearchParams(matchParams); next.delete('person'); setMatchParams(next); }}>Show all people</button>
         </div>
       )}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-tour={colivingDemo?'guide-match-overview':undefined}>
         <div className="flex gap-2">
           <Chip active={sub === 'active'} onClick={() => { setSub('active'); setSel([]); }} testId="chip-matches-active">Active <span className="opacity-60">{active.length}</span></Chip>
           <Chip active={sub === 'archived'} onClick={() => { setSub('archived'); setSel([]); }} testId="chip-matches-archived">Archived <span className="opacity-60">{archived.length}</span></Chip>
@@ -324,7 +327,7 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
         </div>
       </div>
 
-      {sub === 'active' && pendingIds.length > 0 && (
+      {sub === 'active' && (pendingIds.length > 0 || (colivingDemo&&!!pinnedOrder)) && (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 px-4 py-3">
           <Checkbox
             checked={sel.length > 0 && sel.length === pendingIds.length ? true : sel.length > 0 ? 'indeterminate' : false}

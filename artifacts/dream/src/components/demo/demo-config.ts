@@ -149,7 +149,7 @@ export const DEFAULT_DRAFT = {
   gives: ['Help with CVs and cover letters', 'Share my sourdough starter', 'Show people the best quiet study spots'],
 };
 
-export type TourState = { welcomed: boolean; role?: DemoRole; step: number; active: boolean; seen: string[]; run: number; draft?: typeof DEFAULT_DRAFT };
+export type TourState = { welcomed: boolean; role?: DemoRole; step: number; active: boolean; seen: string[]; run: number; draft?: typeof DEFAULT_DRAFT; paused?:boolean; mode?:'tour'|'question'; question?:string; guideContext?:{eventId?:string;token?:string;threadId?:string} };
 const DEFAULT: TourState = { welcomed: false, step: 0, active: false, seen: [], run: 0 };
 const KEY = coliving ? 'dream-demo-tour-coliving-v2' : `dream-demo-tour-${demoPackId ?? 'default'}-v1`;
 const WELCOME_KEY = 'dream-demo-welcome-coliving';
@@ -166,7 +166,7 @@ function read(): TourState {
     memory = raw ? { ...DEFAULT, ...JSON.parse(raw) } : DEFAULT;
     if (coliving) {
       // A fresh document never resumes a card over an unrelated destination.
-      memory = { ...memory!, active: false };
+      memory = { ...memory!, active: false, paused:!!(memory?.active||memory?.paused) };
       try { if (localStorage.getItem(WELCOME_KEY)) memory.welcomed = true; } catch { /* session fallback */ }
     }
   } catch { memory = DEFAULT; }
@@ -184,10 +184,10 @@ function subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); 
 export function useTour(): TourState { return useSyncExternalStore(subscribe, read, read); }
 
 export function startTour(role: DemoRole) {
-  setTour((t) => ({ ...t, welcomed: true, active: true, role, step: 0, run: t.run + 1 }));
+  setTour((t) => ({ ...t, welcomed: true, active: true, role, step: 0, run: t.run + 1,...(coliving?{paused:false,mode:'tour' as const,question:undefined,guideContext:undefined}:{}) }));
 }
 export function clearPackPractice() {
-  setTour(t=>({...t,seen:[],draft:undefined,active:false}));
+  setTour(t=>({...t,seen:[],draft:undefined,active:false,paused:false,question:undefined}));
   try {
     const prefix=coliving?'dream-showcase-draft-coliving-v2:':'dream-showcase-draft-v1:';
     const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((k):k is string=>!!k&&k.startsWith(prefix));

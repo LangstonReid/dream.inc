@@ -1,0 +1,8 @@
+.cg-guide,.cg-closing {font-family:'Instrument Sans',sans-serif}
+.cg-questions {display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.cg-questions button {width:100%;padding:9px 8px;text-align:left;font-size:13px;line-height:1.4;border-radius:9px;color:var(--ink)}
+.cg-questions button:hover,.cg-questions button:focus-visible {background:var(--dream-purple-soft);color:var(--dream-purple-deep)}
+.cg-questions button:focus-visible {outline:2px solid var(--dream-purple);outline-offset:1px}
+.cg-guide .demo-guide-panel {max-height:calc(100dvh - 164px);width:min(360px,calc(100vw - 24px))}
+.cg-closing .demo-dialog {max-height:calc(100dvh - 48px);overflow-y:auto}
+@media(min-width:768px){.cg-guide .demo-guide-panel {max-height:calc(100dvh - 112px)}}
