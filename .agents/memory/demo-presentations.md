@@ -45,3 +45,15 @@ Walkthrough copy explains what happens for people, not how the interface changes
 **Why:** The owner accepted the three-part presentation but rejected fragments and copy about a row staying in place instead of residents receiving an invitation.
 
 **How to apply:** Describe the benefit or next human outcome of each beat. Keep the cursor tip inside the highlighted section and the arrow body below labels. Across page changes, fade at the previous position and reappear at the new target instead of flying from a default window position.
+
+Every new tour run restores only its active pack's fictional seed, including onboarding drafts, without clearing welcome or seen-history preferences. Stateful Show me answers also start from seed.
+
+**Why:** The owner found replayed tours with no waiting suggestions and no consent button because earlier fictional accepts and consents persisted in the browser.
+
+**How to apply:** Reset before binding targets, never substitute an outcome badge for a click control, and recover a missing click target from seed once per beat. Check repeated tours in the same browser context without clearing storage between runs.
+
+Drive stateful walkthrough checks through the real guide controls rather than importing and mutating the browser's guide store.
+
+**Why:** Vite hot updates can leave a direct dynamic import using a separate module instance, so a test mutation may not reach the visible guide. Real controls also exercise the visitor's path.
+
+**How to apply:** Start through welcome or Show me, advance through beats, and retain the same browser storage for replay checks. Read-only imports of step definitions are still suitable for expectations.

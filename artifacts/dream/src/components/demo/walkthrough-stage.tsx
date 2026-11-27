@@ -16,6 +16,7 @@ export type StageProps = {
   detached: boolean; transitioning: boolean; pageKey: string; paused: boolean; playing: boolean;
   onNext: () => void; onBack?: () => void; onSkip: () => void; onResume: () => void; onPlayToggle: () => void; onHover?: (v: boolean) => void;
   onPinRow?: (row: HTMLElement) => void; related?: StageRelated[]; nextLabel?: string; control: MutableRefObject<StageControl | null>;
+  onRecoverClick: () => boolean;
 };
 type Phase = 'seeking' | 'scrolling' | 'travelling' | 'settled' | 'acting' | 'missing' | 'detached';
 
@@ -168,8 +169,13 @@ export function WalkthroughStage(p: StageProps) {
     let observeTargets = () => {};
     const look = () => {
       let el = queryVisible(beat.target), fb = false;
-      if (!el && beat.fallback && tries > 6) { el = queryVisible(beat.fallback); fb = !!el; }
-      if (!el) { if (++tries < 30) later(look, 120); else { setPhase('missing'); update(false); } return; }
+      // A result badge is never a substitute for a real click target.
+      if (!el && beat.action !== 'click' && beat.fallback && tries > 6) { el = queryVisible(beat.fallback); fb = !!el; }
+      if (!el || (beat.action === 'click' && el.matches(':disabled,[aria-disabled="true"]'))) {
+        if (++tries < 30) later(look, 120);
+        else if (beat.action !== 'click' || !cb.current.onRecoverClick()) { bindTarget(null); setSection(null); setPhase('missing'); }
+        return;
+      }
       if ((beat.action ?? 'point') === 'point' || fb) el = focusTarget(el);
       // Fixed invitation actions cannot be scrolled. Keep the real footer above the mobile sheet.
       if (isMobile()) for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
@@ -205,12 +211,18 @@ export function WalkthroughStage(p: StageProps) {
       if (run !== bindingRun.current) return;
       const ph = phaseRef.current;
       if (ph === 'travelling' || ph === 'scrolling' || ph === 'seeking') { if (ph === 'travelling') update(false); return; }
+      // A successful click can intentionally replace its button with the result.
+      // Let that action finish before the next beat binds its outcome target.
+      if (ph === 'acting') { update(false); return; }
       if (targetRef.current && !targetRef.current.isConnected) {
-        let again = queryVisible(beat.target) ?? (beat.fallback ? queryVisible(beat.fallback) : null);
+        let again = queryVisible(beat.target) ?? (beat.action !== 'click' && beat.fallback ? queryVisible(beat.fallback) : null);
         if (again && (beat.action ?? 'point') === 'point') again = focusTarget(again);
         if (again) { bindTarget(again); sectionRef.current = resolveSection(again, beat.section, readViewport(), widgetSize().h); observeTargets(); }
+        else if (beat.action === 'click') {
+          bindTarget(null); setSection(null); setPhase('missing'); cb.current.onRecoverClick(); return;
+        }
       }
-      update(ph !== 'acting');
+      update(true);
     });
     const mo = new MutationObserver(onMove);
     mo.observe(document.body, { childList: true, subtree: true });
@@ -249,6 +261,10 @@ export function WalkthroughStage(p: StageProps) {
     if (done.current || p.transitioning || ['acting', 'seeking', 'scrolling', 'travelling'].includes(phase)) return;
     const el = targetRef.current;
     const ready = phase === 'settled' && !p.paused && !!el?.isConnected;
+    if (action === 'click' && !p.paused && (!ready || el?.matches(':disabled,[aria-disabled="true"]'))) {
+      if (!cb.current.onRecoverClick()) { bindTarget(null); setSection(null); setPhase('missing'); }
+      return;
+    }
     if (action === 'point' || !ready || !el) { done.current = true; cb.current.onNext(); return; }
     const reduce = reducedMotion();
     if (el.matches(':disabled,[aria-disabled="true"]')) { done.current = true; cb.current.onNext(); return; }
@@ -258,8 +274,12 @@ export function WalkthroughStage(p: StageProps) {
       if (!reduce) { setPress(true); setRipple({ p: aim, k: Date.now() }); }
       later(() => {
         setPress(false);
-        const cur = targetRef.current;
-        if (cur?.isConnected && !cur.matches(':disabled')) cur.click();
+        const cur = queryVisible(beat.target);
+        if (!cur || cur.matches(':disabled,[aria-disabled="true"]')) {
+          if (!cb.current.onRecoverClick()) { bindTarget(null); setSection(null); setPhase('missing'); }
+          return;
+        }
+        cur.click();
         later(() => { done.current = true; cb.current.onNext(); }, reduce ? 120 : 460);
       }, reduce ? 0 : 220);
       return;

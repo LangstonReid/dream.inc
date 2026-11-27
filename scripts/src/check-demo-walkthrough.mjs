@@ -6,7 +6,8 @@ const {chromium}=createRequire(new URL('../../src/server/package.json',import.me
 const origin=process.env.DEMO_TEST_ORIGIN??'http://127.0.0.1:80';
 const out='generated-artifacts/demo-walkthrough';
 const focusGap=process.env.DEMO_WALK_FOCUS==='gap';
-const reportName=focusGap?'gap-report':'report';
+const replay=process.env.DEMO_WALK_REPLAY==='1';
+const reportName=focusGap?'gap-report':replay?'replay-report':'report';
 await mkdir(out,{recursive:true});
 const sizes=[{width:1512,height:789},{width:1280,height:720},{width:375,height:812}]
   .filter(v=>!process.env.DEMO_WALK_WIDTH||v.width===Number(process.env.DEMO_WALK_WIDTH));
@@ -132,6 +133,23 @@ async function advance(p,key){
       (l&&`${l.dataset.stepId}/${l.dataset.beatId}`!==previous);
   },key,{timeout:15000});
 }
+async function replaySnapshot(p,s,pack){
+  return p.evaluate(({s,pack})=>{
+    const key=pack.endsWith('coliving')?'dream-showcase-state-coliving-v3':'dream-showcase-state-v1';
+    const state=JSON.parse(localStorage.getItem(key)??'{}');
+    return {
+      step:s.step,beat:s.beat,action:s.action,title:s.title,body:s.body,fits:s.fits,targetText:s.targetText,
+      matchStatus:state.matchStatus??{},consents:state.demoConsents??{},
+      saved:state.saved,passed:state.passed,readThreads:state.readThreads,
+      sent:state.sent,threads:(state.extraThreads??[]).map(t=>({id:t.id,matchId:t.matchId,personId:t.personId})),
+      // A real fictional edit records the current time, not a fixed seed timestamp.
+      profiles:Object.values(state.attendee?.accounts??{}).flatMap(a=>a.memberships.map(m=>{
+        const {updatedAt,...profile}=m.profile;return profile;
+      })),
+      eventPatches:state.eventPatches??{},
+    };
+  },{s,pack});
+}
 try{
   for(const viewport of sizes)for(const pack of packs)for(const role of roles){
     const ctx=await browser.newContext({viewport,reducedMotion:process.env.DEMO_WALK_MOTION??'no-preference'});
@@ -184,6 +202,13 @@ try{
       assert(model.steps[beyond].beats.some(b=>b.id==='house'&&b.body.includes('Cedar House')));
       assert(model.steps[beyond].beats.some(b=>b.id==='alumni'&&b.body.includes('Paris')));
     }
+    const firstRun=[];
+    for(let run=0;run<(replay?2:1);run++){
+    if(run){
+      // Deliberately keep this page, context, storage and all first-run mutations.
+      await p.getByTestId('button-role-toggle').click();
+      await p.getByTestId('button-start-tour').click();
+    }
     const reached=new Set();
     let storySeen=false,closed=false;
     for(let turn=0;turn<75;turn++){
@@ -204,6 +229,17 @@ try{
       assert.equal(s.chapterCount,5,`${label}: chapter row`);
       assert(!/\/(?:events\/e3|onboard\?e=e3)/.test(p.url()),`${label}: tour did not start in first community`);
       const key=`${s.step}/${s.beat}`;
+      if(replay){
+        const current=await replaySnapshot(p,s,pack);
+        if(!run)firstRun.push(current);
+        else assert.deepEqual(current,firstRun[reached.size],`${label}: replay changed ${key}`);
+      }
+      if(pack.endsWith('coliving')&&s.step==='suggestions'&&s.beat==='score'){
+        assert.equal(await p.locator('[data-tour="waiting-suggestion-accept"]').count(),2,`${label}: Willow must start with two waiting suggestions`);
+      }
+      if(pack.endsWith('coliving')&&s.step==='yes'&&s.beat==='say'){
+        assert(await p.locator('[data-tour="guide-intro-yes"]').isVisible(),`${label}: Owen must still be waiting for Maya`);
+      }
        if(pack.endsWith('coliving')&&s.step==='beyond'){
          assert(s.targetText?.includes(s.beat==='house'?'Cedar House':'Paris'),`${label}: wider-community person is not actually displayed`);
        }
@@ -224,6 +260,7 @@ try{
     }
     assert(closed,`${label}: tour did not reach its end`);
     assert.equal(reached.size,model.steps.reduce((n,s)=>n+s.beats.length,0),`${label}: skipped beats`);
+    }
     const questionIds=await p.evaluate(async({role,coliving})=>(await import('/src/components/demo/walkthrough-data.ts')).walkQuestions(role,{eventId:'e1'},coliving).map(q=>q.id),{role,coliving:pack.endsWith('coliving')});
     assert(questionIds.length>0,`${label}: no shared-engine answers`);
     for(const id of questionIds){

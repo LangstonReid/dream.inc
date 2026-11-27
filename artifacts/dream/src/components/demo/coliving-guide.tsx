@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Check, Compass, Mail, Play, RotateCcw, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
@@ -8,7 +8,7 @@ import { DEMO_ADMIN_ENABLED, DEMO_START_PATH } from '@/lib/runtime-mode';
 import { CopyDemoLink } from './demo-tour';
 import type { GuideContext } from './coliving-guide-data';
 import { clearGuideRows, pinGuideRows } from './guide-row-order';
-import { COLIVING, ROLE_INFO, clearPackPractice, demoRoleFor, routeMatches, setTour, startTour, trapTab, useTour, type DemoRole } from './demo-config';
+import { COLIVING, ROLE_INFO, clearPackDrafts, clearPackPractice, demoRoleFor, routeMatches, setTour, startTour, trapTab, useTour, type DemoRole } from './demo-config';
 import { STORY_LINES, walkQuestions, walkthroughFor, type Beat } from './walkthrough-data';
 import { WalkthroughStage, type StageControl } from './walkthrough-stage';
 import './coliving-guide.css';
@@ -29,6 +29,8 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const [menu, setMenu] = useState(false), [playing, setPlaying] = useState(false), [manual, setManual] = useState(false);
   const [beat, setBeat] = useState(0), [nonce, setNonce] = useState(0), [rowId, setRowId] = useState<string>();
   const control = useRef<StageControl | null>(null);
+  const [preparedRun, setPreparedRun] = useState(-1);
+  const recoveredClicks = useRef(new Set<string>());
 
   // Keep the sidebar clear of the Show me pill.
   useEffect(() => {
@@ -67,14 +69,29 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
     setTour((t) => ({ ...t, active: false, paused: false, welcomed: true }));
   }, []);
 
-  // A new run resets the community to the first one and records the scope.
+  // Restore browser fixtures before binding any targets. This also makes stateful
+  // Show me answers independent of earlier accepts, consents and profile edits.
   const startedRun = useRef(-1);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active || startedRun.current === tour.run) return;
     startedRun.current = tour.run;
+    reset(); clearPackDrafts(); recoveredClicks.current.clear();
     setMenu(false); setManual(false); setBeat(0); setRowId(undefined); clearGuideRows();
     if (tour.mode !== 'question') { onRole(role, first?.id); if (!tour.guideContext) setTour((t) => ({ ...t, guideContext: { eventId: first?.id, token: first?.token } })); }
-  }, [active, tour.run, tour.mode, tour.guideContext, role, first?.id, first?.token, onRole]);
+    else onRole(role, ctx.eventId);
+    setPreparedRun(tour.run);
+  }, [active, tour.run, tour.mode, tour.guideContext, role, first?.id, first?.token, onRole, reset, ctx.eventId]);
+
+  const recoverClick = () => {
+    const key = `${identity}:${beat}`;
+    if (recoveredClicks.current.has(key)) return false;
+    recoveredClicks.current.add(key);
+    reset(); clearPackDrafts(); clearGuideRows(); setRowId(undefined);
+    onRole(role, ctx.eventId);
+    // Replay this step's setup too, including selecting and pinning its waiting row.
+    setBeat(0); setNonce(n => n + 1);
+    return true;
+  };
 
   // Navigate once per step. A visitor who wanders off pauses the tour; we never pull them back.
   const navigated = useRef(''), arrived = useRef('');
@@ -96,6 +113,9 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const goStep = (to: number, atEnd = false) => {
     const n = Math.max(0, Math.min(walk.steps.length - 1, to));
     if (n === tour.step) return;
+    // Enter the intended beat atomically. A stale first beat could otherwise pin
+    // a different waiting row while Back is returning to the previous Accept.
+    setBeat(atEnd ? Math.max(0, walk.steps[n].beats.length - 1) : 0);
     enterAtEnd.current = atEnd; setMenu(false);
     setTour((t) => ({ ...t, step: n, paused: false }));
   };
@@ -177,7 +197,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const other: DemoRole = role === 'organizer' ? 'attendee' : 'organizer';
   const currentBeat = step.beats[Math.min(beat, step.beats.length - 1)];
   const tourLabel = question ? 'Show me' : `${ROLE_INFO[role].label} tour`;
-  const showStage = active && !centered && !!currentBeat;
+  const showStage = active && preparedRun === tour.run && !centered && !!currentBeat;
 
   return <>
     <div className="demo-guide cg-guide" data-guide-ui data-testid="role-switcher">
@@ -206,6 +226,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
       detached={manual && !ready} transitioning={!ready && !manual} pageKey={`${pathname}${search}`} paused={manual} playing={playing && !manual}
       onNext={() => advanceRef.current()} onBack={question || (stepIndex === 0 && beat === 0) ? undefined : () => backRef.current()}
       onSkip={exit} onResume={resume} onPlayToggle={() => setPlaying((v) => !v)} onPinRow={pinRow}
+      onRecoverClick={recoverClick}
       related={related} nextLabel={question ? 'Done' : 'Next'} control={control} />}
 
     {active && centered && step.kind === 'story' && <div className="wt-scrim" data-guide-ui>

@@ -185,10 +185,14 @@ function subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); 
 export function useTour(): TourState { return useSyncExternalStore(subscribe, read, read); }
 
 export function startTour(role: DemoRole) {
-  setTour((t) => ({ ...t, welcomed: true, active: true, role, step: 0, run: t.run + 1,paused:false,mode:'tour' as const,question:undefined,guideContext:undefined }));
+  setTour((t) => ({ ...t, welcomed: true, active: true, role, step: 0, run: t.run + 1,paused:false,mode:'tour' as const,question:undefined,guideContext:undefined,draft:undefined }));
 }
 export function clearPackPractice() {
   setTour(t=>({...t,seen:[],draft:undefined,active:false,paused:false,question:undefined}));
+  clearPackDrafts();
+}
+/** Only this pack's fictional onboarding drafts, without closing or restarting its guide. */
+export function clearPackDrafts() {
   try {
     const prefix=coliving?'dream-showcase-draft-coliving-v2:':'dream-showcase-draft-v1:';
     const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((k):k is string=>!!k&&k.startsWith(prefix));
