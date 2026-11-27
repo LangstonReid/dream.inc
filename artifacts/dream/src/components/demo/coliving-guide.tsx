@@ -17,7 +17,8 @@ type Props = { eventId?: string; token?: string; threadId?: string; onRole: (r: 
 const MAYA_MATCH = 'cg-e1-maya-portfolio';
 const fill = (b: Beat, row?: string): Beat => {
   const sub = (s?: string) => s?.replace(/\{row\}/g, row ? CSS.escape(row) : '__none__');
-  return { ...b, target: sub(b.target)!, section: sub(b.section), fallback: sub(b.fallback) };
+  return { ...b, target: sub(b.target)!, section: sub(b.section), fallback: sub(b.fallback), press: sub(b.press),
+    highlight: b.highlight && { ...b.highlight, target: sub(b.highlight.target)! } };
 };
 
 /** One walkthrough engine for both demo packs: tours, Show me answers, story and closing. */
@@ -61,8 +62,13 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const step = question?.step ?? walk.steps[stepIndex];
   const identity = `${tour.run}:${question?.id ?? step.id}`;
   const active = tour.active && tour.welcomed;
-  const ready = routeMatches(step.route, pathname, search) && viewRole === role;
   const centered = !question && (step.kind === 'story' || step.kind === 'closing');
+  const currentBeat = step.beats[Math.min(beat, Math.max(0, step.beats.length - 1))];
+  // A beat may change page inside a stop where the interface has no path between them.
+  const matchRoute = currentBeat?.route ?? step.route;
+  const goRoute = currentBeat?.go ?? currentBeat?.route ?? step.go ?? step.route;
+  const ready = routeMatches(matchRoute, pathname, search) && viewRole === role;
+  const keepsRows = step.beats.some((b) => b.pinRow);
 
   const exit = useCallback(() => {
     setPlaying(false); setMenu(false); setManual(false); clearGuideRows(); setRowId(undefined);
@@ -93,21 +99,38 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
     return true;
   };
 
-  // Navigate once per step. A visitor who wanders off pauses the tour; we never pull them back.
+  // Forward progression only ever clicks real elements (the stage presses `exitVia`). Routing here covers
+  // starts, Resume, Back and Show me. A click that does not open the page pauses the tour; it never routes.
+  // A visitor who wanders off pauses the tour; we never pull them back.
+  const navKey = `${identity}|${matchRoute}`;
   const navigated = useRef(''), arrived = useRef('');
-  const enterAtEnd = useRef(false);
+  const viaFlight = useRef(false), fallbackTimer = useRef<number | undefined>(undefined);
+  const [navMode, setNavMode] = useState<'start' | 'route' | 'click' | 'click-failed'>('start');
+  const loc = useRef({ pathname, search }); loc.current = { pathname, search };
   useEffect(() => {
     if (!active) return;
-    if (navigated.current !== identity) {
-      navigated.current = identity; arrived.current = '';
-      setBeat(enterAtEnd.current ? Math.max(0, step.beats.length - 1) : 0); enterAtEnd.current = false;
-      if (!['suggestions', 'accepted'].includes(step.id)) { clearGuideRows(); setRowId(undefined); }
-      if (!manual && !centered && !routeMatches(step.route, pathname, search)) nav(step.route);
+    if (navigated.current !== navKey) {
+      const sameStep = navigated.current.startsWith(`${identity}|`);
+      navigated.current = navKey; arrived.current = '';
+      if (!sameStep && !keepsRows) { clearGuideRows(); setRowId(undefined); }
+      const clicked = viaFlight.current; viaFlight.current = false;
+      window.clearTimeout(fallbackTimer.current);
+      if (manual || centered) return;
+      if (clicked) {
+        setNavMode('click');
+        // The router may commit the clicked route a moment later. If it never does, pause with Resume.
+        if (!routeMatches(matchRoute, pathname, search)) fallbackTimer.current = window.setTimeout(() => {
+          if (!routeMatches(matchRoute, loc.current.pathname, loc.current.search)) { setNavMode('click-failed'); setManual(true); setPlaying(false); }
+        }, 1500);
+        return;
+      }
+      if (!routeMatches(matchRoute, pathname, search)) { setNavMode('route'); nav(goRoute); }
       return;
     }
-    if (ready) arrived.current = identity;
-    else if (arrived.current === identity && !manual && !centered) { setManual(true); setPlaying(false); }
-  }, [active, identity, ready, manual, centered, step, pathname, search, nav]);
+    if (ready) arrived.current = navKey;
+    else if (arrived.current === navKey && !manual && !centered && !viaFlight.current) { setManual(true); setPlaying(false); }
+  }, [active, navKey, identity, keepsRows, matchRoute, goRoute, ready, manual, centered, pathname, search, nav]);
+  useEffect(() => () => window.clearTimeout(fallbackTimer.current), []);
   useEffect(() => () => clearGuideRows(), []);
 
   const goStep = (to: number, atEnd = false) => {
@@ -116,7 +139,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
     // Enter the intended beat atomically. A stale first beat could otherwise pin
     // a different waiting row while Back is returning to the previous Accept.
     setBeat(atEnd ? Math.max(0, walk.steps[n].beats.length - 1) : 0);
-    enterAtEnd.current = atEnd; setMenu(false);
+    setMenu(false);
     setTour((t) => ({ ...t, step: n, paused: false }));
   };
   const advance = () => {
@@ -131,7 +154,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   };
   const resume = () => {
     setMenu(false); setManual(false); onRole(role, ctx.eventId);
-    if (!routeMatches(step.route, pathname, search)) { navigated.current = identity; arrived.current = ''; nav(step.route); }
+    if (!routeMatches(matchRoute, pathname, search)) { navigated.current = navKey; arrived.current = ''; setNavMode('route'); nav(goRoute); }
     setNonce((n) => n + 1);
   };
   const advanceRef = useRef(advance), backRef = useRef(back);
@@ -168,7 +191,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   // Autoplay through centered steps is not wanted; story and closing wait for the visitor.
 
   const openQuestion = (id: string, fromRelated = false) => {
-    clearGuideRows(); setPlaying(false); setMenu(false); setManual(false);
+    clearGuideRows(); setPlaying(false); setMenu(false); setManual(false); setBeat(0);
     const r = fromRelated ? role : viewRole;
     onRole(r, fromRelated ? ctx.eventId : eventId);
     setTour((t) => ({ ...t, welcomed: true, active: true, paused: false, mode: 'question', question: id, role: r, step: 0, run: t.run + 1, guideContext: fromRelated ? ctx : { eventId, token, threadId } }));
@@ -195,7 +218,6 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   useEffect(() => { if (active && centered) cardRef.current?.querySelector<HTMLElement>('h2')?.focus(); }, [active, centered, identity]);
 
   const other: DemoRole = role === 'organizer' ? 'attendee' : 'organizer';
-  const currentBeat = step.beats[Math.min(beat, step.beats.length - 1)];
   const tourLabel = question ? 'Show me' : `${ROLE_INFO[role].label} tour`;
   const showStage = active && preparedRun === tour.run && !centered && !!currentBeat;
 
@@ -222,19 +244,24 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
     {showStage && <WalkthroughStage key={`${tour.run}:${nonce}`} beatKey={`${identity}:${beat}:${nonce}:${manual && !ready ? 'd' : 'l'}`}
       beat={fill(currentBeat, rowId)} beatIndex={beat} beatCount={step.beats.length} stepId={step.id}
       label={tourLabel} chapters={question ? [] : walk.chapters} chapterIndex={step.chapter}
-      stepIndex={question ? 0 : stepIndex} stepCount={question ? 1 : walk.steps.length} fits={step.fits}
+      stepIndex={question ? 0 : stepIndex} stepCount={question ? 1 : walk.steps.filter(s => !s.kind || s.kind === 'beats').length} fits={step.fits}
       detached={manual && !ready} transitioning={!ready && !manual} pageKey={`${pathname}${search}`} paused={manual} playing={playing && !manual}
       onNext={() => advanceRef.current()} onBack={question || (stepIndex === 0 && beat === 0) ? undefined : () => backRef.current()}
       onSkip={exit} onResume={resume} onPlayToggle={() => setPlaying((v) => !v)} onPinRow={pinRow}
       onRecoverClick={recoverClick}
+      exitVia={question ? undefined : beat < step.beats.length - 1 ? step.beats[beat + 1].via : walk.steps[stepIndex + 1]?.via}
+      onViaClick={() => { viaFlight.current = true; }} navMode={navMode}
       related={related} nextLabel={question ? 'Done' : 'Next'} control={control} />}
 
     {active && centered && step.kind === 'story' && <div className="wt-scrim" data-guide-ui>
       <section ref={cardRef} className="wt-story" role="dialog" aria-modal="true" aria-labelledby="guide-story-title" data-testid="guide-story-card" onKeyDown={(e) => trapTab(e, cardRef.current)}>
-        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · {stepIndex + 1} of {walk.steps.length}</p><button className="demo-icon" onClick={exit} aria-label="Close guide" data-testid="button-story-close"><X size={16} /></button></div>
+        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · The whole picture</p><button className="demo-icon" onClick={exit} aria-label="Close guide" data-testid="button-story-close"><X size={16} /></button></div>
         <h2 id="guide-story-title" tabIndex={-1} className="demo-serif mt-4 text-[30px] leading-tight text-ink outline-none">{step.title}</h2>
         <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{step.body}</p>
-        <ol className="wt-loop" data-testid="guide-story-lines">{STORY_LINES.map((l, i) => <li key={l} style={{ animationDelay: `${120 + i * 140}ms` }}>{l}</li>)}</ol>
+        <ol className="wt-loop" data-testid="guide-story-lines">{STORY_LINES.map((line, i) => {
+          const text = COLIVING ? line : line.replace('Residents', 'Members').replace('residents', 'members').replace('the house', 'their community');
+          return <li key={line} style={{ animationDelay: `${120 + i * 140}ms` }}>{text}</li>;
+        })}</ol>
         <p className="wt-loop-back" aria-hidden>And round again.</p>
         <div className="mt-6 flex justify-between gap-2"><button className="demo-btn" onClick={() => back()} data-testid="button-story-back">Back</button><button className="demo-btn demo-btn-primary" onClick={() => advance()} data-testid="button-story-next">Next</button></div>
       </section>
@@ -242,7 +269,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
 
     {active && centered && step.kind === 'closing' && <div className="cg-closing demo-scrim" data-guide-ui>
       <section ref={cardRef} className="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-closing-title" data-testid="guide-closing-card" onKeyDown={(e) => trapTab(e, cardRef.current)}>
-        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · {stepIndex + 1} of {walk.steps.length}</p><button className="demo-icon" onClick={exit} aria-label="Close guide"><X size={16} /></button></div>
+        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · Try a pilot</p><button className="demo-icon" onClick={exit} aria-label="Close guide"><X size={16} /></button></div>
         <h2 id="guide-closing-title" tabIndex={-1} className="demo-serif mt-4 text-3xl outline-none">{step.title}</h2>
         <p className="mt-4 leading-relaxed">{step.body}</p>
         <p className="mt-4 text-sm text-ink-muted" data-testid="guide-closing-share">Send this to a colleague so they can try it too.</p>

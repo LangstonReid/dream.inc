@@ -564,9 +564,11 @@
   --dream-purple-soft: #ece7fb;
   --demo-ink-soft: #5f5870;
 }
-.demo-serif { font-family: 'Bodoni Moda', 'Newsreader', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
+.demo-serif { font-family: 'Newsreader', Georgia, serif; font-weight: 400; letter-spacing: -0.025em; }
 .demo-shell { font-family: 'Instrument Sans', system-ui, sans-serif; }
-.demo-shell h1, .demo-shell h2, .demo-shell h3, .demo-shell .display, .demo-shell .person-name { font-family: 'Bodoni Moda', Georgia, serif; }
+/* Demo headings match the landing .display headline: Newsreader 400. Portalled dialogs sit outside .demo-shell. */
+.demo-shell :is(h1, h2, h3, .display, .person-name, .h1, .h2, .h3),
+body:has(.demo-shell) :is([role='dialog'], [role='alertdialog'], .wt-layer, .wt-story, .demo-dialog, .demo-card) :is(h1, h2, h3) { font-family: 'Newsreader', Georgia, serif; font-weight: 400; letter-spacing: -0.025em; }
 .demo-shell [data-tour-active] { scroll-margin-top: calc(var(--demo-ribbon-height) + 72px); scroll-margin-bottom: 55vh; }
 @media (max-width: 639px) {
   .demo-shell { --demo-ribbon-height: 132px; }

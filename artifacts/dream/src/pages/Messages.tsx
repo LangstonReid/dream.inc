@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import type { Thread } from '@/data/types';
 import {liveEnabled} from '@/lib/live/client';
 import {LiveMessages} from '@/components/live-messages';
-import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingDemo, demoMode } from '@/lib/runtime-mode';
 import { ColivingMessages } from '@/components/demo/coliving-resident';
 
 function ThreadList({ threads, activeId }: { threads: Thread[]; activeId?: string }) {
@@ -84,7 +84,7 @@ function ThreadView({ thread, account }: { thread: Thread; account?: LocalAccoun
         </Link>
         <Avatar name={p.name} size={40} />
         <div className="min-w-0 flex-1">
-          <p className="person-name truncate">{p.name}</p>
+          <p className="person-name truncate" data-tour={demoMode?'guide-native-thread-name':undefined}>{p.name}</p>
           <p className="truncate text-[13px] text-ink-muted">{ev ? `Matched at ${ev.name}` : p.bio}</p>
         </div>
         {m && <Link to={`/matches/${m.id}?event=${encodeURIComponent(m.eventId)}`} className="btn btn-ghost btn-sm hidden sm:inline-flex" data-testid="link-view-match">View match</Link>}
@@ -155,7 +155,7 @@ function DemoMessages() {
   if (!shellEvent) return <NoProfile />;
 
   return (
-    <PortalShell event={shellEvent} bare hideMobileTabs={!!id}>
+    <PortalShell event={shellEvent} bare hideMobileTabs={!!id&&!demoMode}>
       <Page className="lg:grid lg:h-[100dvh] lg:grid-cols-[45%_55%]">
         <section className={cn('border-line lg:flex lg:min-h-0 lg:flex-col lg:border-r', id ? 'hidden lg:flex' : 'pb-24 lg:pb-0')}>
           <div className="px-6 pb-4 pt-8 lg:pt-12">

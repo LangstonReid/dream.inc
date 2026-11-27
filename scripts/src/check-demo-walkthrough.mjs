@@ -5,9 +5,8 @@ import {mkdir,writeFile} from 'node:fs/promises';
 const {chromium}=createRequire(new URL('../../src/server/package.json',import.meta.url))('playwright');
 const origin=process.env.DEMO_TEST_ORIGIN??'http://127.0.0.1:80';
 const out='generated-artifacts/demo-walkthrough';
-const focusGap=process.env.DEMO_WALK_FOCUS==='gap';
-const replay=process.env.DEMO_WALK_REPLAY==='1';
-const reportName=focusGap?'gap-report':replay?'replay-report':'report';
+const replay=process.env.DEMO_WALK_REPLAY!=='0';
+const reportName=process.env.DEMO_WALK_REPORT??(replay?'replay-report':'report');
 await mkdir(out,{recursive:true});
 const sizes=[{width:1512,height:789},{width:1280,height:720},{width:375,height:812}]
   .filter(v=>!process.env.DEMO_WALK_WIDTH||v.width===Number(process.env.DEMO_WALK_WIDTH));
@@ -32,6 +31,11 @@ async function snapshot(p){
     const textRects=[];
     const textScope=target?.closest('[data-tour="guide-supply-demand"]')??target;
     const textBox=box(textScope);
+    let headerBottom=document.querySelector('.demo-bar')?.getBoundingClientRect().bottom??0;
+    document.querySelectorAll('.demo-shell header').forEach(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      if(r.height&&['fixed','sticky'].includes(s.position)&&r.top<=headerBottom+8)headerBottom=Math.max(headerBottom,r.bottom);
+    });
     if(textScope){
       const walker=document.createTreeWalker(textScope,NodeFilter.SHOW_TEXT);
       while(walker.nextNode()){
@@ -46,8 +50,15 @@ async function snapshot(p){
       }
     }
     const chapters=[...document.querySelectorAll('[data-testid="guide-chapters"] li')].map(box);
-    return{phase:layer?.dataset.phase,step:layer?.dataset.stepId,beat:layer?.dataset.beatId,
-      action:layer?.dataset.action,title:document.querySelector('[data-testid="guide-pointer-title"]')?.textContent,
+    return{phase:layer?.dataset.phase,bindingReady:layer?.dataset.bindingReady,headerBottom,step:layer?.dataset.stepId,beat:layer?.dataset.beatId,
+      action:layer?.dataset.action,outcome:layer?.dataset.outcome,nav:layer?.dataset.nav,highlight:layer?.dataset.highlight,
+      phrase:document.querySelector('[data-testid="guide-pointer-phrase"]')?.textContent,
+      markers:document.querySelectorAll('[data-testid="guide-mark"]').length,
+      nativeSelection:getSelection()?.toString(),
+      font:widget?getComputedStyle(widget.querySelector('h2')).fontFamily:null,
+      weight:widget?getComputedStyle(widget.querySelector('h2')).fontWeight:null,
+      badHeadings:[...document.querySelectorAll('.demo-shell main h1,.demo-shell main h2,.demo-shell main h3')].filter(h=>!getComputedStyle(h).fontFamily.includes('Newsreader')||getComputedStyle(h).fontWeight!=='400').map(h=>h.textContent),
+      title:document.querySelector('[data-testid="guide-pointer-title"]')?.textContent,
       body:document.querySelector('[data-testid="guide-pointer-body"]')?.textContent,
       fits:document.querySelector('[data-testid="guide-fits"]')?.textContent,
       widget:w,cursor:c,ring:r,dock:widget?.dataset.dock,target:targetBox,
@@ -72,8 +83,8 @@ async function settled(p){
     const layer=document.querySelector('[data-testid="guide-pointer-layer"]');
     return document.querySelector('[data-testid="guide-closing-card"]')||
       document.querySelector('[data-testid="guide-story-card"]')||
-      ['settled','missing','detached'].includes(layer?.dataset.phase);
-  },{timeout:18000});
+      layer?.dataset.bindingReady==='true'&&['settled','missing','detached'].includes(layer?.dataset.phase);
+  },null,{timeout:20000});
   await p.waitForTimeout(100);
 }
 async function verify(p,label){
@@ -87,9 +98,14 @@ async function verify(p,label){
   assert(s.widget.x>=-1&&s.widget.y>=-1&&s.widget.x+s.widget.w<=s.width+1&&s.widget.y+s.widget.h<=s.height+1,`${label}: widget outside viewport`);
   assert(s.ringOverlap<=1,`${label}: widget overlaps section by ${s.ringOverlap.toFixed(0)} square pixels`);
   assert(s.cursorOverlap<=1,`${label}: widget covers cursor`);
-  assert(words(s.body)<=30,`${label}: body has ${words(s.body)} words`);
+  assert(!s.target||s.target.y>=s.headerBottom-1,`${label}: target is hidden behind the fixed header`);
+  assert(words(s.body)<=22,`${label}: body has ${words(s.body)} words`);
   assert(s.fits?.startsWith('Where this fits:'),`${label}: missing platform context`);
   assert(!s.showMeOpen,`${label}: Show me panel stayed open`);
+  assert(s.font?.includes('Newsreader')&&s.weight==='400',`${label}: widget heading font`);
+  assert.deepEqual(s.badHeadings,[],`${label}: page headings must match the landing heading`);
+  assert(!s.nativeSelection,`${label}: visual marker must not select real text`);
+  assert.notEqual(s.nav,'route-fallback',`${label}: navigation silently bypassed the real interface`);
   assert(s.chaptersOneLine&&!s.chapterOverflow,`${label}: chapter labels wrapped or overflowed`);
   assert(!/\u2014|\b(?:AI|algorithm|model|generated)\b/i.test(`${s.title} ${s.body} ${s.fits}`),`${label}: prohibited copy`);
   if(s.width<768){assert.equal(s.cursor,null,`${label}: mobile cursor`);assert.equal(s.dock,'sheet');}
@@ -103,12 +119,6 @@ async function verify(p,label){
      assert(Math.abs(s.tip.x-expected)<1.5,`${label}: wrong cursor corner`);
      assert(s.bodyTextOverlap<=1,`${label}: cursor body covers target text`);
    }
-   if(s.step==='gap'||s.step==='q-needs'){
-     const topic=s.beat==='wanted'?'Career introductions':'Language exchange';
-     const expectedTopic=s.step==='q-needs'?'Career introductions':topic;
-     assert(s.targetLabel?.startsWith(expectedTopic+':'),`${label}: wrong chart row for ${s.beat}`);
-     if(expectedTopic==='Career introductions')assert(s.targetLabel.includes('8 wanted, 1 offered'),`${label}: career gap numbers`);
-   }
   assert(await p.getByTestId('guide-pointer-next').isEnabled(),`${label}: Next disabled`);
   results.push({label,...s});
   console.log(`PASS ${label}: ${s.step}/${s.beat}, ${s.dock}`);
@@ -118,7 +128,7 @@ async function verifyOrCollect(p,label){
   try{return await verify(p,label);}
   catch(e){
     if(!process.env.DEMO_WALK_DIAGNOSE)throw e;
-    failures.push(`${label}: ${String(e)}`);
+    failures.push({label,error:String(e),snapshot:await snapshot(p)});
     console.error(`FAIL ${label}: ${String(e)}`);
     await p.screenshot({path:`${out}/issue-${failures.length}.png`});
     return snapshot(p);
@@ -130,7 +140,7 @@ async function advance(p,key){
     const l=document.querySelector('[data-testid="guide-pointer-layer"]');
     return document.querySelector('[data-testid="guide-story-card"]')||
       document.querySelector('[data-testid="guide-closing-card"]')||
-      (l&&`${l.dataset.stepId}/${l.dataset.beatId}`!==previous);
+      (l&&`${l.dataset.stepId}/${l.dataset.beatId}/${l.dataset.outcome}`!==previous);
   },key,{timeout:15000});
 }
 async function replaySnapshot(p,s,pack){
@@ -150,6 +160,32 @@ async function replaySnapshot(p,s,pack){
     };
   },{s,pack});
 }
+async function verifyMarker(p,beat,label){
+  if(!beat?.highlight)return;
+  const result=await p.evaluate(h=>{
+    const row=document.querySelector('[data-guide-locked]')?.getAttribute('data-guide-match-id');
+    const selector=h.target.replace(/\{row\}/g,row?CSS.escape(row):'__none__');
+    const el=[...document.querySelectorAll(selector)].find(el=>el.getBoundingClientRect().width>1&&el.getBoundingClientRect().height>1);
+    const source=(h.attr?el?.getAttribute(h.attr):el?.textContent)??'';
+    const picked=h.pick?new RegExp(h.pick).exec(source):null;
+    const expected=h.pick?(picked?.[1]??picked?.[0]??'').trim():h.phrase;
+    return {
+      text:el?.textContent??'',
+      label:el?.getAttribute('aria-label')??'',
+      source,expected,
+      phrase:document.querySelector('[data-testid="guide-pointer-phrase"]')?.textContent,
+      markers:document.querySelectorAll('[data-testid="guide-mark"]').length,
+    };
+  },beat.highlight);
+  assert(result.markers>0,`${label}: page marker missing`);
+  assert(result.expected,`${label}: marker must resolve to real page words`);
+  assert.equal(result.phrase?.toLowerCase(),result.expected.toLowerCase(),`${label}: widget marker phrase`);
+  if(label.includes('/demo/coliving')&&result.label.includes('Career introductions:')){
+    assert(result.label.includes('8 wanted, 1 offered'),`${label}: career gap must be 8 and 1`);
+  }else{
+    assert(result.source.toLowerCase().includes(result.expected.toLowerCase()),`${label}: marker phrase must really appear on the page`);
+  }
+}
 try{
   for(const viewport of sizes)for(const pack of packs)for(const role of roles){
     const ctx=await browser.newContext({viewport,reducedMotion:process.env.DEMO_WALK_MOTION??'no-preference'});
@@ -163,7 +199,14 @@ try{
     });
     await ctx.addInitScript(()=>{
       window.__walkTyped=[];
+      window.__walkClicks=[];
       document.addEventListener('input',e=>{if(e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLInputElement)window.__walkTyped.push(e.target.value);},true);
+      document.addEventListener('click',e=>{
+        const el=e.target instanceof Element?e.target.closest('a,button,[role="tab"],[role="button"]'):null;
+        if(el&&!el.closest('[data-guide-ui],.demo-scrim,.wt-scrim')){
+          window.__walkClicks.push({tour:el.getAttribute('data-tour'),text:el.textContent,href:el.getAttribute('href'),path:location.pathname+location.search});
+        }
+      },true);
     });
     const p=await ctx.newPage();
     p.on('pageerror',e=>errors.push(e.message));
@@ -176,30 +219,16 @@ try{
       return walkthroughFor(role,{eventId:'e1'},coliving);
     },{role,coliving:pack.endsWith('coliving')});
     for(const step of model.steps)for(const b of step.beats){
-      assert(words(b.body)<=30,`${label}: ${step.id}/${b.id} copy exceeds30 words`);
+      assert(words(b.body)<=22,`${label}: ${step.id}/${b.id} copy exceeds22 words`);
     }
-    if(focusGap){
-      assert(pack.endsWith('coliving')&&role==='organizer','Gap focus requires the coliving organizer filter');
-      await p.evaluate(async index=>(await import('/src/components/demo/demo-config.ts')).setTour(t=>({...t,step:index})),model.steps.findIndex(s=>s.id==='gap'));
-      await p.waitForFunction(()=>document.querySelector('[data-testid="guide-pointer-layer"]')?.dataset.stepId==='gap');
-      for(const beat of ['wanted','offered']){
-        const s=await verify(p,`${label} focused ${beat}`);
-        assert.equal(s.beat,beat);
-        await p.screenshot({path:`${out}/coliving-${role}-${viewport.width}-gap-${beat}.png`});
-        if(beat==='wanted')await advance(p,`${s.step}/${s.beat}`);
-      }
-      await p.keyboard.press('Escape');
-      await p.getByTestId('button-role-toggle').click();
-      await p.getByTestId('show-me-needs').click();
-      await verify(p,`${label} focused answer needs`);
-      await ctx.close();
-      await writeFile(`${out}/${reportName}.json`,JSON.stringify({results,errors,forbidden,failures},null,2));
-      continue;
-    }
+    const stops=model.steps.filter(s=>!s.kind||s.kind==='beats');
+    assert.equal(stops.length,6,`${label}: exactly six content stops`);
+    assert(stops.every(s=>s.beats.length<=2),`${label}: no more than two beats per stop`);
+    assert(stops.every(s=>s.beats.filter(b=>b.highlight).length===1),`${label}: one visual highlight per stop`);
     if(pack.endsWith('coliving')&&role==='attendee'){
       const beyond=model.steps.findIndex(s=>s.id==='beyond'),recap=model.steps.findIndex(s=>s.id==='together');
       assert(beyond>=0&&beyond<recap,`${label}: wider community must come before recap`);
-      assert(model.steps[beyond].beats.some(b=>b.id==='house'&&b.body.includes('Cedar House')));
+      assert(model.steps[beyond].beats.some(b=>b.body.includes('Cedar House')));
       assert(model.steps[beyond].beats.some(b=>b.id==='alumni'&&b.body.includes('Paris')));
     }
     const firstRun=[];
@@ -210,6 +239,7 @@ try{
       await p.getByTestId('button-start-tour').click();
     }
     const reached=new Set();
+    const explanations=new Map();
     let storySeen=false,closed=false;
     for(let turn=0;turn<75;turn++){
       await settled(p);
@@ -228,38 +258,46 @@ try{
       const s=await verifyOrCollect(p,label);
       assert.equal(s.chapterCount,5,`${label}: chapter row`);
       assert(!/\/(?:events\/e3|onboard\?e=e3)/.test(p.url()),`${label}: tour did not start in first community`);
-      const key=`${s.step}/${s.beat}`;
+      const baseKey=`${s.step}/${s.beat}`,key=`${baseKey}/${s.outcome}`;
+      const b=model.steps.find(step=>step.id===s.step)?.beats.find(b=>b.id===s.beat);
+      assert(b,`${label}: unknown beat ${baseKey}`);
+      const copy=explanations.get(s.step)??new Set();copy.add(`${s.title}|${s.body}`);explanations.set(s.step,copy);
+      assert(copy.size<=2,`${label}: more than two explanations at ${s.step}`);
+      await verifyMarker(p,b,`${label} ${baseKey}`);
       if(replay){
         const current=await replaySnapshot(p,s,pack);
         if(!run)firstRun.push(current);
         else assert.deepEqual(current,firstRun[reached.size],`${label}: replay changed ${key}`);
       }
-      if(pack.endsWith('coliving')&&s.step==='suggestions'&&s.beat==='score'){
+      if(pack.endsWith('coliving')&&role==='organizer'&&s.step==='matches'&&s.beat==='accept'&&s.outcome!=='true'){
         assert.equal(await p.locator('[data-tour="waiting-suggestion-accept"]').count(),2,`${label}: Willow must start with two waiting suggestions`);
       }
-      if(pack.endsWith('coliving')&&s.step==='yes'&&s.beat==='say'){
+      if(pack.endsWith('coliving')&&role==='attendee'&&s.step==='matches'&&s.beat==='yes'&&s.outcome!=='true'){
         assert(await p.locator('[data-tour="guide-intro-yes"]').isVisible(),`${label}: Owen must still be waiting for Maya`);
       }
-       if(pack.endsWith('coliving')&&s.step==='beyond'){
-         assert(s.targetText?.includes(s.beat==='house'?'Cedar House':'Paris'),`${label}: wider-community person is not actually displayed`);
+       if(pack.endsWith('coliving')&&s.step==='beyond'&&s.beat==='alumni'){
+         assert(s.targetText?.includes('Paris'),`${label}: wider-community person is not actually displayed`);
        }
       assert(!reached.has(key),`${label}: repeated beat ${key}`);reached.add(key);
-      if(['invite','reason','gap','suggestions'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
-      const beforeRow=pack.endsWith('coliving')&&s.step==='suggestions'&&s.beat==='accept'
-        ?await p.locator('[data-tour="guide-match-row"]').first().getAttribute('data-guide-match-id'):null;
+      if(!run&&['invite','matches','analytics','share'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
+      const oldUrl=p.url(),oldClicks=await p.evaluate(()=>window.__walkClicks.length);
       await advance(p,key);
+      if(p.url()!==oldUrl){
+        const clickCount=await p.evaluate(()=>window.__walkClicks.length);
+        assert(clickCount>oldClicks,`${label}: page change bypassed real navigation at ${baseKey}`);
+      }
       if(s.action==='type'){
         const expected=model.steps.find(x=>x.id===s.step)?.beats.find(x=>x.id===s.beat)?.text;
         assert(expected&&await p.evaluate(text=>window.__walkTyped.includes(text),expected),`${label}: text did not reach the real field`);
       }
-      if(beforeRow){
-        assert.equal(await p.locator('[data-tour="guide-match-row"]').first().getAttribute('data-guide-match-id'),beforeRow,`${label}: accepted row moved`);
-        assert(await p.locator(`[data-guide-match-id="${beforeRow}"] [data-tour="guide-accepted-result"]`).first().isVisible(),`${label}: accept did not update the real row`);
+      if(pack.endsWith('coliving')&&s.action==='press'&&s.outcome!=='true'){
+        const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('dream-showcase-state-coliving-v3')));
+        if(role==='organizer')assert.equal(Object.values(saved.matchStatus).filter(v=>v==='accepted').length,1,`${label}: exactly one real fictional Accept`);
+        else assert.equal(Object.values(saved.demoConsents??{}).filter(Boolean).length,1,`${label}: Maya must really say yes`);
       }
-      if(pack.endsWith('coliving')&&s.step==='yes'&&s.beat==='say')assert(await p.locator('[data-tour="guide-intro-outcome"]').getByText('Open conversation',{exact:true}).isVisible(),`${label}: consent did not unlock conversation`);
     }
     assert(closed,`${label}: tour did not reach its end`);
-    assert.equal(reached.size,model.steps.reduce((n,s)=>n+s.beats.length,0),`${label}: skipped beats`);
+    assert.equal(new Set([...reached].map(k=>k.split('/').slice(0,2).join('/'))).size,model.steps.reduce((n,s)=>n+s.beats.length,0),`${label}: skipped beats`);
     }
     const questionIds=await p.evaluate(async({role,coliving})=>(await import('/src/components/demo/walkthrough-data.ts')).walkQuestions(role,{eventId:'e1'},coliving).map(q=>q.id),{role,coliving:pack.endsWith('coliving')});
     assert(questionIds.length>0,`${label}: no shared-engine answers`);
@@ -279,7 +317,9 @@ try{
   assert.deepEqual(failures,[],'Walkthrough failures');
   console.log(`Passed ${results.length} walkthrough beats and answers; no console errors or production mutations.`);
 }catch(e){
+  const current=[];
+  for(const c of browser.contexts())for(const p of c.pages())current.push(await snapshot(p).catch(()=>null));
   for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:`${out}/failure.png`}).catch(()=>{});
-  await writeFile(`${out}/failure.json`,JSON.stringify({error:String(e),results,errors,forbidden},null,2));
+  await writeFile(`${out}/${reportName}-failure.json`,JSON.stringify({error:String(e),current,results,errors,forbidden},null,2));
   throw e;
 }finally{await browser.close();}

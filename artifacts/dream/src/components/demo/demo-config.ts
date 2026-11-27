@@ -138,7 +138,8 @@ function colivingSteps(role: DemoRole, ctx: { eventId?: string; token?: string; 
 
 export function routeMatches(to: string, pathname: string, search: string): boolean {
   const [path, query] = to.split('?');
-  if (path !== pathname) return false;
+  // A trailing * matches any page under that path, for steps entered by clicking a real card.
+  if (path.endsWith('*') ? !pathname.startsWith(path.slice(0, -1)) : path !== pathname) return false;
   const want = new URLSearchParams(query ?? '');
   const have = new URLSearchParams(search);
   for (const [k, v] of want) if (k !== 'welcome' && have.get(k) !== v) return false;

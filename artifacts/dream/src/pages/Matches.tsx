@@ -1,4 +1,4 @@
-import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingDemo, demoMode } from '@/lib/runtime-mode';
 import { ColivingMatches } from '@/components/demo/coliving-resident';
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -41,7 +41,7 @@ function MatchRow({ am, active, accepted, names }: { am: AccountMatch; active: b
   const status=matchStatus(m,accepted);
   return (
     <li>
-      <Link to={`/matches/${m.person.id}?event=${encodeURIComponent(am.best.eventId)}`} className={cn('card-flat flex items-start gap-3 p-4 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent', active && 'border-accent')} aria-current={active?'true':undefined} data-testid={`card-match-${m.person.id}`}>
+      <Link data-tour={demoMode?'guide-match-card':undefined} data-guide-waiting={demoMode&&!accepted?'true':undefined} to={`/matches/${m.person.id}?event=${encodeURIComponent(am.best.eventId)}`} className={cn('card-flat flex items-start gap-3 p-4 transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent', active && 'border-accent')} aria-current={active?'true':undefined} data-testid={`card-match-${m.person.id}`}>
         <Avatar name={m.person.name} size={44} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">

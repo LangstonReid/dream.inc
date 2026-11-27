@@ -3,12 +3,12 @@ import { readViewport, rectOf, type Point, type Rect, type Viewport } from './gu
 export { readViewport, rectOf };
 export type { Point, Rect, Viewport };
 
-/** Rendered cursor size and arrow tip hotspot, in CSS pixels. */
+/** Rendered cursor size and arrow tip hotspot, in CSS pixels. The PNG is 199x321, drawn 34 wide. */
 export const CURSOR_W = 34;
-export const CURSOR_H = 46.5;
-export const HOTSPOT: Point = { x: 1.5, y: 1 };
+export const CURSOR_H = Math.round((34 * 321 / 199) * 100) / 100; // 54.84
+export const HOTSPOT: Point = { x: 1.5, y: 0.2 };
 export const OVERSHOOT_PX = 4;
-export const TRAVEL_MS = 700;
+export const TRAVEL_MS = 1100;
 const EDGE = 16;
 const SECTION_SEL = '[data-guide-section], [data-guide-card], section, form, fieldset, article, .card, li, tr, table';
 
@@ -96,7 +96,9 @@ export type Safe = { top: number; bottom: number };
 
 /** Usable area for the section once the widget has docked. Mobile and narrow layouts reserve the bottom. */
 export function safeArea(vp: Viewport, reserveBottom: number): Safe {
-  return { top: vp.topInset + EDGE, bottom: vp.height - vp.bottomInset - EDGE - reserveBottom };
+  const gap = vp.width < 768 ? 8 : EDGE;
+  // The bottom sheet covers the mobile navigation. Reserve their union, not both heights.
+  return { top: vp.topInset + gap, bottom: vp.height - Math.max(vp.bottomInset, reserveBottom) - gap };
 }
 
 /** How far to scroll so the section sits inside the safe area, falling back to keeping the target in view. */
@@ -163,21 +165,15 @@ export function aimPoint(target: Rect, el: Element | null): Point {
   return { x, y };
 }
 
-/** Curved path with a fixed pixel overshoot past the destination, then settle. */
+/** Gentle bowed path with ease-in-out timing. It starts and ends softly and never overshoots the target. */
 export function travelPoint(from: Point, to: Point, t: number): Point {
   const dx = to.x - from.x, dy = to.y - from.y;
   const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len, uy = dy / len;
-  const bow = Math.min(90, len * 0.22);
-  const c = { x: (from.x + to.x) / 2 - uy * bow, y: (from.y + to.y) / 2 + ux * bow };
-  const over = { x: to.x + ux * OVERSHOOT_PX, y: to.y + uy * OVERSHOOT_PX };
-  if (t < 0.82) {
-    const p = 1 - Math.pow(1 - t / 0.82, 3);
-    const u = 1 - p;
-    return { x: u * u * from.x + 2 * u * p * c.x + p * p * over.x, y: u * u * from.y + 2 * u * p * c.y + p * p * over.y };
-  }
-  const k = (t - 0.82) / 0.18, e = k * k * (3 - 2 * k);
-  return { x: over.x + (to.x - over.x) * e, y: over.y + (to.y - over.y) * e };
+  const bow = Math.min(60, len * 0.12);
+  const c = { x: (from.x + to.x) / 2 - (dy / len) * bow, y: (from.y + to.y) / 2 + (dx / len) * bow };
+  const p = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const u = 1 - p;
+  return { x: u * u * from.x + 2 * u * p * c.x + p * p * to.x, y: u * u * from.y + 2 * u * p * c.y + p * p * to.y };
 }
 
 export function waitStable(read: () => Rect, done: () => void, reduce: boolean, frame: (fn: () => void) => void) {

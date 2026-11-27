@@ -28,7 +28,7 @@ For animated guide pointers, judge the complete movement separately from the fin
 
 **How to apply:** Observe motion from its start, verify the resting arrow and section highlight together, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
 
-Both demo packs use the same three-part walkthrough: the supplied transparent cursor, a whole-section highlight, and a docked chapter widget. Show me answers use that same presentation. On mobile there is no cursor, only the highlight and bottom sheet. Closing pilot offers and the five-line platform loop are centred.
+Both demo packs use the same three-part walkthrough: the supplied black outlined, white-filled cursor, a whole-section highlight, and a docked chapter widget. Show me answers use that same presentation. On mobile there is no cursor, only the highlight and bottom sheet. Closing pilot offers and the five-line platform loop are centred.
 
 **Why:** The owner replaced the attached purple pointer bubble with a cursor that explores the real interface while the corner widget tells the larger story. After walking both coliving tours, the owner confirmed this combination works well.
 
@@ -57,3 +57,21 @@ Drive stateful walkthrough checks through the real guide controls rather than im
 **Why:** Vite hot updates can leave a direct dynamic import using a separate module instance, so a test mutation may not reach the visible guide. Real controls also exercise the visitor's path.
 
 **How to apply:** Start through welcome or Show me, advance through beats, and retain the same browser storage for replay checks. Read-only imports of step definitions are still suitable for expectations.
+
+The owner wants a short product walkthrough, not exhaustive feature narration: six content stops per role, followed by the platform loop and pilot offer. Combine the saved Dreams and Gives into one stop rather than reintroducing question screens. Real forward navigation matters more than simulated route changes.
+
+**Why:** After walking the tours, the owner found them too long and too fast. They want a colleague-like demonstration of the product, including real fictional Accept and Yes actions.
+
+**How to apply:** Keep one page-purpose sentence and one value sentence per stop. Pair the value with a visual marker over actual page words, repeated in the widget. Preserve time to read between cursor motion and copy changes. Never silently route around a missing navigation control.
+
+Use the landing headline's Newsreader at weight 400 for demo headings, with Instrument Sans body text.
+
+**Why:** The owner found the former high-contrast display serif hard to read in walkthrough titles and demo pages.
+
+**How to apply:** Scope this to both demo packs, including portalled widgets and dialogs, without restyling live attendee or organizer pages.
+
+Geometry checks must wait for the new beat's binding, not merely a `settled` phase, and must include app headers in the visible area.
+
+**Why:** React can render a new beat label before its anchor effect replaces the previous settled state. Parent entrance transforms can move targets without resize events. A numerically valid mobile ring can still sit behind the fixed app header.
+
+**How to apply:** Verify rendered cursor and target positions after binding, inspect screenshots as well as numeric assertions, and account for all fixed headers above the target.

@@ -77,7 +77,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
         </div>
         <nav className="mt-8 flex flex-col gap-1" aria-label="App">
           {items.map((it) => (
-            <Link key={it.to} to={it.to} className="navlink" data-active={isActive(it) ? 'true' : 'false'} data-testid={`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`}>
+            <Link key={it.to} to={it.to} className="navlink" data-active={isActive(it) ? 'true' : 'false'} data-testid={`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`} data-tour={demoMode?`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`:undefined}>
               <it.icon size={17} strokeWidth={1.6} />
               <span className="flex-1">{it.label}</span>
               {it.to === '/messages' && unread > 0 && <span className="badge px-2 py-0 text-[11px]">{unread}</span>}
@@ -118,7 +118,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper-2 lg:hidden" aria-label="Tabs" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className={cn('grid h-16', items.length === 5 ? 'grid-cols-5' : items.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
             {items.map((it) => (
-              <Link key={it.to} to={it.to} className={cn('relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-accent', isActive(it) ? 'text-ink font-medium' : 'text-ink-muted')} data-testid={`tab-${it.label.toLowerCase().replace(/\s+/g, '-')}`}>
+              <Link key={it.to} to={it.to} className={cn('relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-accent', isActive(it) ? 'text-ink font-medium' : 'text-ink-muted')} data-testid={`tab-${it.label.toLowerCase().replace(/\s+/g, '-')}`} data-tour={demoMode?`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`:undefined}>
                 <it.icon size={19} strokeWidth={isActive(it) ? 2 : 1.6} />
                 {it.label}
                 {it.to === '/messages' && unread > 0 && <span className="absolute right-[calc(50%-18px)] top-2.5 h-2 w-2 rounded-full bg-ink" />}

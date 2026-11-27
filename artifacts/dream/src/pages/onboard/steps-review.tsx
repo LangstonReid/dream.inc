@@ -1,4 +1,5 @@
-import { colivingDemo } from '@/lib/runtime-mode';
+import { demoMode } from '@/lib/runtime-mode';
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Info, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { OnboardFrame, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
@@ -170,7 +171,7 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
           {[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] animate-pulse rounded-[20px] bg-paper-3" />)}
         </div>
       ) : (
-        <div className="mt-4 flex flex-col gap-3" data-tour={colivingDemo?'guide-review-dreams':undefined}>
+        <div className="mt-4 flex flex-col gap-3" data-tour={demoMode?'guide-review-dreams':undefined}>
           {r.dreams.map((x, i) => (
             <div key={x.id}>
               {x.dreamIndex !== undefined && <p className="eyebrow mb-1.5" data-testid={`text-dream-origin-${i}`}>From Dream {x.dreamIndex + 1}</p>}
@@ -212,6 +213,9 @@ export function ReviewStep({ draft, set, go, frame }: StepProps) {
         )}
       </div>
       <p className="mt-2 text-[12px] text-ink-muted">New cards start unchecked. Check them once they say what you mean.</p>
+      {demoMode && new URLSearchParams(window.location.search).get('tour') === 'review' && (
+        <Link to={`/onboard?e=${encodeURIComponent(draft.eventId)}&tour=gives`} className="tlink mt-4 inline-block text-[14px]" data-tour="guide-go-gives" data-testid="link-demo-gives">Demo: see her Gives</Link>
+      )}
     </OnboardFrame>
   );
 }

@@ -18,7 +18,7 @@ import { StructureStep } from './onboard/steps-structure';
 import { ContributionsStep } from './onboard/steps-contributions';
 import { HowStep } from './onboard/step-how';
 import { AccountStep } from './onboard/step-account';
-import { colivingDemo } from '@/lib/runtime-mode';
+import { demoMode } from '@/lib/runtime-mode';
 import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import type { AttendeeProfile } from '@/lib/attendee/types';
 import {sourceKeyOf} from '@/lib/attendee/contributions';
@@ -139,6 +139,6 @@ export default function Onboard() {
     return <AttendeeError event={ev} title="Your earlier answers are on another browser" body="We could not find an active draft in this browser. Your account can still be used here, but private onboarding answers do not transfer between browsers or devices. Return to the browser where you started, or begin again here." action={{label:'Start again here',onClick:()=>setRestart(eventId)}} />;
   }
   const tourPrep = params.get('tour');
-  const prep: Prep | undefined = colivingDemo && (tourPrep === 'dreams' || tourPrep === 'review' || tourPrep === 'gives') ? tourPrep : undefined;
+  const prep: Prep | undefined = demoMode && (tourPrep === 'dreams' || tourPrep === 'review' || tourPrep === 'gives') ? tourPrep : undefined;
   return <Flow key={`${ev.id}:${prep ?? ''}`} eventId={ev.id} prep={prep} resumed={!prep && params.get('resume') === '1'&&restart!==eventId} />;
 }

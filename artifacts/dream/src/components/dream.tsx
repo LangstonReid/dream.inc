@@ -15,8 +15,8 @@ export function Page({ children, className }: { children: ReactNode; className?:
   const { pathname } = useLocation();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={demoMode ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      animate={demoMode ? { opacity: 1 } : { opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       className={className}
     >

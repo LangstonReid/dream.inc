@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useToast } from '@/hooks/use-toast';
 import { useStore } from '@/lib/store';
 import { demoIntroductionState, eventPeople, getEvent, getMatches, getPerson } from '@/lib/selectors';
-import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingDemo, demoMode } from '@/lib/runtime-mode';
 import { buildReason, relevance } from '@/data/matches';
 import type { DreamEvent, Match, Person, PersonStatus } from '@/data/types';
 import { cn } from '@/lib/utils';
@@ -36,7 +36,7 @@ function EventJoinLink({ ev }: { ev: DreamEvent }) {
   const [copied, setCopied] = useState(false);
   const url = joinUrl(ev.token);
   return (
-    <div className="min-w-0 border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0" data-testid="banner-join-link" data-tour={colivingDemo?'guide-join-link':undefined} data-guide-protect={colivingDemo?'true':undefined}>
+    <div className="min-w-0 border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0" data-testid="banner-join-link" data-tour={demoMode?'guide-join-link':undefined} data-guide-protect={colivingDemo?'true':undefined}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">Join link <InlineDemoInfo topic="join link"/></p>
@@ -89,7 +89,7 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
   const list = ppl.filter((p) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.dream} ${p.give}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats" data-tour={colivingDemo?'guide-people':undefined}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats" data-tour={demoMode?'guide-people':undefined}>
         <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
         <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
         <Stat label={colivingDemo?'Suggested':'Matches made'} value={colivingDemo?suggested:matchesMade} note={colivingDemo?`${matchesMade} accepted by the team · ${waiting} awaiting review`:undefined} />
@@ -117,7 +117,7 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
             <EmptyState className="mt-6" sentence="Nobody matches that search." action={{ label: 'Clear filters', onClick: () => { setQ(''); setSt('all'); } }} />
           ) : (
             <>
-          <div className="card mt-6 hidden overflow-hidden lg:block" data-tour={colivingDemo?'guide-people-list':undefined}>
+          <div className="card mt-6 hidden overflow-hidden lg:block" data-tour={demoMode?'guide-people-list':undefined}>
             <table className="w-full table-fixed text-left text-[14px]">
               <thead className="bg-paper-2">
                 <tr>
@@ -139,15 +139,15 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-ink-2" data-tour={colivingDemo&&i===0?'guide-person-dreams':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.dreamEntries ?? [p.dream]} />}</td>
-                    <td className="px-5 py-4 text-ink-2" data-tour={colivingDemo&&i===0?'guide-person-gives':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.giveEntries ?? [p.give]} />}</td>
+                    <td className="px-5 py-4 text-ink-2" data-tour={demoMode&&i===0?'guide-person-dreams':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.dreamEntries ?? [p.dream]} />}</td>
+                    <td className="px-5 py-4 text-ink-2" data-tour={demoMode&&i===0?'guide-person-gives':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.giveEntries ?? [p.give]} />}</td>
                     <td className="px-5 py-4"><StatusBadge s={p.status} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <ul className="mt-6 flex flex-col gap-3 lg:hidden" data-tour={colivingDemo?'guide-people-list':undefined}>
+          <ul className="mt-6 flex flex-col gap-3 lg:hidden" data-tour={demoMode?'guide-people-list':undefined}>
             {list.map((p, i) => (
               <li key={p.id} className="card p-5" data-testid={`card-person-${p.id}`}>
                 <div className="flex items-start justify-between gap-3">
@@ -162,8 +162,8 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
                 <div className="mt-3"><StatusBadge s={p.status} /></div>
                 {p.status !== 'invited' && (
                   <dl className="mt-4 flex flex-col gap-3 text-[14px]">
-                    <div data-tour={colivingDemo&&i===0?'guide-person-dreams':undefined}><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.dreamEntries ?? [p.dream]} /></dd></div>
-                    <div data-tour={colivingDemo&&i===0?'guide-person-gives':undefined}><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.giveEntries ?? [p.give]} /></dd></div>
+                    <div data-tour={demoMode&&i===0?'guide-person-dreams':undefined}><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.dreamEntries ?? [p.dream]} /></dd></div>
+                    <div data-tour={demoMode&&i===0?'guide-person-gives':undefined}><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.giveEntries ?? [p.give]} /></dd></div>
                   </dl>
                 )}
               </li>
@@ -187,7 +187,7 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
   if (!a || !b) return null;
   const below = m.filled && m.score < ev.strictness;
   return (
-    <li className="row-hover flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center" onClick={onSeen} data-testid={`row-match-${m.id}`} data-tour={colivingDemo?'guide-match-row':undefined} data-guide-match-id={colivingDemo?m.id:undefined} data-guide-protect={colivingDemo?'true':undefined}>
+    <li className="row-hover flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center" onClick={onSeen} data-testid={`row-match-${m.id}`} data-tour={demoMode?'guide-match-row':undefined} data-guide-match-id={demoMode?m.id:undefined} data-guide-protect={colivingDemo?'true':undefined}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {onSelect ? (
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={`Select ${a.name} and ${b.name}`} className="mt-3 h-5 w-5 rounded-md border-line-strong data-[state=checked]:bg-ink data-[state=checked]:text-paper" />
@@ -200,22 +200,22 @@ function MatchRow({ m, ev, selected, onSelect, onDecide, names, onSeen }: { m: O
             <span className="text-ink-muted" aria-hidden>↔</span>
             <span className="flex items-center gap-2"><Avatar name={b.name} size={28} /><span className="text-[14px] font-medium text-ink">{b.name}</span></span>
           </div>
-          <p className="mt-1.5 text-[13px] text-ink-muted" data-tour={colivingDemo?'guide-match-reason':undefined}><span className="text-ink-2">For:</span> {m.reason}<InlineDemoInfo topic="reason"/></p>
+          <p className="mt-1.5 text-[13px] text-ink-muted" data-tour={demoMode?'guide-match-reason':undefined}><span className="text-ink-2">For:</span> {m.reason}<InlineDemoInfo topic="reason"/></p>
           {below && <p className="mt-1.5 inline-block rounded-full bg-paper-3 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">below your strictness, added to reach 3</p>}
         </div>
       </div>
       <div className="flex items-center gap-3 pl-8 lg:pl-0">
-        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score" data-tour={colivingDemo?'guide-match-score':undefined}>{displayScore(m.score)}</span><InlineDemoInfo topic="score"/>
+        <span className="w-10 text-right font-mono text-[15px] tabular-nums text-ink" title="Match score" data-tour={demoMode?'guide-match-score':undefined}>{displayScore(m.score)}</span><InlineDemoInfo topic="score"/>
         {m.status === 'pending' && (
           <>
             {m.organizerStatus && <span className="badge">{m.organizerStatus}</span>}
-            <button className="btn btn-ink btn-sm" onClick={() => onDecide('accepted')} data-tour={colivingDemo?'waiting-suggestion-accept':undefined} data-testid={`button-accept-${m.id}`}>Accept</button>
+            <button className="btn btn-ink btn-sm" onClick={() => onDecide('accepted')} data-tour={demoMode?'waiting-suggestion-accept':undefined} data-testid={`button-accept-${m.id}`}>Accept</button>
             <button className="btn btn-outline btn-sm" onClick={() => onDecide('skipped')} data-testid={`button-skip-${m.id}`}>Skip</button><InlineDemoInfo topic="review"/>
           </>
         )}
         {m.status === 'accepted' && (
           <>
-            <span className="badge badge-success" data-tour={colivingDemo?'guide-accepted-result':undefined} data-guide-match-id={colivingDemo?m.id:undefined}>{m.organizerStatus ?? 'Accepted'}</span>
+            <span className="badge badge-success" data-tour={demoMode?'guide-accepted-result':undefined} data-guide-match-id={demoMode?m.id:undefined}>{m.organizerStatus ?? 'Accepted'}</span>
             <button className="btn btn-ghost btn-sm" disabled={!!m.organizerStatus} onClick={() => onDecide('archived')} data-testid={`button-archive-${m.id}`}>Archive</button>
           </>
         )}
@@ -303,7 +303,7 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const next = new URLSearchParams(matchParams); next.delete('person'); setMatchParams(next); }}>Show all people</button>
         </div>
       )}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-tour={colivingDemo?'guide-match-overview':undefined}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-tour={demoMode?'guide-match-overview':undefined}>
         <div className="flex gap-2">
           <Chip active={sub === 'active'} onClick={() => { setSub('active'); setSel([]); }} testId="chip-matches-active">Active <span className="opacity-60">{active.length}</span></Chip>
           <Chip active={sub === 'archived'} onClick={() => { setSub('archived'); setSel([]); }} testId="chip-matches-archived">Archived <span className="opacity-60">{archived.length}</span></Chip>
@@ -542,6 +542,7 @@ export default function EventDetail() {
               onClick={() => setParams({ tab: t.id }, { replace: true })}
               className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
               data-testid={`tab-event-${t.id}`}
+              data-tour={demoMode?`tab-${t.id}`:undefined}
             >
               {t.label}
               {t.id === 'people' && <span className="ml-1.5 opacity-60">{ppl.length}</span>}

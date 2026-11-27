@@ -17,6 +17,13 @@ export function readViewport(): Viewport {
   const bar = document.querySelector<HTMLElement>('.demo-bar');
   let topInset = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
   if (!bar) topInset = width < 768 ? 0 : 0;
+  // Mobile app headers sit immediately below the demo bar and also obscure page content.
+  document.querySelectorAll<HTMLElement>('.demo-shell header').forEach((header) => {
+    const r = header.getBoundingClientRect(), position = getComputedStyle(header).position;
+    if (r.height > 0 && (position === 'sticky' || position === 'fixed') && r.top <= topInset + 8) {
+      topInset = Math.max(topInset, r.bottom);
+    }
+  });
   let bottomInset = 0;
   const navs = document.querySelectorAll<HTMLElement>('[data-bottom-nav], nav, footer, [role="navigation"]');
   navs.forEach((n) => {

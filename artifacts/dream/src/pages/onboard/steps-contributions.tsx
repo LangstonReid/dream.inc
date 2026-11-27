@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { colivingDemo } from '@/lib/runtime-mode';
+import { colivingDemo, demoMode } from '@/lib/runtime-mode';
+import { Link } from 'react-router-dom';
 import { FileSearch, Plus, Quote, RotateCcw } from 'lucide-react';
 import { OnboardFrame, PreviewNote, PrimaryBar, StepHead } from '@/components/attendee/onboard-frame';
 import { ItemCard } from '@/components/attendee/item-card';
@@ -15,7 +16,7 @@ import type { StepProps } from './types';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
-  const walkthrough=colivingDemo&&new URLSearchParams(window.location.search).get('tour')==='gives';
+  const walkthrough=demoMode&&new URLSearchParams(window.location.search).get('tour')==='gives';
   // Only the overview the attendee approved feeds suggestions, never the raw paste.
   const ready = structureReady(draft);
   const text = approvedStructureText(draft);
@@ -163,6 +164,7 @@ export function ContributionsStep({ draft, set, go, frame, ev }: StepProps) {
       >
         <Plus size={15} /> Add your own
       </button>
+      {walkthrough && <Link to={colivingDemo ? '/matches/cg-e1-maya-portfolio' : '/matches'} className="tlink mt-4 block text-[14px]" data-tour="guide-go-matches" data-testid="link-demo-matches">Demo: see her matches</Link>}
 
       {!walkthrough&&<PreviewNote>Preview: suggested by simple local rules in your browser that look for job titles, action lines, and skills lists in your text. These suggestions can be wrong. Your links and file name are not used, and your links are not opened. Only the items you keep checked are saved to your profile. Your pasted text is never shown to matches.</PreviewNote>}
     </OnboardFrame>

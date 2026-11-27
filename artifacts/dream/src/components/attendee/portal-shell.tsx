@@ -109,7 +109,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
         </Link>
         <nav className="mt-6 flex flex-col gap-1" aria-label="Portal">
           {TABS.map((t) => (
-            <Link key={t.to} to={t.to} className="navlink" data-active={active(t.to) ? 'true' : 'false'} aria-current={active(t.to) ? 'page' : undefined} data-testid={`nav-${t.label.toLowerCase().replace(/\s+/g, '-')}`}>
+            <Link key={t.to} to={t.to} className="navlink" data-active={active(t.to) ? 'true' : 'false'} aria-current={active(t.to) ? 'page' : undefined} data-testid={`nav-${t.label.toLowerCase().replace(/\s+/g, '-')}`} data-tour={demoMode?`nav-${t.label.toLowerCase().replace(/\s+/g, '-')}`:undefined}>
               <t.icon size={17} strokeWidth={1.6} className={active(t.to) ? 'text-accent' : undefined} />
               <span className="flex-1">{t.label}</span>
               {t.to === '/messages' && unread > 0 && <span className="rounded-full bg-accent px-2 text-[11px] text-accent-foreground">{unread}</span>}
@@ -155,7 +155,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper-2 lg:hidden" aria-label="Tabs" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="grid h-16 grid-cols-4">
             {TABS.map((t) => (
-              <Link key={t.to} to={t.to} aria-current={active(t.to) ? 'page' : undefined} className={cn('relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', active(t.to) ? 'font-medium text-accent' : 'text-ink-muted')} data-testid={`tab-${t.label.toLowerCase().replace(/\s+/g, '-')}`}>
+              <Link key={t.to} to={t.to} aria-current={active(t.to) ? 'page' : undefined} className={cn('relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', active(t.to) ? 'font-medium text-accent' : 'text-ink-muted')} data-testid={`tab-${t.label.toLowerCase().replace(/\s+/g, '-')}`} data-tour={demoMode?`nav-${t.label.toLowerCase().replace(/\s+/g, '-')}`:undefined}>
                 <t.icon size={20} strokeWidth={active(t.to) ? 2 : 1.6} />
                 {t.label}
                 {t.to === '/messages' && unread > 0 && <span className="absolute right-[calc(50%-18px)] top-2.5 h-2 w-2 rounded-full bg-accent" aria-label={`${unread} unread`} />}
