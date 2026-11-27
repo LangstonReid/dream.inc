@@ -74,7 +74,7 @@ function NumberedEntries({ entries }: { entries: string[] }) {
           <span aria-hidden="true" className="mt-0.5 shrink-0 font-mono text-[11px] text-ink-muted">{i + 1}</span>
           <details className="group min-w-0">
             <summary className="list-none cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent" title={text}>
-              <span className="line-clamp-2 break-words group-open:line-clamp-none">{text}</span>
+              <span data-tour={demoMode?'guide-entry-text':undefined} className="line-clamp-2 break-words group-open:line-clamp-none">{text}</span>
             </summary>
           </details>
         </li>

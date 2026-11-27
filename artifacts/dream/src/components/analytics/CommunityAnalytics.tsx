@@ -361,7 +361,7 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
               <ul className="mt-4 divide-y divide-line">
                 {m.attention.map((a) => (
                   <li key={a.id} className="flex flex-col gap-3 py-4" data-testid={`row-attention-${a.id}`}>
-                    <div className="min-w-0 flex-1"><p className="text-[15px] font-medium text-ink">{a.name} {mode === 'organization' && <span className="font-normal text-ink-muted">· {a.eventName}</span>}</p><p className="text-[14px] text-ink-muted">{a.reason}</p></div>
+                    <div className="min-w-0 flex-1"><p className="text-[15px] font-medium text-ink">{a.name} {mode === 'organization' && <span className="font-normal text-ink-muted">· {a.eventName}</span>}</p><p data-tour={demoMode?'guide-attention-reason':undefined} data-guide-person={demoMode?a.name:undefined} className="text-[14px] text-ink-muted">{a.reason}</p></div>
                     <div className="flex flex-wrap gap-2">
                       {a.action === 'Find a match' ? <Link to={`/org/events/${a.eventId}?tab=matches&person=${encodeURIComponent(a.personId)}`} className="btn btn-outline btn-sm" data-testid={`link-find-match-${a.personId}`}>Find a match</Link>
                         : <button className="btn btn-outline btn-sm" onClick={() => openNudge(a.id, a.name, a.eventName, a.text, 'nudge')} data-testid={`button-action-${a.id}`}><Mail size={14} />{a.action}</button>}

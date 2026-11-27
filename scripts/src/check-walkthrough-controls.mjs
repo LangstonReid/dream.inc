@@ -5,7 +5,7 @@ const require=createRequire(new URL('../../src/server/package.json',import.meta.
 const {chromium}=require('playwright'),sharp=require('sharp');
 const out='generated-artifacts/demo-walkthrough',origin=process.env.DEMO_TEST_ORIGIN??'http://127.0.0.1:80';
 await mkdir(out,{recursive:true});
-const image=await sharp('artifacts/dream/public/images/demo-guide-cursor.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+const image=await sharp('artifacts/dream/src/components/demo/guide-cursor.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});
 assert.equal(image.data[3],0,'Cursor exterior must be transparent');
 let white=0,black=0;
 for(let i=0;i<image.data.length;i+=4)if(image.data[i+3]>240){
@@ -38,7 +38,9 @@ async function trace(){
       const l=document.querySelector('[data-testid="guide-pointer-layer"]'),c=document.querySelector('[data-testid="guide-cursor"]');
       if(l&&c){
         const r=c.getBoundingClientRect();
-        window.__walkFrames.push({phase:l.dataset.phase,x:r.x,y:r.y,t:performance.now(),
+        const w=document.querySelector('[data-testid="guide-widget"]'),b=w?.getBoundingClientRect();
+        window.__walkFrames.push({phase:l.dataset.phase,x:r.x,y:r.y,t:performance.now(),cardX:b?.x,cardY:b?.y,
+          cardOpacity:w?Number(getComputedStyle(w).opacity):0,
           opacity:Number(getComputedStyle(c).opacity),title:document.querySelector('[data-testid="guide-pointer-title"]')?.textContent});
       }
       if(window.__walkTrace)requestAnimationFrame(sample);
@@ -51,20 +53,23 @@ try{
   await p.keyboard.press('ArrowRight');await changed(first);await settled();
   check('Arrow Right advances a beat',await key()!==first);
   check('Reduced motion keeps the visual marker',await p.getByTestId('guide-mark').count()>0);
-  check('Reduced motion disables cursor bobbing',await p.locator('.wt-bob').evaluate(el=>getComputedStyle(el).animationName)==='none');
+  check('Reduced motion uses no cursor bobbing',await p.locator('.wt-bob').count()===0);
   await p.keyboard.press('ArrowLeft');await settled();check('Arrow Left goes back',await key()===first);
-  await p.getByTestId('guide-pointer-play').click();await p.getByTestId('guide-widget').hover();
-  await p.waitForTimeout(7500);check('Hover pauses Play past seven seconds',await key()===first);
-  await p.mouse.move(5,5);await changed(first);await settled();
-  check('Play advances after leaving the widget',await key()!==first);
-  await p.keyboard.press('p');check('Any key pauses Play',await p.getByTestId('guide-pointer-play').getAttribute('aria-pressed')==='false');
-  await p.keyboard.press('ArrowLeft');await settled();
+  check('Card contains only close and Next',await p.getByTestId('guide-widget').getByRole('button').count()===2);
+  check('Removed controls stay absent',await p.locator('.wt-chapters,.wt-fits,.wt-play,.wt-related').count()===0);
   await p.locator('[data-tour="guide-invite"]').click();
-  await p.getByTestId('guide-pointer-resume').waitFor();
-  check('Independent clicks offer Resume',await p.getByTestId('guide-cursor').getAttribute('data-state')==='aside');
-  await p.getByTestId('guide-pointer-resume').click();await settled();
+  await p.waitForFunction(()=>document.querySelector('[data-testid="guide-widget"]')?.getAttribute('data-hidden')==='true');
+  await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('[data-testid="guide-cursor"]')).opacity)<.01);
+  check('Independent clicks tuck away card and cursor',await p.getByTestId('guide-cursor').evaluate(el=>Number(getComputedStyle(el).opacity)<.01));
+  await p.getByTestId('button-role-toggle').click();
+  check('Show me offers Resume',await p.getByTestId('button-resume-guide').isVisible());
+  await p.getByTestId('button-resume-guide').click();await settled();
   check('Resume restores the current beat',await key()===first);
   await p.keyboard.press('Escape');check('Escape exits the guide',await p.getByTestId('guide-widget').count()===0);
+  await p.getByTestId('button-role-toggle').click();await p.getByTestId('show-me-wants').click();await settled();
+  check('Show me answer has Done and no follow-ups',await p.getByTestId('guide-pointer-next').textContent()==='Done'&&await p.locator('.wt-related').count()===0);
+  await p.getByTestId('guide-pointer-next').click();
+  check('Done dismisses the answer',await p.getByTestId('guide-widget').count()===0);
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.getByTestId('button-role-toggle').click();await p.getByTestId('button-start-tour').click();await settled();
   check('Starting a tour closes Show me',await p.getByTestId('show-me-panel').count()===0);
@@ -75,9 +80,11 @@ try{
   check('The normal glide lasts about 1100 milliseconds',moving.length>5&&moving.at(-1).t-moving[0].t>=950);
   check('Widget text stays unchanged during the glide',moving.every(f=>f.title===oldTitle));
   const swapped=frames.find(f=>f.title!==oldTitle);
-  check('New text waits at least 450 milliseconds after arrival',swapped&&swapped.t-moving.at(-1).t>=450);
+  check('New text waits about 300 milliseconds after arrival',swapped&&swapped.t-moving.at(-1).t>=270);
+  check('Card also moves along the journey',new Set(moving.map(f=>`${Math.round(f.cardX)},${Math.round(f.cardY)}`)).size>5);
   const dragging=frames.filter(f=>f.phase==='dragging');
   check('The visual drag has intermediate cursor positions',dragging.length>8);
+  check('Card stays still during the drag and return',Math.max(...dragging.map(f=>f.cardX))-Math.min(...dragging.map(f=>f.cardX))<1&&Math.max(...dragging.map(f=>f.cardY))-Math.min(...dragging.map(f=>f.cardY))<1);
   check('The marker never creates a native selection',await p.evaluate(()=>getSelection().toString()===''));
   check('Marker phrase appears in the widget',await p.getByTestId('guide-pointer-phrase').count()===1);
   await p.screenshot({path:`${out}/outline-cursor-desktop.png`});

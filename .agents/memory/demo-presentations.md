@@ -28,23 +28,23 @@ For animated guide pointers, judge the complete movement separately from the fin
 
 **How to apply:** Observe motion from its start, verify the resting arrow and section highlight together, and check target reachability again after resizing. Guidance must leave the viewer's cursor and native controls usable.
 
-Both demo packs use the same three-part walkthrough: the supplied black outlined, white-filled cursor, a whole-section highlight, and a docked chapter widget. Show me answers use that same presentation. On mobile there is no cursor, only the highlight and bottom sheet. Closing pilot offers and the five-line platform loop are centred.
+Both demo packs use the supplied black outlined, white-filled cursor, a whole-section highlight and a compact travelling caption. Show me answers use the same caption with Done. On mobile there is no cursor, only the highlight and bottom sheet. Closing pilot offers and the five-line platform loop remain centred.
 
-**Why:** The owner replaced the attached purple pointer bubble with a cursor that explores the real interface while the corner widget tells the larger story. After walking both coliving tours, the owner confirmed this combination works well.
+**Why:** The owner accepted the cursor and section ring, then replaced the corner widget to avoid reading far from the feature being explained.
 
 **How to apply:** Demonstrate real fictional fields and controls. Keep an accepted suggestion visibly in place while explaining its result, and preserve independent exploration with Resume. Keep each pack's data and prose separate. Start tours in that pack's first community.
 
-The widget must not cover the highlighted section or cursor. Scroll the section into the clear area, then prefer bottom right or bottom left. Keep chapter beats concise, with a separate "Where this fits:" line. The resident Gives step shows the three offers she keeps, not the background-paste setup.
+Choose the cursor's target edge and the caption's outward side together. The caption attaches to the cursor's tail, not its tip. It must never cover the target, marked phrase or content inside the ring; unavoidable overlap belongs outside the ring. Do not hide, move or collapse page content to make space.
 
-**Why:** Earlier attached-bubble placement repeatedly covered content or detached from its target. The new cursor, section and separate widget replace that design, including the former 24px bubble rule.
+**Why:** Earlier independent positioning covered content or detached from the cursor. The owner now requires one attached cursor-caption unit, with no tail or long connector.
 
-**How to apply:** Check both tours end to end in both packs at 1512x789, 1280x720 and 375px. Preserve real quote boxes and the viewer's own usable cursor. Reserve the Show me pill's full height and margin below both roles' navigation, including mobile community lists.
+**How to apply:** Keep only the role, close, progress segments, short title, marked subtext and Next or Done. Keyboard arrows still navigate and Escape exits. Check two replays in both packs at 1512x789, 1465x812, 1280x720 and 375px. Preserve real quote boxes and the viewer's usable cursor. Reserve the Show me pill below both roles' navigation.
 
-Walkthrough copy explains what happens for people, not how the interface changes. Every "Where this fits:" line is a full sentence connecting the feature to the community loop.
+Walkthrough copy explains what happens for people, not how the interface changes. Caption titles have at most five words and subtext at most sixteen, with the same meaningful phrase marked on the page and in the caption.
 
-**Why:** The owner accepted the three-part presentation but rejected fragments and copy about a row staying in place instead of residents receiving an invitation.
+**Why:** The owner rejected interface narration and later removed chapter labels, counts and the separate platform-context line to keep attention on the feature.
 
-**How to apply:** Describe the benefit or next human outcome of each beat. Keep the cursor tip inside the highlighted section and the arrow body below labels. Across page changes, fade at the previous position and reappear at the new target instead of flying from a default window position.
+**How to apply:** Describe the human benefit. Keep the cursor tip on the target edge inside the ring. Hold the caption still during a drag and return the cursor to their joint resting position. Across page changes, never fly from a default window position. Independent exploration hides the unit and offers Resume in Show me.
 
 Every new tour run restores only its active pack's fictional seed, including onboarding drafts, without clearing welcome or seen-history preferences. Stateful Show me answers also start from seed.
 
@@ -74,4 +74,10 @@ Geometry checks must wait for the new beat's binding, not merely a `settled` pha
 
 **Why:** React can render a new beat label before its anchor effect replaces the previous settled state. Parent entrance transforms can move targets without resize events. A numerically valid mobile ring can still sit behind the fixed app header.
 
-**How to apply:** Verify rendered cursor and target positions after binding, inspect screenshots as well as numeric assertions, and account for all fixed headers above the target.
+**How to apply:** Verify rendered cursor and target positions after binding, inspect screenshots as well as numeric assertions, and account for all fixed headers above the target. Reserve space for Show me as well as the caption, so the pill cannot cover highlighted actions. A sheet covering the native bottom navigation reserves their union, not both heights. Never move fixed page controls to make room.
+
+Highlights must be whole, readable phrases or complete sentences, with list numerals excluded.
+
+**Why:** The owner found a numbered, token-limited excerpt reading “1I moved here three weeks ago and know” instead of Maya's full sentence.
+
+**How to apply:** Resolve the actual entry text separately from its display number. Do not shorten a quotation to an arbitrary word count. Cursor checks must verify decoded image dimensions on every route, not just successful page responses. Validate against the active target's own row and text, not flattened card text or the first order-locked row, since several rows can stay locked together.

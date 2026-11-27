@@ -8,7 +8,7 @@ const out='generated-artifacts/demo-walkthrough';
 const replay=process.env.DEMO_WALK_REPLAY!=='0';
 const reportName=process.env.DEMO_WALK_REPORT??(replay?'replay-report':'report');
 await mkdir(out,{recursive:true});
-const sizes=[{width:1512,height:789},{width:1280,height:720},{width:375,height:812}]
+const sizes=[{width:1512,height:789},{width:1465,height:812},{width:1280,height:720},{width:375,height:812}]
   .filter(v=>!process.env.DEMO_WALK_WIDTH||v.width===Number(process.env.DEMO_WALK_WIDTH));
 const packs=['/demo/coliving','/demo'].filter(p=>!process.env.DEMO_WALK_PACK||p===process.env.DEMO_WALK_PACK);
 const roles=['attendee','organizer'].filter(r=>!process.env.DEMO_WALK_ROLE||r===process.env.DEMO_WALK_ROLE);
@@ -29,7 +29,7 @@ async function snapshot(p){
     const image=box(img),targetBox=box(target);
     const body=image?{x:image.x+3,y:image.y+6,w:image.w-6,h:image.h-6}:null;
     const textRects=[];
-    const textScope=target?.closest('[data-tour="guide-supply-demand"]')??target;
+    const textScope=document.querySelector('.demo-shell');
     const textBox=box(textScope);
     let headerBottom=document.querySelector('.demo-bar')?.getBoundingClientRect().bottom??0;
     document.querySelectorAll('.demo-shell header').forEach(el=>{
@@ -39,20 +39,27 @@ async function snapshot(p){
     if(textScope){
       const walker=document.createTreeWalker(textScope,NodeFilter.SHOW_TEXT);
       while(walker.nextNode()){
-        if(!walker.currentNode.textContent.trim()||walker.currentNode.parentElement.closest('.sr-only,[hidden],[aria-hidden="true"]'))continue;
+        if(!walker.currentNode.textContent.trim()||walker.currentNode.parentElement.closest('.cg-guide,.sr-only,[hidden],[aria-hidden="true"]'))continue;
         const range=document.createRange();range.selectNodeContents(walker.currentNode);
         // Font ranges include unpainted ascender/descender leading beyond their CSS line boxes.
         for(const rr of range.getClientRects()){
-          const x=Math.max(rr.x,textBox.x),y=Math.max(rr.y,textBox.y);
-          const right=Math.min(rr.right,textBox.x+textBox.w),bottom=Math.min(rr.bottom,textBox.y+textBox.h);
+          const parent=walker.currentNode.parentElement.getBoundingClientRect();
+          const x=Math.max(rr.x,parent.left),y=Math.max(rr.y,parent.top);
+          const right=Math.min(rr.right,parent.right),bottom=Math.min(rr.bottom,parent.bottom);
           if(right>x&&bottom>y)textRects.push({x,y,w:right-x,h:bottom-y});
         }
       }
     }
     const chapters=[...document.querySelectorAll('[data-testid="guide-chapters"] li')].map(box);
+    const tip=c?{x:c.x+1.5,y:c.y+.2}:null;
+    const rotation=cursor?new DOMMatrix(getComputedStyle(cursor.querySelector('.wt-orient')).transform):null;
+    const tail=tip&&rotation?{x:tip.x+23*rotation.a+51*rotation.c,y:tip.y+23*rotation.b+51*rotation.d}:null;
+    const clipped=(a,b)=>({x:Math.max(a.x,b.x),y:Math.max(a.y,b.y),w:Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),h:Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))});
     return{phase:layer?.dataset.phase,bindingReady:layer?.dataset.bindingReady,headerBottom,step:layer?.dataset.stepId,beat:layer?.dataset.beatId,
       action:layer?.dataset.action,outcome:layer?.dataset.outcome,nav:layer?.dataset.nav,highlight:layer?.dataset.highlight,
       phrase:document.querySelector('[data-testid="guide-pointer-phrase"]')?.textContent,
+      cursorRest:layer?.dataset.cursorRest,
+      imageNaturalWidth:img?.naturalWidth??0,imageSrc:img?.currentSrc??layer?.dataset.cursorSrc,
       markers:document.querySelectorAll('[data-testid="guide-mark"]').length,
       nativeSelection:getSelection()?.toString(),
       font:widget?getComputedStyle(widget.querySelector('h2')).fontFamily:null,
@@ -62,11 +69,19 @@ async function snapshot(p){
       body:document.querySelector('[data-testid="guide-pointer-body"]')?.textContent,
       fits:document.querySelector('[data-testid="guide-fits"]')?.textContent,
       widget:w,cursor:c,ring:r,dock:widget?.dataset.dock,target:targetBox,
-      tip:image?{x:image.x+1.5,y:image.y+1}:null,
+      tip,tail,cardCornerDistance:w&&tail?Math.min(...[w.x,w.x+w.w].flatMap(x=>[w.y,w.y+w.h].map(y=>Math.hypot(x-tail.x,y-tail.y)))):null,
+      phraseOverlap:[...document.querySelectorAll('[data-testid="guide-mark"]')].reduce((n,el)=>n+overlap(w,box(el)),0),
+      targetOverlap:overlap(w,targetBox),
+      protectedTextOverlap:r?textRects.reduce((n,t)=>n+overlap(w,clipped(t,r)),0):0,
+      pillProtectedTextOverlap:r?textRects.reduce((n,t)=>n+overlap(box(document.querySelector('[data-testid="button-role-toggle"]')),clipped(t,r)),0):0,
+      cardButtons:widget?.querySelectorAll('button').length,
+      roleLabel:widget?.querySelector('.wt-label')?.textContent,
       targetButton:target?.matches('button,[role="button"],a'),
       targetLabel:target?.closest('li[aria-label]')?.getAttribute('aria-label'),
       targetText:target?.textContent,
+      targetContext:target?.closest('li')?.textContent,
       bodyTextOverlap:textRects.reduce((n,t)=>n+overlap(body,t),0),
+      bodyControlOverlap:layer?.dataset.cursorRest==='clear'?[...document.querySelectorAll('.demo-shell button,.demo-shell a,.demo-shell input,.demo-shell textarea,.demo-shell select,.demo-shell [role="button"]')].reduce((n,el)=>n+overlap(body,box(el)),0):0,
       chaptersOneLine:chapters.every(c=>Math.abs(c.y-chapters[0].y)<1),
       chapterOverflow:(document.querySelector('[data-testid="guide-chapters"]')?.scrollWidth??0)>(document.querySelector('[data-testid="guide-chapters"]')?.clientWidth??0)+1,
       showMeOpen:!!document.querySelector('[data-testid="show-me-panel"]'),
@@ -89,35 +104,55 @@ async function settled(p){
 }
 async function verify(p,label){
   await settled(p);
+  const probe=await p.evaluate(async()=>{
+    const src=document.querySelector('[data-testid="guide-pointer-layer"]')?.dataset.cursorSrc;
+    if(!src)return {width:0,src};
+    if(window.__guideCursorImage?.getAttribute('src')!==src){
+      window.__guideCursorImage=new Image();window.__guideCursorImage.src=src;
+    }
+    await window.__guideCursorImage.decode();
+    return {width:window.__guideCursorImage.naturalWidth,src:window.__guideCursorImage.src};
+  });
+  assert(probe.width>0,`${label}: cursor asset must load on this route, including on mobile`);
   const s=await snapshot(p);
+  s.assetNaturalWidth=probe.width;s.assetSrc=probe.src;
   assert.equal(s.phase,'settled',`${label}: ${s.phase}, ${s.title}`);
   assert(s.widget&&s.ring,`${label}: widget and section ring must both exist`);
   assert(!s.oldBubble,`${label}: obsolete attached bubble`);
   assert.equal(s.pointerEvents,'none',`${label}: own cursor must remain usable`);
   assert(!s.overflow,`${label}: horizontal overflow`);
   assert(s.widget.x>=-1&&s.widget.y>=-1&&s.widget.x+s.widget.w<=s.width+1&&s.widget.y+s.widget.h<=s.height+1,`${label}: widget outside viewport`);
-  assert(s.ringOverlap<=1,`${label}: widget overlaps section by ${s.ringOverlap.toFixed(0)} square pixels`);
+  assert(s.protectedTextOverlap<=1,`${label}: card covers text inside the section`);
+  assert(s.targetOverlap<=1,`${label}: card overlaps its target`);
+  assert(s.phraseOverlap<=1,`${label}: card overlaps the highlighted phrase`);
   assert(s.cursorOverlap<=1,`${label}: widget covers cursor`);
   assert(!s.target||s.target.y>=s.headerBottom-1,`${label}: target is hidden behind the fixed header`);
-  assert(words(s.body)<=22,`${label}: body has ${words(s.body)} words`);
-  assert(s.fits?.startsWith('Where this fits:'),`${label}: missing platform context`);
+  assert(words(s.body)<=16,`${label}: body has ${words(s.body)} words`);
+  assert(words(s.title)<=5,`${label}: title exceeds five words`);
+  assert(!s.fits&&s.chapterCount===0&&s.cardButtons===2,`${label}: card has extra parts`);
+  assert(s.roleLabel&&!/tour|Show me/.test(s.roleLabel),`${label}: card must name its role`);
   assert(!s.showMeOpen,`${label}: Show me panel stayed open`);
   assert(s.font?.includes('Newsreader')&&s.weight==='400',`${label}: widget heading font`);
   assert.deepEqual(s.badHeadings,[],`${label}: page headings must match the landing heading`);
   assert(!s.nativeSelection,`${label}: visual marker must not select real text`);
+  if(label.startsWith('/demo/coliving')&&s.step==='week'&&s.beat==='attention'){
+    assert.equal(s.targetText,'Has not replied to an introduction',`${label}: wrong attention reason`);
+    assert(s.targetContext.includes('Zara Ali'),`${label}: attention marker must identify Zara`);
+    assert(s.body.includes('One friendly nudge brings a resident back in.'),`${label}: missing nudge benefit`);
+  }
   assert.notEqual(s.nav,'route-fallback',`${label}: navigation silently bypassed the real interface`);
   assert(s.chaptersOneLine&&!s.chapterOverflow,`${label}: chapter labels wrapped or overflowed`);
   assert(!/\u2014|\b(?:AI|algorithm|model|generated)\b/i.test(`${s.title} ${s.body} ${s.fits}`),`${label}: prohibited copy`);
-  if(s.width<768){assert.equal(s.cursor,null,`${label}: mobile cursor`);assert.equal(s.dock,'sheet');}
+  if(s.width<768){assert.equal(s.cursor,null,`${label}: mobile cursor`);assert.equal(s.dock,'sheet');assert(s.pillProtectedTextOverlap<=1,`${label}: Show me pill covers highlighted content`);}
   else{assert(s.cursor&&s.imageReady,`${label}: supplied cursor image not loaded`);assert(Math.abs(s.cursor.w-34)<1);}
    if(s.cursor){
      assert(s.tip.x>=s.ring.x-1&&s.tip.x<=s.ring.x+s.ring.w+1&&s.tip.y>=s.ring.y-1&&s.tip.y<=s.ring.y+s.ring.h+1,`${label}: cursor tip is outside its highlighted section`);
      assert(s.target,`${label}: no real bound target`);
-     assert(s.tip.y>=s.target.y+s.target.h-5&&s.tip.y<=s.target.y+s.target.h+1,`${label}: cursor is not below the label`);
-     const left=s.target.x+Math.min(2,s.target.w/2);
-     const expected=s.targetButton?Math.max(left,Math.min(s.target.x+s.target.w-Math.min(2,s.target.w/2),s.width-34-8)):left;
-     assert(Math.abs(s.tip.x-expected)<1.5,`${label}: wrong cursor corner`);
-     assert(s.bodyTextOverlap<=1,`${label}: cursor body covers target text`);
+     assert(s.cardCornerDistance<=20,`${label}: card detached ${s.cardCornerDistance.toFixed(1)}px from cursor tail`);
+     assert(s.widget.x>=15.5&&s.widget.y>=s.headerBottom+15.5&&s.widget.x+s.widget.w<=s.width-15.5&&s.widget.y+s.widget.h<=s.height-15.5,`${label}: card lacks viewport margin`);
+     assert(Math.abs(s.widget.w-264)<1,`${label}: desktop card width`);
+     const t=s.target,w=s.widget,p=s.tip;
+     assert(p.y>=t.y+t.h&&w.y>=p.y || p.y<=t.y&&w.y+w.h<=p.y || p.x>=t.x+t.w&&w.x>=p.x || p.x<=t.x&&w.x+w.w<=p.x,`${label}: cursor is not between target and caption`);
    }
   assert(await p.getByTestId('guide-pointer-next').isEnabled(),`${label}: Next disabled`);
   results.push({label,...s});
@@ -163,7 +198,8 @@ async function replaySnapshot(p,s,pack){
 async function verifyMarker(p,beat,label){
   if(!beat?.highlight)return;
   const result=await p.evaluate(h=>{
-    const row=document.querySelector('[data-guide-locked]')?.getAttribute('data-guide-match-id');
+    const row=document.querySelector('[data-guide-cursor-target]')?.closest('[data-guide-match-id]')?.getAttribute('data-guide-match-id')
+      ?? document.querySelector('[data-guide-locked]')?.getAttribute('data-guide-match-id');
     const selector=h.target.replace(/\{row\}/g,row?CSS.escape(row):'__none__');
     const el=[...document.querySelectorAll(selector)].find(el=>el.getBoundingClientRect().width>1&&el.getBoundingClientRect().height>1);
     const source=(h.attr?el?.getAttribute(h.attr):el?.textContent)??'';
@@ -172,7 +208,7 @@ async function verifyMarker(p,beat,label){
     return {
       text:el?.textContent??'',
       label:el?.getAttribute('aria-label')??'',
-      source,expected,
+      source,expected,markSource:document.querySelector('[data-guide-mark-target="true"]')?.textContent??source,
       phrase:document.querySelector('[data-testid="guide-pointer-phrase"]')?.textContent,
       markers:document.querySelectorAll('[data-testid="guide-mark"]').length,
     };
@@ -180,6 +216,14 @@ async function verifyMarker(p,beat,label){
   assert(result.markers>0,`${label}: page marker missing`);
   assert(result.expected,`${label}: marker must resolve to real page words`);
   assert.equal(result.phrase?.toLowerCase(),result.expected.toLowerCase(),`${label}: widget marker phrase`);
+  const phraseSource=result.markSource.toLowerCase().includes(result.expected.toLowerCase())?result.markSource:result.source;
+  const at=phraseSource.toLowerCase().indexOf(result.expected.toLowerCase());
+  const letter=c=>!!c&&/[\p{L}\p{N}]/u.test(c);
+  assert(!(letter(result.expected[0])&&letter(phraseSource[at-1])),`${label}: phrase starts inside a word`);
+  assert(!(letter(result.expected.at(-1))&&letter(phraseSource[at+result.expected.length])),`${label}: phrase ends inside a word`);
+  if(label.includes('/demo/coliving')&&label.includes('people/dreams')){
+    assert.equal(result.expected,'I moved here three weeks ago and know nobody outside work.');
+  }
   if(label.includes('/demo/coliving')&&result.label.includes('Career introductions:')){
     assert(result.label.includes('8 wanted, 1 offered'),`${label}: career gap must be 8 and 1`);
   }else{
@@ -219,7 +263,8 @@ try{
       return walkthroughFor(role,{eventId:'e1'},coliving);
     },{role,coliving:pack.endsWith('coliving')});
     for(const step of model.steps)for(const b of step.beats){
-      assert(words(b.body)<=22,`${label}: ${step.id}/${b.id} copy exceeds22 words`);
+      assert(words(b.body)<=16,`${label}: ${step.id}/${b.id} copy exceeds16 words`);
+      assert(words(b.title)<=5,`${label}: title exceeds5 words`);
     }
     const stops=model.steps.filter(s=>!s.kind||s.kind==='beats');
     assert.equal(stops.length,6,`${label}: exactly six content stops`);
@@ -256,7 +301,7 @@ try{
         await p.getByTestId('button-tour-finish').click();closed=true;break;
       }
       const s=await verifyOrCollect(p,label);
-      assert.equal(s.chapterCount,5,`${label}: chapter row`);
+      assert.equal(s.chapterCount,0,`${label}: obsolete chapter row`);
       assert(!/\/(?:events\/e3|onboard\?e=e3)/.test(p.url()),`${label}: tour did not start in first community`);
       const baseKey=`${s.step}/${s.beat}`,key=`${baseKey}/${s.outcome}`;
       const b=model.steps.find(step=>step.id===s.step)?.beats.find(b=>b.id===s.beat);
@@ -279,7 +324,7 @@ try{
          assert(s.targetText?.includes('Paris'),`${label}: wider-community person is not actually displayed`);
        }
       assert(!reached.has(key),`${label}: repeated beat ${key}`);reached.add(key);
-      if(!run&&['invite','matches','analytics','share'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
+      if(!run&&['invite','matches','analytics','share','people','week'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
       const oldUrl=p.url(),oldClicks=await p.evaluate(()=>window.__walkClicks.length);
       await advance(p,key);
       if(p.url()!==oldUrl){

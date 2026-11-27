@@ -69,17 +69,18 @@ const closing = (chapter: number, route: string, coliving = true): WalkStep => (
 
 const chartRow = (label: string) => `${at('guide-supply-demand')} li[aria-label^="${label}:"]`;
 const chartHighlight = (target: string, alt: string): Highlight => ({ target, attr: 'aria-label', pick: '(\\d+ wanted, \\d+ offered)', whole: true, alt });
-const CAREER_GAP = 'Career introductions show {mark}, so the team can invite a few more career mentors.';
+const CAREER_GAP = 'Career introductions show {mark}, so invite a few more mentors.';
 const waitingRow = `${at('guide-match-row')}:has(${at('waiting-suggestion-accept')})`;
 const pinned = `${at('guide-match-row')}[data-guide-match-id="{row}"]`;
 const REVIEW_TITLE = 'main h1, h1, #pick-title';
 const GIVES_TITLE = 'main h1, h1, [data-testid="panel-gives-minimum"] p';
 /** First sentence fragment of a resident's first Dream, as written. */
-const FIRST_DREAM = '^\\s*((?:[^\\s.!?,]+\\s+){1,7}[^\\s.!?,]+)';
+const FIRST_DREAM = '^\\s*(.+?(?:[.!?](?=\\s|$)|$))';
 /** The reason after "For:" on a suggested match row, up to its first full stop or comma. */
-const ROW_REASON = 'For:\\s*((?:[^\\s.!?,]+\\s+){1,7}[^\\s.!?,]+)';
+const ROW_REASON = 'For:\\s*(.+?(?:[.!?](?=\\s|$)|$))';
 const WEEK_TITLE = '[data-testid="section-actions"] > div:first-child h2';
-const ATTENTION_CAPTION = `${at('guide-attention')} .caption`;
+const PERSON_DREAM = `${at('guide-person-dreams')} ${at('guide-entry-text')}`;
+const ZARA_REASON = `${at('guide-attention-reason')}[data-guide-person="Zara Ali"]`;
 
 /* ---------- Coliving pack: Linden Houses ---------- */
 
@@ -88,37 +89,37 @@ function residentTour(c: GuideContext): Walkthrough {
   const thread = c.threadId ? `/messages/${c.threadId}` : '/messages';
   const steps: WalkStep[] = [
     { id: 'invite', chapter: 0, screen: 'res-invite', route: `/i/${c.token ?? 'willow-house'}?welcome=1`, fits: 'Everything starts here, when residents join their community.', beats: [
-      { id: 'page', title: 'An invitation to belong', body: 'Maya opens her Willow House link and lands on this invitation before she shares anything.', target: at('guide-invite') },
-      { id: 'value', title: 'Small, specific asks', body: 'The invitation asks for three hopes and three small ways you could help a neighbour, nothing more.', target: 'main ul > li:nth-child(2)',
+      { id: 'page', title: 'An invitation to belong', body: 'Maya opens her Willow House link before sharing anything.', target: at('guide-invite') },
+      { id: 'value', title: 'Small, specific asks', body: 'Three hopes, and three small ways you could help a neighbour.', target: 'main ul > li:nth-child(2)',
         highlight: { phrase: 'three small ways you could help a neighbour', target: 'main ul > li:nth-child(2)' } },
     ] },
     { id: 'share', chapter: 1, screen: 'res-review', route: `/onboard?e=${e}&tour=review`, via: { target: at('guide-go-review') }, fits: 'Specific hopes and offers give neighbours a clear reason to connect.', beats: [
-      { id: 'dreams', title: 'Her three Dreams', body: 'Her answers become three Dreams she can keep, edit or replace before anyone sees them.', target: REVIEW_TITLE, section: at('guide-review-dreams') },
-      { id: 'gives', title: 'And three things she can give', body: 'Her Gives are just as concrete, like Mandarin is my first language, so neighbours know what to ask.',
+      { id: 'dreams', title: 'Her three Dreams', body: 'Her answers become Dreams she can edit before anyone sees them.', target: REVIEW_TITLE, section: at('guide-review-dreams') },
+      { id: 'gives', title: 'Three things she can give', body: 'Concrete Gives, like Mandarin is my first language, show neighbours what to ask.',
         route: `/onboard?e=${e}&tour=gives`, via: { target: at('guide-go-gives') }, target: GIVES_TITLE, section: at('guide-gives'),
         highlight: { phrase: 'Mandarin is my first language', target: at('guide-gives') } },
     ] },
     { id: 'matches', chapter: 2, screen: 'res-matches', route: '/matches*', go: '/matches/cg-e1-maya-portfolio', via: { target: at('guide-go-matches') }, fits: 'Dream turns residents’ hopes and offers into useful introductions.', beats: [
-      { id: 'page', title: 'All her matches', body: 'Every introduction here explains, in plain words, why Maya and a neighbour might help each other.', target: TITLE },
-      { id: 'yes', title: 'Owen can help, so Maya says yes', body: 'Owen will give her portfolio an honest review. Maya says yes, and they connect only because Owen agreed too.',
+      { id: 'page', title: 'All her matches', body: 'Each introduction explains, in plain words, why two neighbours might help each other.', target: TITLE },
+      { id: 'yes', title: 'Owen can help', body: 'Owen will give her portfolio an honest review. Maya says yes.',
         target: at('guide-intro-reason'), section: at('intro-consent'),
         highlight: { phrase: 'Owen will give her portfolio an honest review', target: at('guide-intro-reason') }, press: at('guide-intro-yes') },
     ] },
     { id: 'conversation', chapter: 3, screen: 'res-messages', route: thread, via: { target: `${at('guide-intro-outcome')} a[href*="/messages/"]` }, fits: 'Introductions become real connections when people start talking.', beats: [
-      { id: 'page', title: 'Your conversations', body: 'Once both say yes, Maya and Owen share a private conversation that only the two of them can read.', target: `${at('conversation')} h1` },
-      { id: 'why', title: 'Why they met', body: 'The thread starts with why they met: Maya is moving into product design, so saying hello feels natural.',
+      { id: 'page', title: 'Your conversations', body: 'Once both say yes, Maya and Owen share a private thread.', target: `${at('conversation')} h1` },
+      { id: 'why', title: 'Why they met', body: 'It opens with why: Maya is moving into product design.',
         target: `${at('conversation')} details > p`, section: `${at('conversation')} details`,
         highlight: { phrase: 'Maya is moving into product design', target: `${at('conversation')} details > p` } },
     ] },
     { id: 'profile', chapter: 4, screen: 'res-profile', route: '/profile', via: navTo('my-profile'), fits: 'Current profiles help the next introduction stay useful.', beats: [
-      { id: 'page', title: 'My Profile', body: 'Maya’s profile keeps her Dreams and Gives in one place, and she can edit them any time.', target: TITLE },
-      { id: 'update', title: 'Offers that keep up with her', body: 'If her offers change, she uses Edit, so a Give like ten clear slides always reflects what she can do.',
+      { id: 'page', title: 'My Profile', body: 'Maya keeps her Dreams and Gives here and can edit them anytime.', target: TITLE },
+      { id: 'update', title: 'Offers that keep up', body: 'When offers change, she uses Edit, so ten clear slides stays true.',
         target: '[data-testid="card-give-0"]', section: 'section[aria-labelledby="h-gives"]',
         highlight: { phrase: 'ten clear slides', target: '[data-testid="card-give-0"]' } },
     ] },
     { id: 'beyond', chapter: 4, screen: 'res-matches', route: '/matches*', go: '/matches', via: navTo('matches'), fits: 'The wider network brings help from other houses and alumni.', beats: [
-      { id: 'page', title: 'Beyond Willow House', body: 'Maya can meet Ruby at Cedar House and stay connected to Willow alumni, not only neighbours down the hall.', target: TITLE },
-      { id: 'alumni', title: 'Alumni stay in reach', body: 'Sana, a Willow alum in Paris, hires junior designers, so moving out does not mean losing touch.',
+      { id: 'page', title: 'Beyond Willow House', body: 'Maya can meet Ruby at Cedar House and Willow alumni too.', target: TITLE },
+      { id: 'alumni', title: 'Alumni stay in reach', body: 'Sana, a Willow alum in Paris, hires junior designers.',
         target: '[data-testid="demo-match-cg-e3-maya-alumni"]', section: at('guide-match-list'),
         highlight: { phrase: 'a Willow alum in Paris', target: '[data-testid="demo-match-cg-e3-maya-alumni"]' } },
     ] },
@@ -137,36 +138,37 @@ function teamSteps(room: string, coliving: boolean): WalkStep[] {
   const careerRow = coliving ? chartRow('Career introductions') : `${at('guide-supply-demand')} li:first-child`;
   const steps: WalkStep[] = [
     { id: 'people', chapter: 0, screen: 'org-people', route: `${room}?tab=people`, fits: `Everything starts here, when ${who} join their community.`, beats: [
-      { id: 'page', title: 'Everyone who joined', body: `The People page lists every one of your ${who}, with their Dreams and Gives side by side.`, target: TITLE },
-      { id: 'dreams', title: 'What they hope for', body: '“{mark}” gives the team a clear starting point for useful introductions.',
-        target: at('guide-person-dreams'), section: `^tr, li, ${at('guide-people-list')}`,
-        highlight: { target: at('guide-person-dreams'), pick: FIRST_DREAM, alt: 'their own words' } },
+      { id: 'page', title: 'Everyone who joined', body: `Every one of your ${who}, with Dreams and Gives side by side.`, target: TITLE },
+      { id: 'dreams', title: 'What they hope for', body: coliving ? '“{mark}”' : '“{mark}.”',
+        target: PERSON_DREAM, section: `^tr, li, ${at('guide-people-list')}`,
+        highlight: { target: PERSON_DREAM, ...(coliving ? { phrase: 'I moved here three weeks ago and know nobody outside work.' } : { pick: '^\\s*(.+?)(?:[,;]|[.!?](?=\\s|$)|$)' }), alt: 'A clear hope, in their own words' } },
     ] },
     { id: 'matches', chapter: 1, screen: 'org-matches', route: `${room}?tab=matches`, via: tabTo('matches'), fits: 'The team chooses which introductions are worth offering.', beats: [
-      { id: 'page', title: 'Suggested introductions', body: `Dream suggests introductions between ${who}, and your team decides which ones are worth sending.`, target: at('guide-match-overview'), section: at('guide-match-overview') },
-      { id: 'accept', title: 'A reason worth accepting', body: `“{mark}” explains the introduction; both ${who} still choose whether to meet.`,
+      { id: 'page', title: 'Suggested introductions', body: `Dream suggests introductions between ${who}; your team decides which to send.`, target: at('guide-match-overview'), section: at('guide-match-overview') },
+      { id: 'accept', title: 'A reason worth accepting', body: '“{mark}”',
         target: `${waitingRow} ${at('guide-match-reason')}`, section: `^${at('guide-match-row')}`, pinRow: true,
         highlight: { target: `${pinned} ${at('guide-match-reason')}`, pick: ROW_REASON, alt: 'a clear reason' }, press: `${pinned} ${at('waiting-suggestion-accept')}` },
     ] },
     { id: 'analytics', chapter: 2, screen: coliving ? 'org-insights' : 'org-analytics', route: `${room}?tab=analytics`, via: tabTo('analytics'), fits: 'This is how the team decides what to organise next.', beats: [
-      { id: 'page', title: 'Wants beside offers', body: `This chart sets what ${who} want beside what others offer, so gaps stand out.`, target: '[data-testid="card-q2"] h2', section: '[data-testid="card-q2"]' },
-      { id: 'gap', title: 'Where help is thin', body: coliving ? CAREER_GAP : 'The top row shows {mark}, a clear signal for what to organise next.',
+      { id: 'page', title: 'Wants beside offers', body: `What ${who} want, beside what others offer, so gaps stand out.`, target: '[data-testid="card-q2"] h2', section: '[data-testid="card-q2"]' },
+      { id: 'gap', title: 'Where help is thin', body: coliving ? CAREER_GAP : 'The top row shows {mark}, a signal for what to organise next.',
         target: careerRow, section: at('guide-supply-demand'), highlight: chartHighlight(careerRow, 'its wanted and offered counts') },
     ] },
     { id: 'week', chapter: 2, screen: coliving ? 'org-insights' : 'org-analytics', route: `${room}?tab=analytics`, fits: `A little support helps more ${who} take part in the community.`, beats: [
-      { id: 'page', title: 'A short list for this week', body: coliving ? 'This week shows who needs a hello and which house ambassadors help most.' : 'This week shows who needs a hello and which community members help most.', target: WEEK_TITLE, fallback: `${at('guide-attention')} h3` },
-      { id: 'attention', title: 'Who needs attention', body: 'A hello helps people who feel stuck; these are drafts you can copy or send yourself.',
-        target: ATTENTION_CAPTION, section: at('guide-attention'), highlight: { phrase: 'drafts you can copy or send yourself', target: ATTENTION_CAPTION } },
+      { id: 'page', title: 'A short list this week', body: coliving ? 'Who needs a hello, and which house ambassadors help most.' : 'Who needs a hello, and which members help most.', target: WEEK_TITLE, fallback: `${at('guide-attention')} h3` },
+      { id: 'attention', title: 'Who needs attention', body: coliving ? 'Has not replied to an introduction. One friendly nudge brings a resident back in.' : 'A friendly nudge helps someone with no match yet.',
+        target: coliving ? ZARA_REASON : `${at('guide-attention')} li:first-child ${at('guide-attention-reason')}`, section: '^li',
+        highlight: coliving ? { phrase: 'Has not replied to an introduction', target: ZARA_REASON } : { phrase: 'with no match yet', target: `${at('guide-attention')} li:first-child ${at('guide-attention-reason')}` } },
     ] },
     { id: 'impact', chapter: 3, screen: 'org-impact', route: '/org/analytics', via: navTo('analytics'), fits: 'Shared results help the team support the community together.', beats: [
-      { id: 'page', title: 'Did people find real help?', body: `The impact page compares every ${coliving ? 'house' : 'event'} and shows whether ${who} found the help they asked for.`, target: TITLE },
-      { id: 'share', title: 'Share the results', body: 'Download impact report gives your team a clear summary, with a share link beside it.',
+      { id: 'page', title: 'Did people find help?', body: `Compare every ${coliving ? 'house' : 'event'} and see whether ${who} found the help they asked for.`, target: TITLE },
+      { id: 'share', title: 'Share the results', body: 'Download impact report gives your team a clear summary and share link.',
         target: '[data-testid="button-download-report"]', section: `^${at('impact-export')}`,
         highlight: { phrase: 'Download impact report', target: '[data-testid="button-download-report"]' } },
     ] },
     { id: 'create', chapter: 4, screen: 'org-new', route: '/org/events/new', via: navTo(coliving ? 'new-community' : 'new-event'), fits: `Each new ${coliving ? 'house' : 'community'} brings more ${who} into the network.`, beats: [
-      { id: 'page', title: 'Set the table', body: `A new ${coliving ? 'house' : 'event'} starts here, with its own invitation and join link.`, target: TITLE },
-      { id: 'save', title: 'Ready when you are', body: `Save and get link gives each ${coliving ? 'house' : 'community'} one invitation, making it easy for newcomers to join.`,
+      { id: 'page', title: 'Set the table', body: `A new ${coliving ? 'house' : 'event'} starts here, with its own join link.`, target: TITLE },
+      { id: 'save', title: 'Ready when you are', body: `Save and get link gives each ${coliving ? 'house' : 'community'} one simple invitation.`,
         target: '[data-testid="button-save-event"]', section: '^form',
         highlight: { phrase: 'Save and get link', target: '[data-testid="button-save-event"]' } },
     ] },
@@ -181,36 +183,36 @@ function defaultResident(c: GuideContext): Walkthrough {
   const e = c.eventId ?? 'e1';
   const steps: WalkStep[] = [
     { id: 'invite', chapter: 0, screen: 'res-invite', route: c.token ? `/i/${c.token}?welcome=1` : '/matches', fits: 'Everything starts here, when people join their community.', beats: [
-      { id: 'page', title: 'An invitation, not a sign up form', body: `This is the page ${first} opens from her invitation, before she shares anything.`, target: at('guide-invite') },
-      { id: 'value', title: 'Why it is worth joining', body: 'The invitation promises matches with people who can actually help, and introductions to people she can help.',
+      { id: 'page', title: 'An invitation, not a form', body: `${first} opens this from her invitation, before sharing anything.`, target: at('guide-invite') },
+      { id: 'value', title: 'Why it is worth joining', body: 'Matches with people who can actually help, and people she can help.',
         target: 'main ul > li:first-child', highlight: { phrase: 'people who can actually help', target: 'main ul > li:first-child' } },
     ] },
     { id: 'share', chapter: 1, screen: 'res-review', route: `/onboard?e=${e}&tour=review`, via: { target: at('guide-go-review') }, fits: 'Sharing hopes and offers gives people a reason to connect.', beats: [
-      { id: 'dreams', title: 'Her three Dreams', body: 'Her answers become three Dreams she can keep, edit or replace before anyone sees them.', target: REVIEW_TITLE, section: at('guide-review-dreams') },
-      { id: 'gives', title: 'And what she can give', body: 'Her Gives are concrete offers, like review pitch decks, so others know exactly what to ask her for.',
+      { id: 'dreams', title: 'Her three Dreams', body: 'Her answers become Dreams she can edit before anyone sees them.', target: REVIEW_TITLE, section: at('guide-review-dreams') },
+      { id: 'gives', title: 'And what she can give', body: 'Concrete Gives, like review pitch decks, show others what to ask.',
         route: `/onboard?e=${e}&tour=gives`, via: { target: at('guide-go-gives') }, target: GIVES_TITLE, section: at('guide-gives'),
         highlight: { phrase: 'Review pitch decks', target: at('guide-gives') } },
     ] },
     { id: 'matches', chapter: 2, screen: 'res-matches', route: '/matches*', go: '/matches', via: { target: at('guide-go-matches') }, fits: 'Dream turns those hopes and offers into useful introductions.', beats: [
-      { id: 'page', title: 'All her matches', body: `${first}’s matches gather people whose offers fit her Dreams, and people she could help in return.`, target: '[data-testid="text-matches-title"]', fallback: '[data-testid="detail-match"] h2' },
-      { id: 'accept', title: 'She says yes', body: '“{mark}” explains the introduction; both people still choose whether to meet.',
+      { id: 'page', title: 'All her matches', body: `${first}’s matches gather people whose offers fit her Dreams.`, target: '[data-testid="text-matches-title"]', fallback: '[data-testid="detail-match"] h2' },
+      { id: 'accept', title: 'She says yes', body: '“{mark}”',
         route: '/matches/*', go: `/matches/${c.personId ?? 'p001'}?event=${e}`, via: { target: `${at('guide-match-card')}[data-guide-waiting="true"]` },
         target: '[data-testid="text-explanation"]',
         highlight: { target: '[data-testid="text-explanation"]', pick: FIRST_DREAM, alt: 'A clear reason' }, press: '[data-testid="button-accept-match"]', pressNavigates: true },
     ] },
     { id: 'conversation', chapter: 3, screen: 'res-messages', route: '/messages/*', go: `/messages/${c.threadId ?? 't1'}`, via: navTo('messages'), fits: 'Introductions become real connections when people start talking.', beats: [
-      { id: 'page', title: 'Her introductions', body: 'Every introduction both people accepted becomes a private conversation on this page.', target: at('guide-native-thread-name') },
-      { id: 'thread', title: 'One private thread each', body: 'A conversation with {mark} keeps their introduction and every message together, visible only to the two of them.',
+      { id: 'page', title: 'Her introductions', body: 'Every accepted introduction becomes a private conversation here.', target: at('guide-native-thread-name') },
+      { id: 'thread', title: 'One private thread each', body: 'A conversation with {mark} stays visible only to the two of them.',
         target: at('guide-native-thread-name'), highlight: { target: at('guide-native-thread-name'), pick: '(.+)', alt: 'each match' } },
     ] },
     { id: 'profile', chapter: 4, screen: 'res-profile', route: '/profile', via: navTo('my-profile'), fits: 'Current profiles help the next introduction stay useful.', beats: [
-      { id: 'page', title: 'My Profile', body: `${first} keeps her Dreams and Gives here, and can change them as life changes.`, target: TITLE },
-      { id: 'dreams', title: 'Dreams can change', body: 'When a Dream like raise a seed round changes, she uses Edit so new matches stay useful.',
+      { id: 'page', title: 'My Profile', body: `${first} keeps her Dreams and Gives here, ready to change.`, target: TITLE },
+      { id: 'dreams', title: 'Dreams can change', body: 'When a Dream like raise a seed round changes, she uses Edit.',
         target: '[data-testid="card-dream-1"]', highlight: { phrase: 'raise a seed round', target: '[data-testid="card-dream-1"]' } },
     ] },
     { id: 'beyond', chapter: 4, screen: 'res-matches', route: '/matches*', go: '/matches', via: navTo('matches'), fits: 'Every community she joins widens who can help.', beats: [
-      { id: 'page', title: 'Every community she joined', body: 'Her matches come from every community she has joined, not only the one in this invitation.', target: '[data-testid="text-matches-title"]' },
-      { id: 'other', title: 'Help from another room', body: 'Some matches arrive through {mark}, another community she joined, so help reaches beyond one room.',
+      { id: 'page', title: 'Every community she joined', body: 'Her matches come from every community she joined, not just this one.', target: '[data-testid="text-matches-title"]' },
+      { id: 'other', title: 'Help from another room', body: 'Some matches arrive through {mark}, another community she joined.',
         target: '[data-testid^="text-match-events-"]', section: 'section[aria-label="Your matches"]',
         highlight: { target: 'section[aria-label="Your matches"] ul', pick: '(Halyard Alumni Network|Foundry Cohort 11)', alt: 'another community' } },
     ] },
@@ -233,6 +235,33 @@ export function walkthroughFor(role: DemoRole, c: GuideContext, coliving: boolea
   if (!coliving) return role === 'organizer' ? defaultTeam(c) : defaultResident(c);
   return role === 'organizer' ? teamTour(c) : residentTour(c);
 }
+
+/** Concise Show me sentences (max 16 words); titles in coliving-guide-data.ts already fit 5 words. */
+const SHOW_ME: Record<'team' | 'resident', Record<string, string>> = {
+  team: {
+    join: 'Residents open this link to share their hopes and offers.',
+    decide: 'Your team reviews suggestions, and both residents still choose whether to meet.',
+    attention: 'These residents may need a friendly welcome or a nudge about an introduction.',
+    share: 'The impact report shows participation and reported help, never private conversations.',
+    'new-house': 'A new house gets its own details and join link.',
+    people: 'Profiles show who joined and what each resident hopes for or offers.',
+    offers: 'Skills, time and local knowledge already available in your community.',
+    contributors: 'These contributors, including house ambassadors, help new neighbours settle in.',
+    helped: 'Reported help records residents saying a Dream moved forward.',
+  },
+  resident: {
+    wants: 'Guided questions help you name the experiences and people you want.',
+    why: 'Each introduction pairs something you want with something another person offered.',
+    yes: 'Contact details and a conversation open only after both people agree.',
+    change: 'Your profile can grow as you settle in.',
+    offers: 'Practical skills, local tips and a little time can help a neighbour.',
+    chat: 'Your thread keeps the introduction and messages together after you both say yes.',
+    houses: 'Maya’s introductions include another house and an alumnus, beyond her front door.',
+    privacy: 'You decide which introductions to accept and what your profile shares.',
+    goal: 'Your main goal keeps your Dreams aligned with this stage of life.',
+    'profile-gives': 'Your Gives can change as you learn or find more time.',
+  },
+};
 
 export type QuestionWalk = { id: string; question: string; related: [string, string]; step: WalkStep };
 export function walkQuestions(role: DemoRole, c: GuideContext, coliving: boolean): QuestionWalk[] {
@@ -271,7 +300,7 @@ export function walkQuestions(role: DemoRole, c: GuideContext, coliving: boolean
   };
   return colivingGuideQuestions(role, c).map((q) => {
     const needs = q.id === 'needs';
-    const body = needs ? CAREER_GAP : q.sentence;
+    const body = needs ? CAREER_GAP : (SHOW_ME[role === 'organizer' ? 'team' : 'resident'][q.id] ?? q.sentence);
     const target = needs ? chartRow('Career introductions') : q.target;
     return {
       id: q.id, question: q.question, related: q.related,

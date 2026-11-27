@@ -2,7 +2,7 @@
 import {createRequire} from 'node:module';
 const sharp=createRequire(new URL('../../src/server/package.json',import.meta.url))('sharp');
 const source='attached_assets/Screenshot_2026-11-26_at_10.40.18_PM_1795750822290.png';
-const output='artifacts/dream/public/images/demo-guide-cursor.png';
+const output='artifacts/dream/src/components/demo/guide-cursor.png';
 const {data,info}=await sharp(source).ensureAlpha().raw().toBuffer({resolveWithObject:true});
 const {width:w,height:h}=info;
 const outside=new Uint8Array(w*h),queue=[];

@@ -237,13 +237,13 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
         </div>
       </div>}
       <button className="demo-guide-toggle" aria-expanded={menu} onClick={() => { setPlaying(false); setMenu((v) => !v); }} data-tour="guide-origin" data-testid="button-role-toggle">
-        <Compass size={16} />Show me{active && manual ? <span className="demo-guide-count">Paused</span> : <span className="demo-guide-count">{seen}/{checklist.length}</span>}
+        <Compass size={16} />Show me{active && manual ? <span className="demo-guide-count">Resume</span> : <span className="demo-guide-count">{seen}/{checklist.length}</span>}
       </button>
     </div>
 
     {showStage && <WalkthroughStage key={`${tour.run}:${nonce}`} beatKey={`${identity}:${beat}:${nonce}:${manual && !ready ? 'd' : 'l'}`}
       beat={fill(currentBeat, rowId)} beatIndex={beat} beatCount={step.beats.length} stepId={step.id}
-      label={tourLabel} chapters={question ? [] : walk.chapters} chapterIndex={step.chapter}
+      label={ROLE_INFO[role].label} chapters={question ? [] : walk.chapters} chapterIndex={step.chapter}
       stepIndex={question ? 0 : stepIndex} stepCount={question ? 1 : walk.steps.filter(s => !s.kind || s.kind === 'beats').length} fits={step.fits}
       detached={manual && !ready} transitioning={!ready && !manual} pageKey={`${pathname}${search}`} paused={manual} playing={playing && !manual}
       onNext={() => advanceRef.current()} onBack={question || (stepIndex === 0 && beat === 0) ? undefined : () => backRef.current()}
