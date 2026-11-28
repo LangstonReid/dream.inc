@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Copy, Search } from 'lucide-react';
+import { Check, Copy, Eye, MoreHorizontal, RotateCw, Search, UserMinus, UserPlus } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useCommunityMembers, type MemberProfile } from '@/lib/community-members';
+import { ConfirmMember, InviteMemberDialog, MemberProfileDialog } from '@/components/organizer/MemberDialogs';
 import { AppShell } from '@/components/app-shell';
 import { Avatar, Chip, EmptyState, EventMark, Page, Stat } from '@/components/dream';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -66,37 +69,96 @@ function EventJoinLink({ ev }: { ev: DreamEvent }) {
 }
 
 /* ---------------- People ---------------- */
-function NumberedEntries({ entries }: { entries: string[] }) {
+function FirstEntry({ entries, fallback }: { entries?: string[]; fallback: string }) {
+  const text = (entries ?? [fallback]).map(t => t.trim()).find(Boolean);
+  if (!text) return <span className="text-ink-muted">Not shared</span>;
+  return <span data-tour={demoMode?'guide-entry-text':undefined} className="line-clamp-3 break-words" title={text}>{text}</span>;
+}
+
+function RowActions({ m, onOpen, onAction }: { m: MemberProfile; onOpen: () => void; onAction: (kind: 'remove' | 'reinvite', m: MemberProfile) => void }) {
+  const name = m.person.name;
+  const later = (kind: 'remove' | 'reinvite') => window.setTimeout(() => onAction(kind, m), 0);
   return (
-    <ol className="space-y-2">
-      {entries.filter(text => text.trim()).map((text, i) => (
-        <li key={i} className="flex items-start gap-2">
-          <span aria-hidden="true" className="mt-0.5 shrink-0 font-mono text-[11px] text-ink-muted">{i + 1}</span>
-          <details className="group min-w-0">
-            <summary className="list-none cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent" title={text}>
-              <span data-tour={demoMode?'guide-entry-text':undefined} className="line-clamp-2 break-words group-open:line-clamp-none">{text}</span>
-            </summary>
-          </details>
-        </li>
-      ))}
-    </ol>
+    <div className="inline-flex items-center gap-1.5">
+      <button type="button" className="icon-btn" onClick={onOpen} aria-label={`View more about ${name}`} title="View more" data-testid={`button-view-member-${m.person.id}`}>
+        <Eye size={17} />
+      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="icon-btn" aria-label={`More actions for ${name}`} title="More actions" data-testid={`button-member-menu-${m.person.id}`}><MoreHorizontal size={17} /></button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="z-[280] min-w-[210px] rounded-xl border-line bg-paper p-1">
+          <DropdownMenuItem className="min-h-10 cursor-pointer gap-2 rounded-lg text-[14px]" onSelect={onOpen}><Eye size={15} />View profile</DropdownMenuItem>
+          {m.canReinvite && <DropdownMenuItem className="min-h-10 cursor-pointer gap-2 rounded-lg text-[14px]" onSelect={() => later('reinvite')} data-testid={`menu-reinvite-${m.person.id}`}><RotateCw size={15} />{demoMode ? 'Resend invitation (demo)' : 'Resend invitation'}</DropdownMenuItem>}
+          {m.canRemove
+            ? <DropdownMenuItem className="min-h-10 cursor-pointer gap-2 rounded-lg text-[14px]" onSelect={() => later('remove')} data-testid={`menu-remove-${m.person.id}`}><UserMinus size={15} />Remove member</DropdownMenuItem>
+            : <DropdownMenuItem disabled className="min-h-10 gap-2 rounded-lg text-[13px]"><UserMinus size={15} />Protected organizer</DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 
+function PeopleCount({ ev, ppl }: { ev: DreamEvent; ppl: Person[] }) {
+  const { profiles, loading, error } = useCommunityMembers(ev, ppl);
+  return <span className="ml-1.5 opacity-60">{loading || error ? ppl.length : profiles.length}</span>;
+}
+
 function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { ev: DreamEvent; ppl: Person[]; matchesMade: number | string; introsAccepted: number | string; suggested?:number; waiting?:number }) {
+  const { toast } = useToast();
+  const { profiles, loading, error, retry, act, busy } = useCommunityMembers(ev, ppl);
   const [q, setQ] = useState('');
   const [st, setSt] = useState<PersonStatus | 'all'>('all');
-  const list = ppl.filter((p) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.dream} ${p.give}`.toLowerCase().includes(q.toLowerCase())));
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: 'remove' | 'reinvite'; id: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const all = profiles.map(m => m.person);
+  const viewing = profiles.find(m => m.person.id === viewId) ?? null;
+  const confirming = profiles.find(m => m.person.id === confirm?.id) ?? null;
+  const community = colivingDemo ? 'this community' : ev.name;
+  const list = profiles.filter(({ person: p }) => (st === 'all' || p.status === st) && (q.trim() === '' || `${p.name} ${p.email ?? ''} ${(p.dreamEntries ?? [p.dream]).join(' ')} ${(p.giveEntries ?? [p.give]).join(' ')}`.toLowerCase().includes(q.toLowerCase())));
+  const startConfirm = (kind: 'remove' | 'reinvite', m: MemberProfile) => { setViewId(null); setConfirm({ kind, id: m.person.id }); };
+  const runConfirm = async () => {
+    if (!confirm || !confirming) return;
+    try {
+      await act({ operation: confirm.kind, personId: confirm.id });
+      toast(confirm.kind === 'remove'
+        ? { title: `${confirming.person.name} removed from ${community}`, description: 'Their Dream account and history are kept.' }
+        : { title: demoMode ? 'Invitation marked as resent' : 'Invitation sent', description: demoMode ? 'Demo only. No email was sent.' : `Sent to ${confirming.person.email ?? confirming.person.name}.` });
+      setConfirm(null);
+    } catch (e) { toast({ title: confirm.kind === 'remove' ? 'Could not remove this member' : 'Could not resend the invitation', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }); }
+  };
+  const invite = async (name: string, email: string) => {
+    try {
+      await act({ operation: 'invite', name, email });
+      toast({ title: demoMode ? 'Invitation added as pending' : 'Invitation sent', description: demoMode ? 'Demo only. No email was sent.' : `Sent to ${email}.` });
+      setInviting(false);
+      return true;
+    } catch (e) { toast({ title: 'Could not send the invitation', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }); return false; }
+  };
+  const inviteBtn = <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setInviting(true)} data-testid="button-invite-member"><UserPlus size={15} />Invite a member</button>;
   return (
     <div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4" data-testid="people-summary-stats" data-tour={demoMode?'guide-people':undefined}>
-        <Stat label={liveEnabled ? 'Profiles captured' : 'Invited'} value={ppl.length} />
-        <Stat label="In the network" value={ppl.filter((p) => p.status === 'network').length} />
+        <Stat label="People" value={loading ? '…' : all.length} />
+        <Stat label="In the network" value={loading ? '…' : all.filter((p) => p.status === 'network').length} />
         <Stat label={colivingDemo?'Suggested':'Matches made'} value={colivingDemo?suggested:matchesMade} note={colivingDemo?`${matchesMade} accepted by the team · ${waiting} awaiting review`:undefined} />
         <Stat label="Intros accepted" value={introsAccepted} />
       </div>
-      {ppl.length === 0 ? (
-        <EmptyState className="mt-6" sentence={`No ${ev.attendeeLabel} yet. Send the link and they will show up here.`} action={{ label: 'Copy the join link', onClick: () => navigator.clipboard?.writeText(joinUrl(ev.token)).catch(() => undefined) }} />
+      {error ? (
+        <div role="alert" className="card-flat mt-6 flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[15px] text-ink-2">Could not load members. {error instanceof Error ? error.message : ''}</p>
+          <button className="btn btn-outline btn-sm" onClick={() => void retry()} data-testid="button-retry-members">Try again</button>
+        </div>
+      ) : loading ? (
+        <div className="mt-6 flex flex-col gap-3" aria-busy="true" aria-label="Loading members">
+          {[0, 1, 2, 3].map(i => <div key={i} className="card-flat h-[72px] animate-pulse bg-paper-2" />)}
+        </div>
+      ) : all.length === 0 ? (
+        <>
+          <div className="mt-6 flex justify-end">{inviteBtn}</div>
+          <EmptyState className="mt-4" sentence={`No ${ev.attendeeLabel} yet. Send the link and they will show up here.`} action={{ label: 'Copy the join link', onClick: () => navigator.clipboard?.writeText(joinUrl(ev.token)).catch(() => undefined) }} />
+        </>
       ) : (
         <>
           <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -104,14 +166,15 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
               <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
               <input className="field pl-10" placeholder={`Search ${ev.attendeeLabel}, Dreams, Gives`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" data-testid="input-search-people" />
             </div>
-            <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 lg:mx-0 lg:px-0">
+            <div className="no-scrollbar -mx-6 flex flex-1 gap-2 overflow-x-auto px-6 lg:mx-0 lg:px-0">
               {(['all', 'network', 'onboarding', 'invited'] as const).map((s) => (
                 <Chip key={s} active={st === s} onClick={() => setSt(s)} testId={`chip-status-${s}`}>
                   {s === 'all' ? 'All' : STATUS_LABEL[s]}
-                  <span className="opacity-60 tabular-nums">{s === 'all' ? ppl.length : ppl.filter((p) => p.status === s).length}</span>
+                  <span className="opacity-60 tabular-nums">{s === 'all' ? all.length : all.filter((p) => p.status === s).length}</span>
                 </Chip>
               ))}
             </div>
+            {inviteBtn}
           </div>
           {list.length === 0 ? (
             <EmptyState className="mt-6" sentence="Nobody matches that search." action={{ label: 'Clear filters', onClick: () => { setQ(''); setSt('all'); } }} />
@@ -121,58 +184,64 @@ function People({ ev, ppl, matchesMade, introsAccepted, suggested, waiting }: { 
             <table className="w-full table-fixed text-left text-[14px]">
               <thead className="bg-paper-2">
                 <tr>
-                  <th className="eyebrow w-[20%] px-5 py-3 font-normal">Name</th>
-                  <th className="eyebrow w-[33%] px-5 py-3 font-normal">Dream</th>
-                  <th className="eyebrow w-[33%] px-5 py-3 font-normal">Give</th>
-                  <th className="eyebrow w-[14%] px-5 py-3 font-normal">Status</th>
+                  <th className="eyebrow w-[22%] px-5 py-3 font-normal">Name</th>
+                  <th className="eyebrow w-[28%] px-5 py-3 font-normal">Dream</th>
+                  <th className="eyebrow w-[28%] px-5 py-3 font-normal">Give</th>
+                  <th className="eyebrow w-[11%] px-5 py-3 font-normal">Status</th>
+                  <th className="eyebrow w-[11%] px-5 py-3 text-right font-normal">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {list.map((p, i) => (
+                {list.map((m, i) => { const p = m.person; return (
                   <tr key={p.id} className="row-hover border-t border-line align-top" data-testid={`row-person-${p.id}`}>
                     <td className="px-5 py-4">
                       <div className="flex items-start gap-3">
                         <Avatar name={p.name} size={32} />
                         <div className="min-w-0">
-                          <p className="font-medium text-ink">{p.name}</p>
-                          <p className="text-[13px] text-ink-muted">{p.bio}</p>
+                          <p className="truncate font-medium text-ink">{p.name}</p>
+                          <p className="line-clamp-2 text-[13px] text-ink-muted">{p.bio || p.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-ink-2" data-tour={demoMode&&i===0?'guide-person-dreams':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.dreamEntries ?? [p.dream]} />}</td>
-                    <td className="px-5 py-4 text-ink-2" data-tour={demoMode&&i===0?'guide-person-gives':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <NumberedEntries entries={p.giveEntries ?? [p.give]} />}</td>
+                    <td className="px-5 py-4 text-ink-2" data-tour={demoMode&&i===0?'guide-person-dreams':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <FirstEntry entries={p.dreamEntries} fallback={p.dream} />}</td>
+                    <td className="px-5 py-4 text-ink-2" data-tour={demoMode&&i===0?'guide-person-gives':undefined}>{p.status === 'invited' ? <span className="text-ink-muted">Not written yet</span> : <FirstEntry entries={p.giveEntries} fallback={p.give} />}</td>
                     <td className="px-5 py-4"><StatusBadge s={p.status} /></td>
+                    <td className="px-5 py-3 text-right"><RowActions m={m} onOpen={() => setViewId(p.id)} onAction={startConfirm} /></td>
                   </tr>
-                ))}
+                ); })}
               </tbody>
             </table>
           </div>
           <ul className="mt-6 flex flex-col gap-3 lg:hidden" data-tour={demoMode?'guide-people-list':undefined}>
-            {list.map((p, i) => (
+            {list.map((m, i) => { const p = m.person; return (
               <li key={p.id} className="card p-5" data-testid={`card-person-${p.id}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={p.name} size={40} />
-                    <div>
-                      <p className="person-name">{p.name}</p>
-                      <p className="text-[13px] text-ink-muted">{p.bio}</p>
+                    <div className="min-w-0">
+                      <p className="person-name break-words">{p.name}</p>
+                      <p className="line-clamp-2 text-[13px] text-ink-muted">{p.bio || p.email}</p>
                     </div>
                   </div>
+                  <RowActions m={m} onOpen={() => setViewId(p.id)} onAction={startConfirm} />
                 </div>
                 <div className="mt-3"><StatusBadge s={p.status} /></div>
                 {p.status !== 'invited' && (
                   <dl className="mt-4 flex flex-col gap-3 text-[14px]">
-                    <div data-tour={demoMode&&i===0?'guide-person-dreams':undefined}><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.dreamEntries ?? [p.dream]} /></dd></div>
-                    <div data-tour={demoMode&&i===0?'guide-person-gives':undefined}><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><NumberedEntries entries={p.giveEntries ?? [p.give]} /></dd></div>
+                    <div data-tour={demoMode&&i===0?'guide-person-dreams':undefined}><dt className="eyebrow">Dream</dt><dd className="mt-1 text-ink-2"><FirstEntry entries={p.dreamEntries} fallback={p.dream} /></dd></div>
+                    <div data-tour={demoMode&&i===0?'guide-person-gives':undefined}><dt className="eyebrow">Give</dt><dd className="mt-1 text-ink-2"><FirstEntry entries={p.giveEntries} fallback={p.give} /></dd></div>
                   </dl>
                 )}
               </li>
-            ))}
+            ); })}
           </ul>
             </>
           )}
         </>
       )}
+      <MemberProfileDialog profile={viewing} onClose={() => setViewId(null)} onRemove={m => startConfirm('remove', m)} onReinvite={m => startConfirm('reinvite', m)} />
+      <ConfirmMember kind={confirm?.kind ?? null} profile={confirming} community={community} busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => void runConfirm()} />
+      <InviteMemberDialog open={inviting} onOpenChange={setInviting} busy={busy} onInvite={invite} />
     </div>
   );
 }
@@ -545,7 +614,7 @@ export default function EventDetail() {
               data-tour={demoMode?`tab-${t.id}`:undefined}
             >
               {t.label}
-              {t.id === 'people' && <span className="ml-1.5 opacity-60">{ppl.length}</span>}
+              {t.id === 'people' && <PeopleCount ev={ev} ppl={ppl} />}
               {t.id === 'matches' && (!liveEnabled || live.scope) && <span className="ml-1.5 opacity-60">{
                 (liveEnabled ? live.matches : ms).filter(m => colivingDemo ? m.status==='accepted'||(m.status==='pending'&&m.score>=ev.strictness) : m.status==='pending'&&(liveEnabled?!m.filled:m.score>=ev.strictness)).length
               }</span>}

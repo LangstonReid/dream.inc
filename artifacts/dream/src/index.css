@@ -667,3 +667,7 @@ body:has(.demo-shell) :is([role='dialog'], [role='alertdialog'], .wt-layer, .wt-
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.01em;
 }
+
+/* Organizer member dialogs sit above app and demo chrome. */
+.fixed.inset-0:has(+ [data-member-dialog]) { z-index: 290; }
+[data-member-dialog] { z-index: 300; }

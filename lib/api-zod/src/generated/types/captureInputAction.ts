@@ -31,4 +31,5 @@ export const CaptureInputAction = {
   messages: 'messages',
   send: 'send',
   'mark-read': 'mark-read',
+  'organizer-members': 'organizer-members',
 } as const;

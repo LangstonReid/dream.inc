@@ -24,3 +24,9 @@ those values were not choices made by authenticated recipients.
 
 **How to apply:** Preserve opt-out defaults when moving demo features into live
 delivery. Never backfill notification consent from seeded profile preferences.
+
+An organizer's member overview may show approved Dreams, Gives and explicitly shared contact links, but does not make private resume files or raw background text public.
+
+**Why:** The member-overview request includes optional resume/contact information, while the attendee promise keeps source background files private. Organizer access to approved profiles is not permission to publish those files.
+
+**How to apply:** Respect link-sharing choices, show unavailable records honestly, and require a separate explicit sharing mechanism before exposing private source files.

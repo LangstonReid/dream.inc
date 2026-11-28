@@ -14,10 +14,11 @@ import {communicate} from './data/communications.js';
 import {dispatchNotifications} from './notifications.js';
 import {captureFailureDiagnostic} from './capture-errors.js';
 import {liveConversation} from './data/live-conversations.js';
+import {manageCommunityMembers} from './data/community-members.js';
 export interface APIRequest {method?:string;headers:Record<string,string|string[]|undefined>;body?:unknown;
   log?:{error:(fields:Record<string,unknown>,message:string)=>void}}
 export interface APIResponse {status:(n:number)=>APIResponse;json:(v:unknown)=>unknown;setHeader:(n:string,v:string)=>unknown}
-const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond','accept-intro','decline-intro','communications','conversations','messages','send','mark-read']),payload:z.unknown().optional()}).strict();
+const request=z.object({action:z.enum(['load','profile','preferences','event','membership','invite','preview','matches','accept','skip','seen','admin','entry','respond','accept-intro','decline-intro','communications','conversations','messages','send','mark-read','organizer-members']),payload:z.unknown().optional()}).strict();
 export async function handleCapture(req:APIRequest,res:APIResponse){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
@@ -43,6 +44,7 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     const actor=await ensurePerson(user);
     let data:unknown=null;
     switch(body.action){
+      case 'organizer-members':data=await manageCommunityMembers(actor,body.payload);break;
       case 'conversations':case 'messages':case 'send':case 'mark-read':data=await liveConversation(actor,body.action,body.payload);break;
       case 'communications':data=await communicate(actor,body.payload);break;
       case 'load':data=await loadCaptureSnapshot(actor);break;
@@ -93,6 +95,15 @@ export async function handleCapture(req:APIRequest,res:APIResponse){
     req.log?.error({event:'capture_failure',action:parsed.success?parsed.data.action:'invalid',
       ...captureFailureDiagnostic(error)},'Capture request failed');
     const message=error instanceof Error?error.message:'Request failed';
+    if(parsed.success&&parsed.data.action==='organizer-members'){
+      const safe=new Set(['Community not found','Member not found','Community team members cannot be removed here',
+        'This community is not accepting new members','This person has already joined','Only pending invitations can be resent',
+        'This community has reached its invitation limit. Please try again later',
+        'Please wait a minute before sending another invitation','The invitation could not be confirmed. Please try again in a minute.']);
+      if(safe.has(message))return res.status(message.startsWith('Please wait')?429:409).json({error:message});
+      if(error instanceof Error&&'code' in error&&['42883','PGRST202'].includes(String(error.code)))
+        return res.status(503).json({error:'Member management needs the latest database update. Please contact your administrator.'});
+    }
     if(error instanceof Error&&'code' in error&&error.code==='P0429')return res.status(429).json({error:'You have sent 30 messages in this conversation. Please try again later.'});
     const auth=message==='Sign in required',denied=message==='Access denied';
     const safeCommunicationErrors=new Set(['Both members must consent before messaging','Message retry does not match original',

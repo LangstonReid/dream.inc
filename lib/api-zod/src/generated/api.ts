@@ -78,7 +78,7 @@ export const AttendeeEmailLinkResponse = zod.object({
  * @summary Authorized capture and matching data adapter
  */
 export const CaptureRequestBody = zod.object({
-  "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin', 'entry', 'respond', 'accept-intro', 'decline-intro', 'communications', 'conversations', 'messages', 'send', 'mark-read']),
+  "action": zod.enum(['load', 'profile', 'preferences', 'event', 'membership', 'invite', 'preview', 'matches', 'accept', 'skip', 'seen', 'admin', 'entry', 'respond', 'accept-intro', 'decline-intro', 'communications', 'conversations', 'messages', 'send', 'mark-read', 'organizer-members']),
   "payload": zod.unknown().optional().describe('Action-specific data validated by the server. load and admin omit it.\nprofile accepts firstName, lastName, notify and activeEventId.\nmembership accepts eventId, mode and an approved profile with exactly\nthree Dreams and three Gives. event accepts event presentation fields.\ninvite accepts a token string. Matching and communication operations\ncheck the authenticated caller\'s active scope and consent.\naccept-intro and decline-intro accept only an object with id, a match UUID.\nThe caller\'s person ID is derived from the verified access token.\nconversations returns the participant\'s unlocked conversation summaries.\nmessages accepts conversationId and optional message UUID cursor, returning\nnewest 50 messages and nextCursor. send accepts conversationId, clientId\nand plain text (1–2000 characters). mark-read accepts conversationId and\nthe last displayed messageId; timestamps and sender are server-owned.\n')
 })
 

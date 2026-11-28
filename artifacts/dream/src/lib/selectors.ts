@@ -105,7 +105,8 @@ export function getPerson(s: StoreState, id: string): Person | undefined {
 
 export function getMatches(s: StoreState): Match[] {
   if (s.capture) return [];
-  return [...matches, ...s.extraMatches].map((m) => (s.matchStatus[m.id] ? { ...m, status: s.matchStatus[m.id] } : m));
+  return [...matches, ...s.extraMatches].map((m) => (s.matchStatus[m.id] ? { ...m, status: s.matchStatus[m.id] } : m))
+    .filter(m => m.status === 'accepted' || !s.demoRemovedMembers?.[m.eventId]?.some(id => id === m.aId || id === m.bId));
 }
 
 export function otherId(m: Match, viewer: string = ME_ID): string {
@@ -158,7 +159,7 @@ export function threadForMatch(s: StoreState, matchId: string): Thread | undefin
 
 export function eventPeople(eventId: string, s?: StoreState): Person[] {
   if (s?.capture) return s.capture.people.filter(p => p.eventIds.includes(eventId));
-  const list = people.filter((p) => p.eventIds.includes(eventId));
+  const list = [...people, ...(s?.demoInvitedPeople ?? [])].filter((p) => p.eventIds.includes(eventId) && !s?.demoRemovedMembers?.[eventId]?.includes(p.id));
   if (s && s.joinedEvents.includes(eventId) && !list.some((p) => p.id === ME_ID)) list.unshift(getMe(s));
   return list;
 }

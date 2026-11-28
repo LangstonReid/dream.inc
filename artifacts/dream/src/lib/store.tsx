@@ -52,6 +52,9 @@ export interface StoreState {
   joinedEvents: string[];
   attendee: AttendeeState;
   demoConsents?: Record<string, boolean>;
+  demoRemovedMembers?: Record<string, string[]>;
+  demoInvitedPeople?: import('@/data/types').Person[];
+  demoInvitationSentAt?: Record<string, string>;
 }
 
 const KEY = demoMode ? (demoPackId==='default'?'dream-showcase-state-v1':`dream-showcase-state-${demoPackId}-v3`) : 'dream-demo-state-v1';

@@ -225,7 +225,7 @@ components:
       properties:
         action:
           type: string
-          enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin, entry, respond, accept-intro, decline-intro, communications, conversations, messages, send, mark-read]
+          enum: [load, profile, preferences, event, membership, invite, preview, matches, accept, skip, seen, admin, entry, respond, accept-intro, decline-intro, communications, conversations, messages, send, mark-read, organizer-members]
         payload:
           description: |
             Action-specific data validated by the server. load and admin omit it.
