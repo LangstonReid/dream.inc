@@ -1,7 +1,7 @@
-import { CURSOR_H, CURSOR_W, HOTSPOT, type Point, type Rect, type Viewport } from './walkthrough-geometry';
+import { CURSOR_H, CURSOR_W, CURSOR_SCALE, HOTSPOT, type Point, type Rect, type Viewport } from './walkthrough-geometry';
 
 export type CaptionPlan = { tip: Point; tail: Point; angle: number; box: Rect; side: string; clear: boolean };
-export const TAIL: Point = { x: 23, y: 51 };
+export const TAIL: Point = { x: 23 * CURSOR_SCALE, y: 51 * CURSOR_SCALE };
 export const CAPTION_GAP = 14;
 export const intersect = (a: Rect, b: Rect) => Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left))
   * Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));

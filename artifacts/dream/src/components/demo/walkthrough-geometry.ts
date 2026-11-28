@@ -3,10 +3,11 @@ import { readViewport, rectOf, type Point, type Rect, type Viewport } from './gu
 export { readViewport, rectOf };
 export type { Point, Rect, Viewport };
 
-/** Rendered cursor size and arrow tip hotspot, in CSS pixels. The PNG is 199x321, drawn 34 wide. */
-export const CURSOR_W = 34;
-export const CURSOR_H = Math.round((34 * 321 / 199) * 100) / 100; // 54.84
-export const HOTSPOT: Point = { x: 1.5, y: 0.2 };
+/** Rendered cursor size and arrow tip hotspot, scaled together from the original 34px guide. */
+export const CURSOR_SCALE = 0.75;
+export const CURSOR_W = 34 * CURSOR_SCALE;
+export const CURSOR_H = Math.round((CURSOR_W * 321 / 199) * 100) / 100;
+export const HOTSPOT: Point = { x: 1.5 * CURSOR_SCALE, y: 0.2 * CURSOR_SCALE };
 export const OVERSHOOT_PX = 4;
 export const TRAVEL_MS = 1100;
 const EDGE = 16;

@@ -51,9 +51,10 @@ async function snapshot(p){
       }
     }
     const chapters=[...document.querySelectorAll('[data-testid="guide-chapters"] li')].map(box);
-    const tip=c?{x:c.x+1.5,y:c.y+.2}:null;
+    const scale=c?c.w/34:0;
+    const tip=c?{x:c.x+1.5*scale,y:c.y+.2*scale}:null;
     const rotation=cursor?new DOMMatrix(getComputedStyle(cursor.querySelector('.wt-orient')).transform):null;
-    const tail=tip&&rotation?{x:tip.x+23*rotation.a+51*rotation.c,y:tip.y+23*rotation.b+51*rotation.d}:null;
+    const tail=tip&&rotation?{x:tip.x+23*scale*rotation.a+51*scale*rotation.c,y:tip.y+23*scale*rotation.b+51*scale*rotation.d}:null;
     const clipped=(a,b)=>({x:Math.max(a.x,b.x),y:Math.max(a.y,b.y),w:Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),h:Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))});
     return{phase:layer?.dataset.phase,bindingReady:layer?.dataset.bindingReady,headerBottom,step:layer?.dataset.stepId,beat:layer?.dataset.beatId,
       action:layer?.dataset.action,outcome:layer?.dataset.outcome,nav:layer?.dataset.nav,highlight:layer?.dataset.highlight,
@@ -144,7 +145,7 @@ async function verify(p,label){
   assert(s.chaptersOneLine&&!s.chapterOverflow,`${label}: chapter labels wrapped or overflowed`);
   assert(!/\u2014|\b(?:AI|algorithm|model|generated)\b/i.test(`${s.title} ${s.body} ${s.fits}`),`${label}: prohibited copy`);
   if(s.width<768){assert.equal(s.cursor,null,`${label}: mobile cursor`);assert.equal(s.dock,'sheet');assert(s.pillProtectedTextOverlap<=1,`${label}: Show me pill covers highlighted content`);}
-  else{assert(s.cursor&&s.imageReady,`${label}: supplied cursor image not loaded`);assert(Math.abs(s.cursor.w-34)<1);}
+  else{assert(s.cursor&&s.imageReady,`${label}: supplied cursor image not loaded`);assert(Math.abs(s.cursor.w-25.5)<0.1,`${label}: cursor must be 25% smaller`);}
    if(s.cursor){
      assert(s.tip.x>=s.ring.x-1&&s.tip.x<=s.ring.x+s.ring.w+1&&s.tip.y>=s.ring.y-1&&s.tip.y<=s.ring.y+s.ring.h+1,`${label}: cursor tip is outside its highlighted section`);
      assert(s.target,`${label}: no real bound target`);
