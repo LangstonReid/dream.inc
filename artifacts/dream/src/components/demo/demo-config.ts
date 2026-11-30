@@ -151,7 +151,7 @@ export const DEFAULT_DRAFT = {
   gives: ['Help with CVs and cover letters', 'Share my sourdough starter', 'Show people the best quiet study spots'],
 };
 
-export type TourState = { welcomed: boolean; role?: DemoRole; step: number; active: boolean; seen: string[]; run: number; draft?: typeof DEFAULT_DRAFT; paused?:boolean; mode?:'tour'|'question'; question?:string; guideContext?:{eventId?:string;token?:string;threadId?:string} };
+export type TourState = { welcomed: boolean; role?: DemoRole; step: number; active: boolean; seen: string[]; completedRoles?: DemoRole[]; run: number; draft?: typeof DEFAULT_DRAFT; paused?:boolean; mode?:'tour'|'question'; question?:string; guideContext?:{eventId?:string;token?:string;threadId?:string} };
 const DEFAULT: TourState = { welcomed: false, step: 0, active: false, seen: [], run: 0 };
 const KEY = coliving ? 'dream-demo-tour-coliving-v2' : `dream-demo-tour-${demoPackId ?? 'default'}-v1`;
 const WELCOME_KEY = 'dream-demo-welcome-coliving';

@@ -149,7 +149,7 @@ export default function EventNew() {
             >
               <EventDetailsFields value={details} set={setDetails} locked={saving||!!created} />
               <fieldset disabled={saving||!!created}>
-              <div>
+              <div data-tour={demoMode ? 'guide-community-type' : undefined}>
                 <span className="label">Type</span>
                 <div className="flex flex-wrap gap-2">
                   {(['Dinner', 'Accelerator cohort', 'Alumni community', 'Residents community'] as EventKind[]).map((k) => (

@@ -237,9 +237,10 @@ async function verifyMarker(p,beat,label){
   }
 }
 try{
-  for(const viewport of sizes)for(const pack of packs)for(const role of roles){
+  for(const viewport of sizes)for(const pack of packs){
     const ctx=await browser.newContext({viewport,reducedMotion:process.env.DEMO_WALK_MOTION??'no-preference'});
     ctx.setDefaultTimeout(15000);
+    await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin});
     await ctx.route('**/*',route=>{
       const req=route.request(),u=new URL(req.url());
       if(!['GET','HEAD'].includes(req.method())||/supabase\.|resend\./.test(u.hostname)||u.pathname.startsWith('/api/')){
@@ -261,8 +262,14 @@ try{
     const p=await ctx.newPage();
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+    for(const role of roles){
     const label=`${pack} ${role} ${viewport.width}x${viewport.height}`;
     await p.goto(`${origin}${pack}/org/events/e3?tab=people`);
+    // Keep the same browser session across both real tours, including completion.
+    await p.evaluate(async()=>{
+      const {setTour}=await import('/src/components/demo/demo-config.ts');
+      setTour(t=>({...t,welcomed:false,active:false}));
+    });
     await p.getByTestId(`button-welcome-${role}`).click();
     const model=await p.evaluate(async({role,coliving})=>{
       const {walkthroughFor}=await import('/src/components/demo/walkthrough-data.ts');
@@ -274,8 +281,16 @@ try{
     }
     const stops=model.steps.filter(s=>!s.kind||s.kind==='beats');
     assert.equal(stops.length,6,`${label}: exactly six content stops`);
-    assert(stops.every(s=>s.beats.length<=2),`${label}: no more than two beats per stop`);
-    assert(stops.every(s=>s.beats.filter(b=>b.highlight).length===1),`${label}: one visual highlight per stop`);
+    for(const stop of stops){
+      const added=role==='organizer'&&['people','matches','create'].includes(stop.id);
+      assert.equal(stop.beats.length,added?3:2,`${label}: unexpected beat count at ${stop.id}`);
+      assert.equal(stop.beats.filter(b=>b.highlight).length,role==='organizer'&&stop.id==='people'?2:1,`${label}: unexpected highlights at ${stop.id}`);
+    }
+    if(role==='organizer'){
+      for(const [stop,ids] of Object.entries({people:['page','dreams','gives'],matches:['page','accept','accepted'],create:['page','type','save']})){
+        assert.deepEqual(model.steps.find(s=>s.id===stop).beats.map(b=>b.id),ids,`${label}: insertion order at ${stop}`);
+      }
+    }
     if(pack.endsWith('coliving')&&role==='attendee'){
       const beyond=model.steps.findIndex(s=>s.id==='beyond'),recap=model.steps.findIndex(s=>s.id==='together');
       assert(beyond>=0&&beyond<recap,`${label}: wider community must come before recap`);
@@ -302,9 +317,31 @@ try{
       }
       if(await p.getByTestId('guide-closing-card').count()){
         assert(storySeen,`${label}: closing before the five-line loop`);
-        assert(await p.getByTestId('guide-closing-card').getByText('hello@dream.inc',{exact:true}).isVisible());
-        assert(await p.getByTestId(`button-copy-demo-link-${role}`).isVisible());
-        await p.getByTestId('button-tour-finish').click();closed=true;break;
+        const card=p.getByTestId('guide-closing-card'),copyId=`button-copy-demo-link-${role}`;
+        assert.equal(await card.locator('.demo-kicker').textContent(),`${role==='organizer'?'Community team':'Resident'} tour · Try a pilot`);
+        assert.equal(await card.locator('h2').textContent(),'Try it with your community.');
+        assert(await card.getByText('Start a free pilot with one community, cohort, or event. Most are ready in about a week.',{exact:true}).isVisible());
+        const both=roles.indexOf(role)>0;
+        assert.equal(await card.getByTestId('button-tour-switch').count(),both?0:1,`${label}: completed tours must hide the opposite-tour button`);
+        if(!both)assert.equal(await card.getByTestId('button-tour-switch').textContent(),`See the ${role==='attendee'?'organizer':'resident'} tour`);
+        const actions=await card.locator('.demo-btn').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.testid,primary:n.classList.contains('demo-btn-primary')})));
+        assert.deepEqual(actions.map(a=>a.id),both?[copyId,'link-pilot-email']:['button-tour-switch',copyId,'link-pilot-email']);
+        assert.deepEqual(actions.filter(a=>a.primary).map(a=>a.id),[both?copyId:'button-tour-switch']);
+        assert.equal(await card.getByTestId('link-pilot-email').getAttribute('href'),'mailto:hello@dream.inc');
+        assert.equal(await card.getByTestId('link-pilot-email').textContent(),'Email hello@dream.inc');
+        assert.equal(await card.getByTestId('guide-closing-share').textContent(),'Send this to a colleague so they can try it too.');
+        for(const id of ['button-closing-back','button-tour-finish','button-closing-close']){
+          assert(!(await card.getByTestId(id).getAttribute('class')).includes('demo-btn'),`${label}: ${id} must stay quiet`);
+        }
+        await card.getByTestId(copyId).click();
+        await p.waitForFunction(id=>document.querySelector(`[data-testid="${id}"]`)?.textContent==='Link copied',copyId);
+        assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),await p.evaluate(async()=>(await import('/src/components/demo/demo-config.ts')).packRootUrl()));
+        await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-closing.png`});
+        await card.getByTestId('button-closing-back').click();
+        await p.getByTestId('guide-story-card').getByRole('button',{name:/Next|Continue/i}).click();
+        await p.getByTestId(role==='organizer'?'button-closing-close':'button-tour-finish').click();
+        assert.equal(await p.getByTestId('guide-closing-card').count(),0);
+        closed=true;break;
       }
       const s=await verifyOrCollect(p,label);
       assert.equal(s.chapterCount,0,`${label}: obsolete chapter row`);
@@ -313,7 +350,19 @@ try{
       const b=model.steps.find(step=>step.id===s.step)?.beats.find(b=>b.id===s.beat);
       assert(b,`${label}: unknown beat ${baseKey}`);
       const copy=explanations.get(s.step)??new Set();copy.add(`${s.title}|${s.body}`);explanations.set(s.step,copy);
-      assert(copy.size<=2,`${label}: more than two explanations at ${s.step}`);
+      assert(copy.size<=model.steps.find(step=>step.id===s.step).beats.length,`${label}: unexpected explanations at ${s.step}`);
+      const progress=await p.locator('.wt-progress span').evaluateAll(nodes=>nodes.map(n=>n.dataset.on));
+      assert.equal(progress.length,model.steps.reduce((n,step)=>n+step.beats.length,0),`${label}: progress segments must count every beat`);
+      assert.equal(progress.indexOf('now'),[...reached].filter(k=>!k.endsWith('/true')).length,`${label}: progress must follow the current beat`);
+      if(role==='organizer'&&s.step==='matches'&&s.beat==='accepted'){
+        assert(s.targetText?.includes('Accepted'),`${label}: confirmation must point at the accepted match`);
+        assert(s.targetContext?.trim(),`${label}: accepted confirmation must not ring empty space`);
+        assert.equal(await p.locator('[data-guide-locked]').count(),1,`${label}: keep the accepted row in place`);
+      }
+      if(role==='organizer'&&s.step==='create'&&s.beat==='type'){
+        const options=await p.locator('[data-tour="guide-community-type"] button').allTextContents();
+        assert.deepEqual(options,['Dinner','Accelerator cohort','Alumni community','Residents community']);
+      }
       await verifyMarker(p,b,`${label} ${baseKey}`);
       if(replay){
         const current=await replaySnapshot(p,s,pack);
@@ -360,8 +409,9 @@ try{
     }
     assert((await p.locator('meta[name="robots"]').getAttribute('content')).includes('noindex'));
     assert.equal(await p.getByText('Super Admin',{exact:true}).count(),0);
-    await ctx.close();
     await writeFile(`${out}/${reportName}.json`,JSON.stringify({results,errors,forbidden,failures},null,2));
+    }
+    await ctx.close();
   }
   assert.deepEqual(errors,[],'Browser console errors');
   assert.deepEqual(forbidden,[],'Production, email or mutation requests');

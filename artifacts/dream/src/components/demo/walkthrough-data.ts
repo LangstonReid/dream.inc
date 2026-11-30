@@ -4,8 +4,8 @@ import { colivingGuideQuestions, type GuideContext } from './coliving-guide-data
 
 /**
  * Shared walkthrough model for both demo packs.
- * A tour has six content stops plus the centred story and closing cards. Each stop has two beats:
- * the page (its real title) and the value. Only the value beat carries a highlight.
+ * A tour has six content stops plus the centred story and closing cards. Resident stops have two beats.
+ * Team stops also explain Gives, the accepted introduction, and community types where relevant.
  *
  * Beat semantics (the stage runs them in this order):
  *  1. The cursor glides (1100ms) to `target`, pauses 500ms, then the widget shows this beat's text.
@@ -344,7 +344,28 @@ export const TOUR_COPY_REVISIONS: Record<string, TourCopy> = {
 
 const COLIVING_CHART_COPY = 'Each row is a topic. One bar counts members asking for help, the other counts members offering it. Career introductions: 8 asking, 1 offering, a clear theme for your next event.';
 
+const teamAdditions = (coliving: boolean): Record<string, { after: string; beat: Beat; eyebrow: string }> => ({
+  people: { after: 'dreams', eyebrow: 'Community team · Dashboard', beat: {
+    id: 'gives', title: 'What your members offer',
+    body: `The Gives column shows the skills, opportunities, and support members have offered others, like “${coliving ? 'ten clear slides' : 'sales at a modular home factory'}”. This is the help already available inside your community.`,
+    target: `${at('guide-person-gives')} ${at('guide-entry-text')}`, section: at('guide-person-gives'),
+    highlight: { target: `${at('guide-person-gives')} ${at('guide-entry-text')}`, phrase: coliving ? 'ten clear slides' : 'sales at a modular home factory' },
+  } },
+  matches: { after: 'accept', eyebrow: 'Community team · Matches tab', beat: {
+    id: 'accepted', title: 'What Accept does',
+    body: 'Both members are notified right away. They come back to Dream, see why they were matched, and start helping each other in a private chat.',
+    target: `${pinned} ${at('guide-accepted-result')}`, section: `^${at('guide-match-row')}`,
+  } },
+  create: { after: 'page', eyebrow: 'Community team · New community', beat: {
+    id: 'type', title: 'Pick the type that fits',
+    body: 'A Dinner is a one-time event. An Accelerator cohort runs for a set program. Alumni and Residents communities stay open with no end date.',
+    target: at('guide-community-type'), section: at('guide-community-type'),
+  } },
+});
+
 export function tourCaptionCopy(title: string, body: string): TourCopy | undefined {
+  const addition = Object.values(teamAdditions(false)).find(item => item.beat.title === title);
+  if (addition) return { eyebrow: addition.eyebrow, title, body };
   const copy = Object.values(TOUR_COPY_REVISIONS).find(value => value.title === title);
   return copy && title === 'How to read the chart' && body === COLIVING_CHART_COPY
     ? { ...copy, body, captionPhrase: '8 asking, 1 offering' } : copy;
@@ -352,13 +373,20 @@ export function tourCaptionCopy(title: string, body: string): TourCopy | undefin
 
 export function walkthroughFor(role: DemoRole, c: GuideContext, coliving: boolean): Walkthrough {
   const original = originalWalkthrough(role, c, coliving);
+  const additions = role === 'organizer' ? teamAdditions(coliving) : {};
   return {
     ...original,
     steps: original.steps.map(step => ({
       ...step,
-      beats: step.beats.map(beat => {
+      ...(step.kind === 'closing' ? {
+        title: 'Try it with your community.',
+        body: 'Start a free pilot with one community, cohort, or event. Most are ready in about a week.',
+      } : {}),
+      beats: step.beats.flatMap(beat => {
         const copy = TOUR_COPY_REVISIONS[beat.title];
-        return copy ? { ...beat, title: copy.title, body: coliving && beat.title === 'Where help is thin' ? COLIVING_CHART_COPY : copy.body } : beat;
+        const revised = copy ? { ...beat, title: copy.title, body: coliving && beat.title === 'Where help is thin' ? COLIVING_CHART_COPY : copy.body } : beat;
+        const addition = additions[step.id];
+        return addition?.after === beat.id ? [revised, addition.beat] : [revised];
       }),
     })),
   };

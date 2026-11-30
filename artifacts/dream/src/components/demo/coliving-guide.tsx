@@ -220,6 +220,13 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const other: DemoRole = role === 'organizer' ? 'attendee' : 'organizer';
   const tourLabel = question ? 'Show me' : `${ROLE_INFO[role].label} tour`;
   const showStage = active && preparedRun === tour.run && !centered && !!currentBeat;
+  const progressIndex = walk.steps.slice(0, stepIndex).reduce((n, s) => n + s.beats.length, 0) + beat;
+  const progressCount = walk.steps.reduce((n, s) => n + s.beats.length, 0);
+  const bothCompleted = !!tour.completedRoles?.includes('attendee') && !!tour.completedRoles?.includes('organizer');
+  useEffect(() => {
+    if (!active || question || step.kind !== 'closing') return;
+    setTour(t => t.completedRoles?.includes(role) ? t : { ...t, completedRoles: [...(t.completedRoles ?? []), role] });
+  }, [active, question, step.kind, role]);
 
   return <>
     <div className="demo-guide cg-guide" data-guide-ui data-testid="role-switcher">
@@ -244,7 +251,7 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
     {showStage && <WalkthroughStage key={`${tour.run}:${nonce}`} beatKey={`${identity}:${beat}:${nonce}:${manual && !ready ? 'd' : 'l'}`}
       beat={fill(currentBeat, rowId)} beatIndex={beat} beatCount={step.beats.length} stepId={step.id}
       label={ROLE_INFO[role].label} chapters={question ? [] : walk.chapters} chapterIndex={step.chapter}
-      stepIndex={question ? 0 : stepIndex} stepCount={question ? 1 : walk.steps.filter(s => !s.kind || s.kind === 'beats').length} fits={step.fits}
+      stepIndex={question ? 0 : progressIndex} stepCount={question ? 1 : progressCount} fits={step.fits}
       detached={manual && !ready} transitioning={!ready && !manual} pageKey={`${pathname}${search}`} paused={manual} playing={playing && !manual}
       onNext={() => advanceRef.current()} onBack={question || (stepIndex === 0 && beat === 0) ? undefined : () => backRef.current()}
       onSkip={exit} onResume={resume} onPlayToggle={() => setPlaying((v) => !v)} onPinRow={pinRow}
@@ -269,14 +276,14 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
 
     {active && centered && step.kind === 'closing' && <div className="cg-closing demo-scrim" data-guide-ui>
       <section ref={cardRef} className="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-closing-title" data-testid="guide-closing-card" onKeyDown={(e) => trapTab(e, cardRef.current)}>
-        <div className="flex items-center justify-between"><p className="demo-kicker">{tourLabel} · Try a pilot</p><button className="demo-icon" onClick={exit} aria-label="Close guide"><X size={16} /></button></div>
+        <p className="demo-kicker">{tourLabel} · Try a pilot</p>
         <h2 id="guide-closing-title" tabIndex={-1} className="demo-serif mt-4 text-3xl outline-none">{step.title}</h2>
         <p className="mt-4 leading-relaxed">{step.body}</p>
-        <p className="mt-4 text-sm text-ink-muted" data-testid="guide-closing-share">Send this to a colleague so they can try it too.</p>
-        <a className="demo-btn demo-btn-primary mt-5 w-full" href="mailto:hello@dream.inc" data-testid="link-pilot-email"><Mail size={15} aria-hidden />hello@dream.inc</a>
-        <div className="mt-2"><CopyDemoLink testId={`button-copy-demo-link-${role}`} /></div>
-        <button className="demo-btn mt-2 w-full" onClick={() => { onRole(other, first?.id); startTour(other); }} data-testid="button-tour-switch">See the {ROLE_INFO[other].label.toLowerCase()} tour</button>
-        <div className="mt-5 flex justify-between"><button className="demo-btn" onClick={() => back()} data-testid="button-closing-back">Back</button><button className="demo-btn demo-btn-primary" onClick={exit} data-testid="button-tour-finish">Finish</button></div>
+        {!bothCompleted && <button className="demo-btn demo-btn-primary mt-5 w-full" onClick={() => { onRole(other, first?.id); startTour(other); }} data-testid="button-tour-switch">See the {other === 'organizer' ? 'organizer' : 'resident'} tour</button>}
+        <div className={bothCompleted ? 'mt-5' : 'mt-2'}><CopyDemoLink className={`demo-btn w-full${bothCompleted ? ' demo-btn-primary' : ''}`} testId={`button-copy-demo-link-${role}`} /></div>
+        <p className="mt-1.5 text-[12px] text-ink-muted" data-testid="guide-closing-share">Send this to a colleague so they can try it too.</p>
+        <a className="demo-btn mt-4 w-full" href="mailto:hello@dream.inc" data-testid="link-pilot-email"><Mail size={15} aria-hidden />Email hello@dream.inc</a>
+        <div className="mt-5 flex justify-between text-[13px]"><button className="tlink" onClick={() => back()} data-testid="button-closing-back">Back</button><button className="tlink" onClick={exit} data-testid="button-tour-finish">Finish</button><button className="tlink" onClick={exit} data-testid="button-closing-close">Close</button></div>
       </section>
     </div>}
   </>;
