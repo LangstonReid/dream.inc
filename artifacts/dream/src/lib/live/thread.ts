@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {captureRequest} from './data';
 import {supabase} from './client';
 import {messagesChanged} from './messaging-realtime';
+import {useFocusedRead} from '../messages-inbox-state';
 export interface ThreadMessage {id:string;clientId?:string;from:'me'|'them';text:string;at:string;pending?:boolean}
 interface Page {messages:ThreadMessage[];nextCursor:string|null}
 const ordered=(rows:ThreadMessage[])=>[...new Map(rows.map(row=>[row.id,row])).values()]
@@ -34,7 +35,7 @@ export function useLiveThread(conversationId:string|undefined,accountId:string|u
     catch{reading.current='';}
   },[conversationId,accountId]);
   rows.current=messages;
-  useEffect(()=>{void markRead();},[messages,markRead]);
+  useFocusedRead(conversationId,ready&&!!conversationId,markRead,messages);
   useEffect(()=>{
     epoch.current++;setMessages([]);rows.current=[];setCursor(null);cursorLoaded.current=false;setError('');reading.current='';setLoading(false);setReady(false);setConnection('Connecting…');
     if(!conversationId||!accountId)return;
@@ -52,7 +53,7 @@ export function useLiveThread(conversationId:string|undefined,accountId:string|u
         if(status==='SUBSCRIBED'){setConnection('Live');void refresh();}
         else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')setConnection('Reconnecting…');
       });
-    const focus=()=>{void refresh();void markRead();};
+    const focus=()=>{void refresh();};
     window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
     const timer=window.setInterval(()=>void refresh(),15000);
     return()=>{epoch.current++;if(channel)void supabase?.removeChannel(channel);window.clearInterval(timer);
@@ -79,5 +80,5 @@ export function useLiveThread(conversationId:string|undefined,accountId:string|u
     catch(e){if(n===epoch.current)setError(e instanceof Error?e.message:'Could not load older messages');}
     finally{if(n===epoch.current)setLoading(false);}
   };
-  return {messages,cursor,error,connection,send,older,loading,ready,refresh};
+  return {messages,cursor,error,connection,send,older,loading,ready,refresh,markRead};
 }

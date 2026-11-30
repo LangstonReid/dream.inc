@@ -86,7 +86,7 @@ export function JoinedEvents({ account, onPicked }: { account: LocalAccount; onP
   );
 }
 
-export function PortalShell({ event, children, bare, hideMobileTabs }: { event: DreamEvent; children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
+export function PortalShell({ event, children, bare, hideMobileTabs, inbox }: { event: DreamEvent; children: ReactNode; bare?: boolean; hideMobileTabs?: boolean; inbox?: boolean }) {
   const { state, sync } = useStore();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -98,7 +98,7 @@ export function PortalShell({ event, children, bare, hideMobileTabs }: { event: 
   const count = account?.memberships.length ?? 0;
 
   return (
-    <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className="min-h-[100dvh] bg-paper lg:pl-[248px]">
+    <div style={eventStyle(event.accent, event.brandTheme, event.brandAccentColor)} className={cn('min-h-[100dvh] bg-paper lg:pl-[248px]', inbox && 'messages-portal')} data-testid={inbox ? 'messages-portal-shell' : undefined}>
       <aside data-guide-sidebar={colivingDemo?'':undefined} className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-paper-2 px-4 py-6 lg:flex">
         <Link to="/profile" className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-accent" data-testid="link-identity">
           <Avatar name={name} size={38} />

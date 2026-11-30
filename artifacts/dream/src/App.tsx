@@ -15,7 +15,7 @@ import SignIn from '@/pages/SignIn';
 import Invite from '@/pages/Invite';
 import Onboard from '@/pages/Onboard';
 import Matches from '@/pages/Matches';
-import Messages from '@/pages/Messages';
+import Messages, { MessagesIndex, MessagesThread } from '@/pages/Messages';
 import Profile from '@/pages/Profile';
 import Settings from '@/pages/Settings';
 import EventNew from '@/pages/EventNew';
@@ -136,8 +136,10 @@ function App() {
               <Route path="/home" element={<Navigate to="/matches" replace />} />
               <Route path="/matches" element={<Matches />} />
               <Route path="/matches/:id" element={<Matches />} />
-              <Route path="/messages" element={<Messages />} />
-              <Route path="/messages/:id" element={<Messages />} />
+              <Route path="/messages" element={<Messages />}>
+                <Route index element={<MessagesIndex />} />
+                <Route path=":id" element={<MessagesThread />} />
+              </Route>
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/org" element={<OrganizerHome />} />

@@ -9,6 +9,12 @@ Invite/onboarding pages use the organizer's event identity, logo, and colors, ne
 
 **How to apply:** Keep Dream branding on marketing and organizer/admin screens only. Keep event context visible without making it the portal's primary identity. Do not expose developer role-switching controls in attendee screens.
 
+Message composer drafts and last-opened-thread choices must not be persisted in session storage. Drafts intentionally live in memory per thread.
+
+**Why:** The owner explicitly requested in-memory drafts and route-driven inbox selection instead of saved browser-session navigation state.
+
+**How to apply:** Keep unsent drafts when switching threads, but do not treat clearing them on a full reload as a persistence bug. Do not introduce storage-based thread selection when changing inbox routing.
+
 The owner authorized live OpenAI matching conversion and explicit Dream QA relabel/rescore passes. This supersedes the earlier stub-only matching brief, but does not authorize unrelated paid work, higher budgets, or uploading private browser-local background documents.
 
 **Why:** The owner explicitly authorized the provider switch and subsequent QA classification audit on November 16, 2026. Their separate local-background privacy decision remains in force.

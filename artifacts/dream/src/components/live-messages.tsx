@@ -1,27 +1,43 @@
 import {useEffect,useRef,useState} from 'react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
-import {Page} from '@/components/dream';
+import {Outlet,useNavigate,useOutletContext,useParams} from 'react-router-dom';
 import {NoProfile,PortalShell,usePortal} from '@/components/attendee/portal-shell';
 import {LiveThreadView} from '@/components/attendee/live-thread-view';
 import {useCommunications,type Inbox,type LiveThread} from '@/lib/live/communications';
 import {timeAgo} from '@/lib/selectors';
 import {useLiveThread} from '@/lib/live/thread';
+import {MessagesInbox} from '@/components/attendee/messages-inbox';
+import {defaultInboxThread,type InboxDrafts,type InboxRouteContext} from '@/lib/messages-inbox-state';
+import {Bell} from 'lucide-react';
+import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 
 type Act=ReturnType<typeof useCommunications>['act'];
+interface LiveInboxContext extends InboxRouteContext {
+  data:Inbox;busy:boolean;act:Act;accountId:string;drafts:InboxDrafts;
+  readRequest?:{id:string;token:string};consumeRead:(token:string)=>void;
+}
 
-function Conversation({thread,busy,act,preferences,accountId}:{thread:LiveThread;busy:boolean;act:Act;preferences:Inbox['preferences'];accountId:string}) {
-  const [text,setText]=useState(''),[reason,setReason]=useState(''),[reporting,setReporting]=useState(false);
+function Conversation({thread,busy,act,preferences,accountId,drafts,readRequest,consumeRead}:{
+  thread:LiveThread;busy:boolean;act:Act;preferences:Inbox['preferences'];accountId:string;
+  drafts:InboxDrafts;readRequest?:{id:string;token:string};consumeRead:(token:string)=>void;
+}) {
+  const nav=useNavigate(),draftKey=`${accountId}:${thread.id}`;
+  const [text,setText]=useState(()=>drafts.get(draftKey)??''),[reason,setReason]=useState(''),[reporting,setReporting]=useState(false);
   const [sending,setSending]=useState(false),[suggested,setSuggested]=useState(false),[confirmation,setConfirmation]=useState('');
-  const sendingNow=useRef(false),touched=useRef(false),offered=useRef(false);
+  const sendingNow=useRef(false),touched=useRef(drafts.has(draftKey)),offered=useRef(false);
   const live=useLiveThread(thread.conversation?thread.id:undefined,accountId);
+  useEffect(()=>{
+    if(!live.ready||readRequest?.id!==thread.id)return;
+    void live.markRead().then(()=>consumeRead(readRequest.token));
+  },[live.ready,live.markRead,readRequest,thread.id,consumeRead]);
   const matchId=thread.matchId??thread.id;
   const first=thread.name.trim().split(/\s+/)[0]||'there';
   useEffect(()=>{
     if(!thread.unlocked||!live.ready||live.error||live.messages.length||offered.current||touched.current)return;
     offered.current=true;
-    setText(thread.direction==='help-other'
+    const suggestion=thread.direction==='help-other'
       ? `Hi ${first}, nice to meet you! I'd be happy to share what I know. What would be most helpful to you?`
-      : `Hi ${first}, nice to meet you! I'd love to hear more about what you offered. Would you be up for a quick chat?`);
+      : `Hi ${first}, nice to meet you! I'd love to hear more about what you offered. Would you be up for a quick chat?`;
+    setText(suggestion);drafts.set(draftKey,suggestion);
     setSuggested(true);
   },[thread.unlocked,thread.direction,live.ready,live.error,live.messages.length,first]);
   const retry=useRef<{text:string;clientId:string}|null>(null);
@@ -30,7 +46,7 @@ function Conversation({thread,busy,act,preferences,accountId}:{thread:LiveThread
     const attempt=retry.current?.text===body?retry.current:{text:body,clientId:crypto.randomUUID()};
     retry.current=attempt;
     sendingNow.current=true;setSending(true);
-    try{if(await live.send(body,attempt.clientId)){setText(old=>old.trim()===body?'':old);setSuggested(false);retry.current=null;}}
+    try{if(await live.send(body,attempt.clientId)){if(drafts.get(draftKey)?.trim()===body)drafts.set(draftKey,'');setText(old=>old.trim()===body?'':old);setSuggested(false);retry.current=null;}}
     finally{sendingNow.current=false;setSending(false);}
   };
   const alerts=async(on:boolean)=>{
@@ -64,9 +80,10 @@ function Conversation({thread,busy,act,preferences,accountId}:{thread:LiveThread
   return <LiveThreadView thread={thread} messages={live.messages} cursor={live.cursor}
     historyLoading={live.loading} initialLoading={!!thread.conversation&&!live.ready} error={live.error}
     retryLoading={()=>void live.refresh()} older={()=>void live.older()} busy={busy} sending={sending}
-    text={text} onText={value=>{touched.current=true;setText(value);}} onSend={()=>void send()} suggested={suggested}
+    text={text} onText={value=>{touched.current=true;drafts.set(draftKey,value);setText(value);}} onSend={()=>void send()} suggested={suggested}
     alerts={preferences.messages} alertConfirmation={confirmation} onAlerts={on=>void alerts(on)}
-    accept={()=>void act({}, {id:matchId,accept:true})} options={options}/>;
+    accept={()=>void act({}, {id:matchId,accept:true})} options={options} connection={live.connection}
+    onBack={()=>nav('/messages')}/>;
 }
 
 export function LiveMessages() {
@@ -74,41 +91,39 @@ export function LiveMessages() {
   const nav=useNavigate();
   const {account,event}=usePortal();
   const {data,error,loading,busy,act,refresh}=useCommunications(account?.id);
-  const active=data.threads.find(t=>t.id===id||t.matchId===id);
-  useEffect(()=>{if(active?.conversation&&active.id!==id)nav(`/messages/${active.id}`,{replace:true});},[active?.id,active?.conversation,id,nav]);
+  const drafts=useRef<InboxDrafts>(new Map());
+  const [readRequest,setReadRequest]=useState<LiveInboxContext['readRequest']>();
   if(!account||!event)return <NoProfile/>;
   const inboxError=error&&<div className="mx-auto w-full max-w-[680px] border-b border-line px-4 py-3 text-[14px]" role="alert">
-    {active?'Could not update the conversation.':'Could not load your conversations.'}
+    Could not update your conversations.
     <button className="tlink ml-3" onClick={()=>void refresh()}>Try again</button>
   </div>;
-  if(id)return <PortalShell event={event} bare hideMobileTabs>
-    <Page>
-      {inboxError}
-      {active?<Conversation key={`${account.id}:${active.id}`} accountId={account.id} thread={active} busy={busy} act={act} preferences={data.preferences}/>
-        : <div className="mx-auto w-full max-w-[680px] p-5">
-          <Link to="/matches" className="tlink">Back to Matches</Link>
-          {!error&&<p className="mt-5" role="status">{loading?'Loading your conversation…':'This conversation is not available.'}</p>}
-        </div>}
-    </Page>
+  const context:LiveInboxContext={data,busy,act,accountId:account.id,drafts:drafts.current,
+    loading,defaultId:defaultInboxThread(data.threads,t=>t.lastMessageAt),
+    readRequest,consumeRead:token=>setReadRequest(current=>current?.token===token?undefined:current)};
+  return <PortalShell event={event} bare inbox hideMobileTabs={!!id}>
+    <MessagesInbox activeId={id} mobileThread={!!id} loading={loading} error={inboxError}
+      headerAction={<Popover><PopoverTrigger asChild><button type="button" className="icon-btn h-11 w-11" aria-label="Email notification preferences"><Bell size={17}/></button></PopoverTrigger>
+        <PopoverContent align="end" className="messages-inbox-options card w-[280px] p-4"><fieldset disabled={busy||loading} className="space-y-3">
+          <legend className="eyebrow mb-3">Email notifications (optional)</legend>
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={data.preferences.introductions} onChange={e=>void act({operation:'preferences',...data.preferences,introductions:e.target.checked})}/>New introductions</label>
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={data.preferences.messages} onChange={e=>void act({operation:'preferences',...data.preferences,messages:e.target.checked})}/>New messages</label>
+        </fieldset></PopoverContent></Popover>}
+      rows={data.threads.map(t=>({id:t.id,name:t.name,preview:t.lastPreview??(t.blocked?'Closed':t.unlocked?'Conversation open':t.accepted?'Waiting for consent':'Introduction to review'),
+        time:t.lastMessageAt?timeAgo(t.lastMessageAt):'New',unread:t.unread}))}
+      onSelect={threadId=>{setReadRequest({id:threadId,token:crypto.randomUUID()});nav(`/messages/${threadId}`);}}>
+      <Outlet context={context}/>
+    </MessagesInbox>
   </PortalShell>;
-  return <PortalShell event={event} bare>
-    <Page>
-      {inboxError}
-      <section className="mx-auto max-w-[680px] px-5 pb-24 pt-7 lg:pb-8">
-        <p className="eyebrow">Messages</p><h1 className="h2 mt-3">Your <em>introductions.</em></h1>
-        <fieldset className="mt-5 space-y-2" disabled={busy||loading}>
-          <legend className="label">Email notifications (optional)</legend>
-          <label className="flex gap-2"><input type="checkbox" checked={data.preferences.introductions} onChange={e=>void act({operation:'preferences',...data.preferences,introductions:e.target.checked})}/>New introductions</label>
-          <label className="flex gap-2"><input type="checkbox" checked={data.preferences.messages} onChange={e=>void act({operation:'preferences',...data.preferences,messages:e.target.checked})}/>New messages</label>
-        </fieldset>
-        {loading?<p className="mt-6" role="status">Loading your introductions…</p>:!data.threads.length&&!error?<p className="mt-6">No introductions yet. When an organizer introduces you, it will appear here.</p>
-          :<ul className="mt-6 divide-y divide-line">{data.threads.map(t=><li key={t.id}><Link to={`/messages/${t.id}`} className="row-hover block p-4">
-            <div className="flex items-center justify-between gap-2"><p className="person-name">{t.name}</p>
-              {!!t.unread&&<span className="rounded-full bg-accent px-2 text-[12px] text-accent-foreground" aria-label={`${t.unread} unread messages`}>{t.unread}</span>}</div>
-            <p className="caption truncate">{t.lastPreview??(t.blocked?'Closed':t.unlocked?'Conversation open':t.accepted?'Waiting for consent':'Introduction to review')}</p>
-            {t.lastMessageAt&&<p className="caption mt-1">{timeAgo(t.lastMessageAt)}</p>}
-          </Link></li>)}</ul>}
-      </section>
-    </Page>
-  </PortalShell>;
+}
+
+export function LiveMessagesThread(){
+  const {id}=useParams(),nav=useNavigate(),context=useOutletContext<LiveInboxContext>();
+  const active=context.data.threads.find(t=>t.id===id||t.matchId===id);
+  useEffect(()=>{if(active?.conversation&&active.id!==id)nav(`/messages/${active.id}`,{replace:true});},[active?.id,active?.conversation,id,nav]);
+  if(!active)return <div className="p-6" role="status">{context.loading
+    ? <div className="animate-pulse space-y-4"><div className="h-10 w-1/2 rounded-xl bg-paper-2"/><div className="h-20 w-3/4 rounded-xl bg-paper-2"/><span className="sr-only">Loading conversation</span></div>
+    : 'This conversation is not available.'}</div>;
+  return <Conversation key={`${context.accountId}:${active.id}`} accountId={context.accountId} thread={active} busy={context.busy}
+    act={context.act} preferences={context.data.preferences} drafts={context.drafts} readRequest={context.readRequest} consumeRead={context.consumeRead}/>;
 }
