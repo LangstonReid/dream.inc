@@ -28,6 +28,16 @@ test('live messages enforce consent, participant isolation, rate limits, cursors
     const call=async(actor:string,action:string,payload:Record<string,unknown>={})=>
       (await db.query<{data:any}>('select live_conversation($1,$2,$3::jsonb) data',[actor,action,JSON.stringify({conversationId:cid,...payload})])).rows[0].data;
     assert.equal((await call(outsider,'conversations')).length,0);
+    // The live database supplies exact matched versions, not current profile slots.
+    for(const [actor,direction] of [[a,'help-you'],[b,'help-other']] as const){
+      const thread=(await call(actor,'conversations'))[0];
+      const cards=(await db.query<{data:any}>('select attendee_intro_matches($1) data',[actor])).rows[0].data;
+      const card=cards.find((row:any)=>row.id===match);
+      assert.equal(card.direction,direction);
+      assert.ok(thread.dream);assert.ok(thread.give);
+      assert.equal(thread.dream,direction==='help-you'?card.mine:card.theirs);
+      assert.equal(thread.give,direction==='help-you'?card.theirs:card.mine);
+    }
     for(const action of ['messages','send','mark-read'])
       await assert.rejects(call(outsider,action,{text:'No',clientId:randomUUID()}),/Access denied/);
     const clientId=randomUUID();

@@ -1,11 +1,12 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowLeft,ChevronDown,Lock,MoreHorizontal} from 'lucide-react';
 import {Avatar} from '@/components/dream';
-import {EmailChip,introductionLabels} from '@/components/attendee/introduction-details';
+import {EmailChip} from '@/components/attendee/introduction-details';
 import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import type {LiveThread} from '@/lib/live/communications';
 import type {ThreadMessage} from '@/lib/live/thread';
 import {cn} from '@/lib/utils';
+import {introductionSummary} from '@/lib/introduction-summary';
 import './messages-inbox.css';
 
 export interface LiveThreadViewProps{
@@ -23,9 +24,9 @@ function PlainMessage({text}:{text:string}){
 }
 
 function Quote({label,text}:{label:string;text:string}){
-  return <figure className="mt-3 border-l-2 border-[var(--dream-purple)] pl-3">
+  return <figure className="mt-source">
     <figcaption className="eyebrow" style={{color:'var(--ink-2)'}}>{label}</figcaption>
-    <blockquote className="mt-1 font-serif text-[15px] italic leading-snug text-ink">“{text}”</blockquote>
+    <blockquote className="mt-2 text-[14px] leading-relaxed text-ink">“{text}”</blockquote>
   </figure>;
 }
 
@@ -66,11 +67,14 @@ export function LiveThreadView(p:LiveThreadViewProps){
   useLayoutEffect(()=>{
     const el=pane.current;if(!el||anchor.current)return;
     if(nearBottom.current||lastFrom==='me')el.scrollTop=el.scrollHeight;
-  },[lastId,lastFrom,open]);
+  },[lastId,lastFrom]);
 
   const loadOlder=()=>{const el=pane.current;if(el)anchor.current={height:el.scrollHeight,top:el.scrollTop};p.older();};
   const locked=!thread.unlocked;
-  const labels=introductionLabels(thread.direction??'help-you',first);
+  const summary=introductionSummary(thread);
+  const knownRoles=thread.unlocked&&!!thread.direction;
+  const dreamer=thread.direction==='help-other'?thread.name:'You';
+  const giver=thread.direction==='help-other'?'You':thread.name;
   const canSend=!locked&&!p.busy&&!p.sending&&!!p.text.trim();
   const live=p.connection?connectionLabel(p.connection):'';
   const liveState=live==='Live'?'live':live==='Connecting'?'connecting':live==='Reconnecting'?'reconnecting':live==='Offline'?'offline':'error';
@@ -121,16 +125,21 @@ export function LiveThreadView(p:LiveThreadViewProps){
       onScroll={e=>{const el=e.currentTarget;nearBottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;}}
       data-testid="pane-messages">
       <div className="mt-col flex min-h-full flex-col px-4 py-3 sm:px-6">
-        <section className="card-flat px-4 py-3" aria-labelledby="why-heading">
-          {hasSent?<button type="button" className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dream-purple)]"
+        <section className="mt-introduction" aria-labelledby="why-heading" data-testid="introduction-dropdown">
+          <button type="button" className="mt-introduction-toggle"
             aria-expanded={open} aria-controls="why-body" onClick={()=>setOpen(o=>!o)} data-testid="button-toggle-why">
-            <span id="why-heading" className="eyebrow" style={{color:'var(--ink-2)'}}>Why you were introduced</span>
-            <ChevronDown size={16} aria-hidden className={cn('text-ink-2 transition-transform duration-200',open&&'rotate-180')}/>
-          </button>:<h2 id="why-heading" className="eyebrow" style={{color:'var(--ink-2)'}}>Why you were introduced</h2>}
-          {open&&<div id="why-body" className="pb-1">
-            <p className="mt-1 text-[15px] text-ink">{thread.reason}</p>
-            {thread.dream&&<Quote label={labels.dream} text={thread.dream}/>}
-            {thread.give&&<Quote label={labels.give} text={thread.give}/>}
+            <span>
+              <span id="why-heading" className="eyebrow text-ink-2">Why you were introduced</span>
+              <span className="mt-introduction-summary" data-testid="text-introduction-summary">{summary}</span>
+            </span>
+            <ChevronDown size={17} aria-hidden className={cn('shrink-0 text-ink-2 transition-transform duration-200',open&&'rotate-180')}/>
+          </button>
+          {open&&<div id="why-body" className="mt-introduction-body">
+            {knownRoles&&<div className="mt-introduction-entries">
+              {thread.dream&&<Quote label={`Dreamer · ${dreamer}`} text={thread.dream}/>}
+              {thread.give&&<Quote label={`Giver · ${giver}`} text={thread.give}/>}
+            </div>}
+            {!knownRoles&&<p className="text-sm text-ink-2">Only the original, shared match details are shown here.</p>}
           </div>}
         </section>
         {p.cursor&&<div className="flex justify-center"><button type="button" className="tlink my-2 min-h-[44px] text-[14px]" disabled={p.historyLoading} onClick={loadOlder} data-testid="button-load-older">{p.historyLoading?'Loading earlier messages':'Load earlier messages'}</button></div>}

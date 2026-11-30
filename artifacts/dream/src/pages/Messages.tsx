@@ -9,6 +9,7 @@ import type { LocalAccount } from '@/lib/attendee/types';
 import { useStore } from '@/lib/store';
 import { demoIntroductionState, firstName, getEvent, getEvents, getMatches, getMe, getPerson, getThreads, timeAgo } from '@/lib/selectors';
 import { openingLine } from '@/data/threads';
+import { relevance } from '@/data/matches';
 import { colivingStories } from '@/data/coliving';
 import type { Thread } from '@/data/types';
 import { liveEnabled } from '@/lib/live/client';
@@ -73,13 +74,19 @@ function DemoConversation({ thread, account, drafts }: { thread: Thread; account
   useFocusedRead(thread.id, !!thread.unread, markRead);
   if (!person) return <p className="p-6">This conversation is not available.</p>;
   const story = match && colivingDemo ? colivingStories[match.id] : undefined;
+  const a = match ? getPerson(state, match.aId) : undefined;
+  const b = match ? getPerson(state, match.bId) : undefined;
+  // Default demo scores can choose either direction; coliving stores it in a/b.
+  const reverse = !colivingDemo && a && b && relevance(a, b).direction === 'ba';
+  const dreamer = reverse ? b : a;
+  const giver = reverse ? a : b;
   const view: LiveThread = { id: thread.id, personId: person.id, name: person.name,
     eventId: community?.id ?? '', eventName: community?.name ?? 'your community', reason: match?.reason ?? '',
     accepted: true, unlocked: true, blocked: false, declined: false, messages: thread.messages,
     notifications: [],
-    dream: story && match ? getPerson(state, match.aId)?.dreamEntries?.[story.dreamIndex] : undefined,
-    give: story && match ? getPerson(state, match.bId)?.giveEntries?.[story.giveIndex] : undefined,
-    direction: match?.bId === 'p000' ? 'help-other' : 'help-you' };
+    dream: dreamer?.dreamEntries?.[story?.dreamIndex ?? 0] ?? dreamer?.dream,
+    give: giver?.giveEntries?.[story?.giveIndex ?? 0] ?? giver?.give,
+    direction: giver ? giver.id === person.id ? 'help-you' : 'help-other' : undefined };
   const send = () => {
     if (!text.trim()) return;
     const message = { id: crypto.randomUUID(), from: 'me' as const, text: text.trim(), at: new Date().toISOString() };
