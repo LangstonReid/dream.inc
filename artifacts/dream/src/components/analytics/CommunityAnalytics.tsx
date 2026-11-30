@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Download, Link2, Mail, Minus, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Download, Link2, Mail, Minus, RefreshCw } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useStore, type StoreState } from '@/lib/store';
@@ -10,7 +10,8 @@ import { anonymousSnapshot, exportImpactReport } from '@/lib/impact-report';
 import type { DreamEvent } from '@/data/types';
 import { demoMode, demoBase, colivingDemo } from '@/lib/runtime-mode';
 import { InlineDemoInfo } from '@/components/demo/inline-info';
-import { colivingDetails } from '@/data/coliving';
+import { ToastAction } from '@/components/ui/toast';
+import { WeekPanel } from './WeekPanel';
 import { cn } from '@/lib/utils';
 import { ActivityChart, Funnel, PairedBars, StatusStrip, ThemeBars } from './charts';
 
@@ -68,7 +69,20 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
   const share = prefs.shares[m.scope];
   const events = useMemo(() => getEvents(state), [state]);
   const handled = (id: string) => !!prefs.actions[id] && Date.now() - Date.parse(prefs.actions[id]) < WEEK;
-  const markHandled = (id: string) => { patchAnalytics(update, (a) => ({ ...a, actions: { ...a.actions, [id]: new Date().toISOString() } })); toast({ title: 'Marked as handled', description: 'Hidden from this list for 7 days. No message was sent by Dream.' }); setDraft(null); };
+  const markHandled = (id: string) => {
+    const previous = prefs.actions[id], stamp = new Date().toISOString();
+    patchAnalytics(update, (a) => ({ ...a, actions: { ...a.actions, [id]: stamp } }));
+    toast({
+      title: 'Marked as handled', description: 'Hidden for 7 days. No message was sent.', duration: 5000, className: 'week-undo-toast',
+      action: <ToastAction altText="Undo marking as handled" onClick={() => patchAnalytics(update, (a) => {
+        if (a.actions[id] !== stamp) return a;
+        const actions = { ...a.actions };
+        if (previous) actions[id] = previous; else delete actions[id];
+        return { ...a, actions };
+      })}>Undo</ToastAction>,
+    });
+    setDraft(null);
+  };
 
   const shareUrl = share ? `${window.location.origin}${demoMode?`${demoBase}/`:import.meta.env.BASE_URL}impact/${share.token}` : '';
   const createShare = () => {
@@ -351,74 +365,17 @@ export function CommunityAnalytics({ metrics, mode, ev, range, onRange, primary,
 
       {/* Layer 3: action lists */}
       {!shared && (
-        <section className="flex flex-col gap-6" data-testid="section-actions">
-          <div className="pt-4"><p className="eyebrow">What to do next</p><h2 className="h3 mt-2">A short list for this week</h2></div>
-          <div className="grid items-start gap-5 xl:grid-cols-3">
-          <div className="card card-lg p-5 sm:p-8" data-testid="card-attention" data-tour={demoMode?'guide-attention':undefined}>
-            <h3 className="text-[18px] font-medium text-ink">People who need attention</h3>
-            <p className="caption mt-1">Messages open as drafts you can copy or send yourself. Dream does not send email in this demo.</p>
-            {m.attention.length === 0 ? <p className="mt-4 text-[15px] text-ink-muted">Everyone is on track. Nothing needs you right now.</p> : (
-              <ul className="mt-4 divide-y divide-line">
-                {m.attention.map((a) => (
-                  <li key={a.id} className="flex flex-col gap-3 py-4" data-testid={`row-attention-${a.id}`}>
-                    <div className="min-w-0 flex-1"><p className="text-[15px] font-medium text-ink">{a.name} {mode === 'organization' && <span className="font-normal text-ink-muted">· {a.eventName}</span>}</p><p data-tour={demoMode?'guide-attention-reason':undefined} data-guide-person={demoMode?a.name:undefined} className="text-[14px] text-ink-muted">{a.reason}</p></div>
-                    <div className="flex flex-wrap gap-2">
-                      {a.action === 'Find a match' ? <Link to={`/org/events/${a.eventId}?tab=matches&person=${encodeURIComponent(a.personId)}`} className="btn btn-outline btn-sm" data-testid={`link-find-match-${a.personId}`}>Find a match</Link>
-                        : <button className="btn btn-outline btn-sm" onClick={() => openNudge(a.id, a.name, a.eventName, a.text, 'nudge')} data-testid={`button-action-${a.id}`}><Mail size={14} />{a.action}</button>}
-                      <button className="btn btn-ghost btn-sm" onClick={() => markHandled(a.id)} data-testid={`button-handled-${a.id}`}><Check size={14} />Mark as handled</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="card card-lg p-5 sm:p-8" data-testid="card-connectors" data-tour={demoMode?'guide-contributors':undefined}>
-            <h3 className="text-[18px] font-medium text-ink">People making the most introductions possible</h3>
-            <p className="caption mt-1">Counted by accepted matches where this person was the one offering help.</p>
-            {m.connectors.length === 0 ? <p className="mt-4 text-[15px] text-ink-muted">No accepted matches yet, so no connectors to thank.</p> : (
-              <>
-                <ol className="mt-4 divide-y divide-line">
-                  {m.connectors.slice(0, 5).map((c, i) => {
-                    const id = `thanks:${m.scope}:${c.id}`;
-                    return (
-                      <li key={c.id} className="flex items-center gap-4 py-3">
-                        <span className="w-5 font-mono text-[13px] text-ink-muted">{i + 1}</span>
-                        <div className="min-w-0 flex-1"><p className="text-[15px] text-ink">{c.name}{colivingDemo&&colivingDetails(c.id)?.ambassador&&<span className="badge ml-2">House ambassador</span>}</p><p className="text-[13px] text-ink-muted">{c.count} accepted {c.count === 1 ? 'introduction' : 'introductions'} · {c.eventName}</p></div>
-                        {handled(id) ? <span className="caption">Handled</span> : <button className="btn btn-ghost btn-sm" onClick={() => openNudge(id, c.name, c.eventName, `Thank you for making time for ${c.count === 1 ? 'an introduction' : `${c.count} introductions`} through ${c.eventName}. People like you are why this community works.`, 'thanks')} data-testid={`button-thanks-${c.id}`}>Say thanks</button>}
-                      </li>
-                    );
-                  })}
-                </ol>
-                {m.connectors.some((c) => c.becameGiver) && (
-                  <div className="mt-5 rounded-2xl bg-paper-2 p-4">
-                    <p className="text-[14px] font-medium text-ink">Received an introduction, then offered help</p>
-                    <p className="mt-1 text-[14px] text-ink-2">{m.connectors.filter((c) => c.becameGiver).slice(0, 3).map((c) => c.name).join(', ')} received an earlier introduction and later accepted one as a giver. Outcomes are not yet confirmed.</p>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="card card-lg p-5 sm:p-8" data-testid="card-stories">
-            <h3 className="text-[18px] font-medium text-ink">Stories you could share</h3>
-            <p className="caption mt-1">{colivingDemo?'Two fictional examples of approved, anonymous resident stories. Keep names and private details out of anything you share.':'Drafted from match records, never from private messages. Keep edits anonymous: no names, links, or private details. Only approved stories go in the report.'}</p>
-            {m.stories.length === 0 ? <p className="mt-4 text-[15px] text-ink-muted">No stories yet. They appear after an accepted match leads to a longer conversation or reported progress.</p> : (
-              <ul className="mt-4 flex flex-col gap-4">
-                {m.stories.map((s) => (
-                  <li key={s.id} className="rounded-2xl border border-line p-4">
-                    {colivingDemo ? <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink" data-testid={`text-story-${s.id}`}>{s.text}</p> : <textarea className="field min-h-[96px] text-[15px]" maxLength={600} value={s.text} aria-label="Story text" onChange={(e) => { const text = e.target.value; patchAnalytics(update, (a) => ({ ...a, stories: { ...a.stories, [s.id]: { text, approved: a.stories[s.id]?.approved ?? s.approved } } })); }} data-testid={`input-story-${s.id}`} />}
-                    <label className="mt-3 flex cursor-pointer items-center gap-2 text-[14px] text-ink-2">
-                      <input type="checkbox" className="h-4 w-4 accent-[var(--ink)]" checked={s.approved} onChange={(e) => { const approved = e.target.checked; patchAnalytics(update, (a) => ({ ...a, stories: { ...a.stories, [s.id]: { text: a.stories[s.id]?.text ?? s.text, approved } } })); }} data-testid={`toggle-story-${s.id}`} />
-                      Approved for the impact report
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          </div>
-        </section>
+        <WeekPanel metrics={m} showCommunities={mode === 'organization'} handled={handled} onMarkHandled={markHandled}
+          onNudge={(a) => openNudge(a.id, a.name, a.eventName, a.text, 'nudge')}
+          onThanks={(c) => openNudge(`thanks:${m.scope}:${c.id}`, c.name, c.eventName, `Thank you for making time for ${c.count === 1 ? 'an introduction' : `${c.count} introductions`} through ${c.eventName}. People like you are why this community works.`, 'thanks')}
+          onStoryChange={(id, change) => {
+            const original = m.stories.find((s) => s.id === id);
+            if (!original) return;
+            patchAnalytics(update, (a) => ({ ...a, stories: { ...a.stories, [id]: {
+              text: change.text ?? a.stories[id]?.text ?? original.text,
+              approved: change.approved ?? a.stories[id]?.approved ?? original.approved,
+            } } }));
+          }} />
       )}
 
       <Dialog open={!!draft} onOpenChange={(v) => !v && setDraft(null)}>

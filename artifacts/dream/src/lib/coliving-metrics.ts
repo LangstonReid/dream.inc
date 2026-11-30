@@ -77,10 +77,11 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
       if(acceptedIds.has(id)&&!waiting)return [];
       return [{id:`${e.id}-attention-${id}`,personId:id,name:p.name,eventId:e.id,eventName:e.name,
         reason:waiting?'Has not replied to an introduction':`Joined ${Math.floor((now-Date.parse(p.joinedAt))/86400000)} days ago, with no accepted introduction`,
+        since:waiting?.createdAt??p.joinedAt,
         action:waiting?'Send a nudge' as const:'Find a match' as const,
         text:waiting?`Check whether ${p.name.split(' ')[0]} has seen the invitation. A personal hello can help.`:'Offer a small, specific first connection rather than another general invitation.'}];
     });
-  }).slice(0,3);
+  });
   const outcomeStories=[
     {event:'e1',id:'cg-e1-maya-run',text:'A new arrival joined an easy early run after an introduction to a house ambassador. She reported that having someone waiting at the door helped her build a routine.'},
     {event:'e1',id:'cg-e1-commune',text:'A resident was putting off her commune appointment. A housemate sat with her to check the letter and documents. She later reported completing her registration.'},
@@ -104,7 +105,7 @@ export function colivingMetrics(state:StoreState,eventId?:string,range:Analytics
     stages,dreamStatus:[{label:'Open',count:dreams.filter(d=>d.status==='open').length},{label:'Done',count:dreams.filter(d=>d.status==='done').length}],
     categories,dreams,gives,dreamThemes,giveThemes,
     activity:Array.from({length:8},(_,i)=>{const at=now-(7-i)*7*86400000;const within=(s:string)=>{const d=Date.parse(s);return d>=at&&d<at+7*86400000&&inside(s);};return {at:new Date(at).toISOString(),label:new Date(at).toLocaleDateString('en-US',{month:'short',day:'numeric'}),people:unique(members.filter(m=>within(m.joinedAt))).length,matches:matches.filter(m=>within(m.createdAt)).length,accepted:unlocked.filter(m=>within(colivingStories[m.id]?.acceptedAt??m.createdAt)).length,messages:threads.flatMap(t=>t.messages).filter(m=>within(m.at)).length};}),
-    attention,connectors,
-    stories:outcomeStories.map(s=>({id:s.id,text:s.text,approved:true})),
+    attention:attention.filter(a=>!state.analytics?.actions[a.id]||now-Date.parse(state.analytics.actions[a.id])>=7*86400000),connectors,
+    stories:outcomeStories.map(s=>({id:s.id,text:state.analytics?.stories[s.id]?.text??s.text,approved:state.analytics?.stories[s.id]?.approved??true})),
   };
 }

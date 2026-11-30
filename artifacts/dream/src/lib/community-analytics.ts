@@ -28,7 +28,7 @@ export const TOPIC_LABELS: Record<Topic, string> = {
 export interface AnalyticsText { id: string; personId: string; name: string; text: string; category: Topic; status: DreamStatus; eventId: string }
 export interface AnalyticsPerson { id: string; name: string; joinedAt: string; shared: boolean; eventId: string }
 export interface Theme { label: string; count: number; examples: AnalyticsText[] }
-export interface AttentionItem { id: string; personId: string; name: string; eventId: string; eventName: string; reason: string; action: 'Find a match' | 'Send reminder' | 'Nudge both' | 'Send a nudge'; text: string }
+export interface AttentionItem { id: string; personId: string; name: string; eventId: string; eventName: string; reason: string; action: 'Find a match' | 'Send reminder' | 'Nudge both' | 'Send a nudge'; text: string; since?: string }
 export interface CommunityMetrics {
   scope: string; title: string; range: AnalyticsRange; rangeLabel: string; eventCount: number;
   start: string; end: string; anchor: string; dateEstimated: boolean;
@@ -209,15 +209,15 @@ export function computeCommunityMetrics(state: StoreState, eventId?: string, ran
   for (const person of members) {
     const age = now - Date.parse(person.joinedAt);
     const none = !matches.some((match) => match.eventId === person.eventId && [match.aId, match.bId].includes(person.id));
-    if (person.shared && none && age > 3 * DAY) attention.push({ id: `unmatched:${person.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: person.eventId, eventName: eventName(person.eventId), reason: 'Shared their dreams more than 3 days ago, with no match yet.', action: 'Find a match', text: '' });
-    if (!person.shared && age > 2 * DAY) attention.push({ id: `unfinished:${person.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: person.eventId, eventName: eventName(person.eventId), reason: 'Started joining more than 2 days ago and has not finished.', action: 'Send a nudge', text: `You started sharing your dreams at ${eventName(person.eventId)}. Finish in 2 minutes to meet people who could help.` });
+    if (person.shared && none && age > 3 * DAY) attention.push({ id: `unmatched:${person.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: person.eventId, eventName: eventName(person.eventId), reason: 'Shared their dreams more than 3 days ago, with no match yet.', action: 'Find a match', text: '', since: person.joinedAt });
+    if (!person.shared && age > 2 * DAY) attention.push({ id: `unfinished:${person.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: person.eventId, eventName: eventName(person.eventId), reason: 'Started joining more than 2 days ago and has not finished.', action: 'Send a nudge', text: `You started sharing your dreams at ${eventName(person.eventId)}. Finish in 2 minutes to meet people who could help.`, since: person.joinedAt });
   }
   for (const match of matches) {
     const person = members.find((p) => p.id === match.bId && p.eventId === match.eventId);
     if (!person) continue;
-    if (match.status === 'pending' && now - Date.parse(match.createdAt) > 5 * DAY) attention.push({ id: `pending:${match.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: match.eventId, eventName: eventName(match.eventId), reason: 'A suggested introduction has been waiting for 5 days.', action: 'Send reminder', text: `Someone at ${eventName(match.eventId)} may be able to help with your dream. Take a moment to review your introduction.` });
+    if (match.status === 'pending' && now - Date.parse(match.createdAt) > 5 * DAY) attention.push({ id: `pending:${match.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: match.eventId, eventName: eventName(match.eventId), reason: 'A suggested introduction has been waiting for 5 days.', action: 'Send reminder', text: `Someone at ${eventName(match.eventId)} may be able to help with your dream. Take a moment to review your introduction.`, since: match.createdAt });
     const thread = threads.find((t) => t.matchId === match.id);
-    if (thread && thread.messages.length > 0 && thread.messages.length <= 2 && now - Date.parse(thread.messages.at(-1)!.at) > 7 * DAY) attention.push({ id: `quiet:${match.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: match.eventId, eventName: eventName(match.eventId), reason: 'The conversation has been quiet for more than a week.', action: 'Nudge both', text: `A small follow-up could turn your introduction at ${eventName(match.eventId)} into something useful. Would you like to pick up the conversation?` });
+    if (thread && thread.messages.length > 0 && thread.messages.length <= 2 && now - Date.parse(thread.messages.at(-1)!.at) > 7 * DAY) attention.push({ id: `quiet:${match.eventId}:${person.id}`, personId: person.id, name: person.name, eventId: match.eventId, eventName: eventName(match.eventId), reason: 'The conversation has been quiet for more than a week.', action: 'Nudge both', text: `A small follow-up could turn your introduction at ${eventName(match.eventId)} into something useful. Would you like to pick up the conversation?`, since: thread.messages.at(-1)!.at });
   }
   // The seed model stores a receiver (a) and giver (b), not an AI-inferred direction.
   const connectorCounts = new Map<string, number>();
@@ -238,7 +238,11 @@ export function computeCommunityMetrics(state: StoreState, eventId?: string, ran
   const recentMessages = activity.at(-1)?.messages ?? 0;
   const scope = eventId ?? 'organization';
   const rangeLabel = !eventId ? 'All time' : range === 'night' ? 'Event night' : range === 'month' ? 'First 30 days' : 'All time';
-  const actionPriority: Record<AttentionItem['action'], number> = { 'Find a match': 0, 'Send reminder': 1, 'Nudge both': 2, 'Send a nudge': 3 };
+  const actionsById = new Map<string, AttentionItem>();
+  for (const item of attention) {
+    const existing = actionsById.get(item.id);
+    if (!existing || Date.parse(item.since ?? '') < Date.parse(existing.since ?? '')) actionsById.set(item.id, item);
+  }
   return {
     scope, title: eventId ? events[0]?.name ?? 'Event' : 'Your whole community', range, rangeLabel, eventCount: events.length,
     start: Number.isFinite(start) ? new Date(start).toISOString() : '', end: new Date(end).toISOString(), anchor: new Date(anchor).toISOString(), dateEstimated: events.some((event) => eventAnchor(event).estimated),
@@ -250,7 +254,7 @@ export function computeCommunityMetrics(state: StoreState, eventId?: string, ran
     activityTakeaway: activity.some((row) => row.messages || row.matches) ? `${recentMessages} messages were sent in the latest ${range === 'night' ? 'hour' : !eventId ? 'month' : 'week'} shown. ${recentMessages ? 'People are continuing their conversations.' : 'A thoughtful follow-up may help people reconnect.'}` : 'No new matches or messages were recorded in this period.',
     stages, dreamStatus: [{ label: 'Open', count: dreams.filter((d) => d.status === 'open').length }, { label: 'In progress', count: dreams.filter((d) => d.status === 'in_progress').length }, { label: 'Done', count: dreams.filter((d) => d.status === 'done').length }],
     categories, dreams, gives, dreamThemes, giveThemes, activity,
-    attention: [...new Map(attention.map((item) => [item.id, item])).values()].filter((item) => !prefs.actions[item.id] || now - Date.parse(prefs.actions[item.id]) >= 7 * DAY).sort((a, b) => actionPriority[a.action] - actionPriority[b.action]).slice(0, 10),
+    attention: [...actionsById.values()].filter((item) => !prefs.actions[item.id] || now - Date.parse(prefs.actions[item.id]) >= 7 * DAY),
     connectors, stories,
   };
 }

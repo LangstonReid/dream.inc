@@ -40,7 +40,7 @@ Choose the cursor's target edge and the caption's outward side together. The cap
 
 **How to apply:** Keep only the role, close, progress segments, short title, marked subtext and Next or Done. Keyboard arrows still navigate and Escape exits. Check two replays in both packs at 1512x789, 1465x812, 1280x720 and 375px. Preserve real quote boxes and the viewer's usable cursor. Reserve the Show me pill below both roles' navigation.
 
-Walkthrough copy explains what happens for people, not how the interface changes. Caption titles have at most five words and subtext at most sixteen, with the same meaningful phrase marked on the page and in the caption.
+Walkthrough copy explains what happens for people, not how the interface changes. Caption titles have at most six words and subtext at most thirty-five, with the same meaningful phrase marked on the page and in the caption.
 
 **Why:** The owner rejected interface narration and later removed chapter labels, counts and the separate platform-context line to keep attention on the feature.
 
@@ -81,3 +81,15 @@ Highlights must be whole, readable phrases or complete sentences, with list nume
 **Why:** The owner found a numbered, token-limited excerpt reading “1I moved here three weeks ago and know” instead of Maya's full sentence.
 
 **How to apply:** Resolve the actual entry text separately from its display number. Do not shorten a quotation to an arbitrary word count. Cursor checks must verify decoded image dimensions on every route, not just successful page responses. Validate against the active target's own row and text, not flattened card text or the first order-locked row, since several rows can stay locked together.
+
+Authored fictional outcomes are defaults, not overrides of the viewer's interaction state. Handling, Undo and story approvals remain authoritative until an explicit seed reset.
+
+**Why:** A graph-only demo view can appear to save an action while rendering the unchanged seed again. The owner expects the same actions to work in both packs and both analytics scopes.
+
+**How to apply:** Compose browser preferences with the fictional graph rather than mutating the seed or ignoring preferences. Check removal, Undo and retained approval decisions after reopening their controls.
+
+Portalled demo controls must clear the fixed role ribbon, bottom navigation and Show me pill.
+
+**Why:** A default mobile toast can exist in the document but sit behind the role ribbon, leaving its time-limited Undo action untappable.
+
+**How to apply:** Verify actual clicks and taps, not only document presence. Scope responsive portal positioning to the affected feature instead of moving demo chrome or changing the walkthrough engine.
