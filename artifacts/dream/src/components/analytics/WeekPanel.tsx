@@ -83,7 +83,7 @@ export function WeekPanel({ metrics: m, showCommunities, handled, onMarkHandled,
                 <ul className="wp-list">
                   {shown.map((a) => {
                     const findMatch = a.action === 'Find a match';
-                    const noMatch = findMatch || a.id.startsWith('unfinished:');
+                    const unfinished = a.id.startsWith('unfinished:');
                     return (
                       <li key={a.id} className="wp-row" data-testid={`row-attention-${a.id}`} data-waiting-since={a.since}>
                         <div className="wp-who">
@@ -92,7 +92,7 @@ export function WeekPanel({ metrics: m, showCommunities, handled, onMarkHandled,
                             <div className="wp-line">
                               <span className="wp-name">{a.name}</span>
                               {showCommunities && <span className="wp-tag" title={a.eventName}>{a.eventName}</span>}
-                              <span className="wp-chip" data-kind={noMatch ? 'match' : 'wait'}>{noMatch ? 'No match yet' : 'Waiting on a reply'}</span>
+                              <span className="wp-chip" data-kind={findMatch ? 'match' : 'wait'}>{unfinished ? 'Sign-up unfinished' : findMatch ? 'No match yet' : 'Waiting on a reply'}</span>
                             </div>
                             <p className="wp-reason" title={a.reason} data-tour={demoMode ? 'guide-attention-reason' : undefined} data-guide-person={demoMode ? a.name : undefined}>{a.reason}</p>
                           </div>

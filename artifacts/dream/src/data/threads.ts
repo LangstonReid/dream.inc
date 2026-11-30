@@ -4,6 +4,8 @@ import { colivingThreads } from './coliving';
 import { matches } from './matches';
 import { ME_ID, peopleById } from './people';
 import type { Message, Thread } from './types';
+import { openingLine } from '@/lib/first-message';
+export { openingLine } from '@/lib/first-message';
 
 const replies = [
   "Yes, happy to. I've been where you are and it took me way too long to ask for help.",
@@ -30,10 +32,6 @@ const closers = [
 ];
 
 const mine = matches.filter((m) => m.aId === ME_ID).slice(0, 15);
-
-export function openingLine(firstName: string, giveShort: string, dreamShort: string): string {
-  return `Hi ${firstName}. We were matched because you ${giveShort}, and I'm ${dreamShort}. Would you have 20 minutes this week?`;
-}
 
 const defaultThreads: Thread[] = mine.map((m, i) => {
   const them = peopleById[m.bId];
