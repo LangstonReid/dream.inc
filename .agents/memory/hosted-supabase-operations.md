@@ -34,3 +34,9 @@ Name the foreign key when embedding a relationship with links in both directions
 **Why:** Supabase could not choose a relationship between an entry and its versions when both ownership and current-version links existed. The ambiguous read blocked even a single-match operation before any paid request.
 
 **How to apply:** Verify the exact hosted read and the named relationship before reserving spend for a repair.
+
+The hosted SQL read-only path can lack permission to execute service-only functions even when the application's service-role client can execute them correctly.
+
+**Why:** A protected organizer-directory read was denied through the management SQL interface but succeeded through the existing service-role Data API. Its grants were correct; widening them would have weakened the intended protection.
+
+**How to apply:** Inspect grants through read-only catalog queries, then exercise known read-only functions through the intended service-role client. Never broaden function permissions just to make a management-console check pass.
