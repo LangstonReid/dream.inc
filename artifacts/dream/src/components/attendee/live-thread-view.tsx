@@ -6,7 +6,6 @@ import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import type {LiveThread} from '@/lib/live/communications';
 import type {ThreadMessage} from '@/lib/live/thread';
 import {cn} from '@/lib/utils';
-import {introductionSummary} from '@/lib/introduction-summary';
 import './messages-inbox.css';
 
 export interface LiveThreadViewProps{
@@ -71,7 +70,6 @@ export function LiveThreadView(p:LiveThreadViewProps){
 
   const loadOlder=()=>{const el=pane.current;if(el)anchor.current={height:el.scrollHeight,top:el.scrollTop};p.older();};
   const locked=!thread.unlocked;
-  const summary=introductionSummary(thread);
   const knownRoles=thread.unlocked&&!!thread.direction;
   const dreamer=thread.direction==='help-other'?thread.name:'You';
   const giver=thread.direction==='help-other'?'You':thread.name;
@@ -128,10 +126,7 @@ export function LiveThreadView(p:LiveThreadViewProps){
         <section className="mt-introduction" aria-labelledby="why-heading" data-testid="introduction-dropdown">
           <button type="button" className="mt-introduction-toggle"
             aria-expanded={open} aria-controls="why-body" onClick={()=>setOpen(o=>!o)} data-testid="button-toggle-why">
-            <span>
-              <span id="why-heading" className="eyebrow text-ink-2">Why you were introduced</span>
-              <span className="mt-introduction-summary" data-testid="text-introduction-summary">{summary}</span>
-            </span>
+            <span id="why-heading" className="eyebrow text-ink-2">Why you were introduced</span>
             <ChevronDown size={17} aria-hidden className={cn('shrink-0 text-ink-2 transition-transform duration-200',open&&'rotate-180')}/>
           </button>
           {open&&<div id="why-body" className="mt-introduction-body">

@@ -20,8 +20,8 @@ try{
     if(width===390)await page.locator('[data-testid^="row-thread-"]').first().click();
     await page.getByTestId('live-thread-view').waitFor();
     const card=page.getByTestId('introduction-dropdown'),button=page.getByTestId('button-toggle-why');
-    const summary=await page.getByTestId('text-introduction-summary').innerText();
-    assert(summary.includes('(giver)')&&summary.includes('(dreamer)')&&summary.includes('supports the Dream'),summary);
+    assert.equal((await button.textContent()).trim(),'Why you were introduced');
+    assert.equal(await page.getByTestId('text-introduction-summary').count(),0);
     if(await button.getAttribute('aria-expanded')!=='true')await button.click();
     assert.equal(await card.locator('blockquote').count(),2);
     for(const quote of await card.locator('blockquote').all())assert((await quote.innerText()).length>20);
@@ -30,6 +30,7 @@ try{
     assert(labels.some(text=>text.startsWith('Giver ·')));
     await button.focus();await page.keyboard.press('Enter');
     assert.equal(await button.getAttribute('aria-expanded'),'false');
+    assert.equal(await card.locator('blockquote').count(),0);
     await page.keyboard.press('Enter');
     assert.equal(await button.getAttribute('aria-expanded'),'true');
     // Opening the explanation must not jump the stream back to its newest message.
@@ -40,7 +41,7 @@ try{
     assert(composer&&composer.y+composer.height<=page.viewportSize().height+1);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.screenshot({path:`${output}/${pack.endsWith('coliving')?'coliving':'default'}-${width}.png`});
-    results.push({pack,width,summaryPopulated:true,originalEntries:2,keyboardToggle:true,composerClear:true});
+    results.push({pack,width,collapsedTitleOnly:true,originalEntries:2,keyboardToggle:true,composerClear:true});
     await context.close();
   }
   assert.deepEqual(errors,[]);
