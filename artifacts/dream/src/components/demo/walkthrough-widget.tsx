@@ -2,6 +2,7 @@ import { forwardRef, useLayoutEffect, useRef, useState, type RefObject } from 'r
 import { X } from 'lucide-react';
 import type { Dock, Rect } from './walkthrough-geometry';
 import { splitPhrase } from './walkthrough-highlight';
+import { tourCaptionCopy } from './walkthrough-data';
 
 export type StageRelated = { id: string; label: string; onSelect: () => void };
 export type WidgetProps = {
@@ -16,7 +17,9 @@ export type WidgetProps = {
 
 /** A compact travelling caption. The engine owns its coordinates and motion; this only renders the settled beat. */
 export const WalkthroughWidget = forwardRef<HTMLDivElement, WidgetProps>(function WalkthroughWidget(p, ref) {
-  const parts = splitPhrase(p.body, p.phrase);
+  const copy = p.stepId.startsWith('q-') ? undefined : tourCaptionCopy(p.title, p.body);
+  const parts = splitPhrase(p.body, p.phrase)
+    ?? (p.phrase && copy?.captionPhrase ? splitPhrase(p.body, copy.captionPhrase) : null);
   const hidden = p.paused || p.detached;
   const previous = useRef({ title: p.title, body: p.body });
   const [leaving, setLeaving] = useState<{ title: string; body: string } | null>(null);
@@ -33,7 +36,7 @@ export const WalkthroughWidget = forwardRef<HTMLDivElement, WidgetProps>(functio
       onMouseEnter={() => p.onHover(true)} onMouseLeave={() => p.onHover(false)}
       style={p.box ? p.dock !== 'sheet' ? { transform: `translate3d(${p.box.left}px, ${p.box.top}px, 0)` } : { bottom: Math.max(0, innerHeight - p.box.top - p.box.height) } : undefined}>
       <div className="wt-top">
-        <span className="wt-label">{p.label}</span>
+        <span className="wt-label">{copy?.eyebrow ?? p.label}</span>
         <button type="button" className="wt-x" onClick={p.onSkip} aria-label="Close guide" data-testid="guide-widget-close"><X size={14} aria-hidden /></button>
       </div>
       <div className="wt-progress" aria-hidden>

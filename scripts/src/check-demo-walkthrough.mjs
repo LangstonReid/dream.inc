@@ -8,8 +8,9 @@ const out='generated-artifacts/demo-walkthrough';
 const replay=process.env.DEMO_WALK_REPLAY!=='0';
 const reportName=process.env.DEMO_WALK_REPORT??(replay?'replay-report':'report');
 await mkdir(out,{recursive:true});
-const sizes=[{width:1512,height:789},{width:1465,height:812},{width:1280,height:720},{width:375,height:812}]
-  .filter(v=>!process.env.DEMO_WALK_WIDTH||v.width===Number(process.env.DEMO_WALK_WIDTH));
+const sizes=[{width:1440,height:900},{width:390,height:844},{width:1512,height:789},{width:1465,height:812},{width:1280,height:720},{width:375,height:812}]
+  .filter(v=>(!process.env.DEMO_WALK_WIDTH||v.width===Number(process.env.DEMO_WALK_WIDTH))
+    &&(!process.env.DEMO_WALK_WIDTHS||process.env.DEMO_WALK_WIDTHS.split(',').map(Number).includes(v.width)));
 const packs=['/demo/coliving','/demo'].filter(p=>!process.env.DEMO_WALK_PACK||p===process.env.DEMO_WALK_PACK);
 const roles=['attendee','organizer'].filter(r=>!process.env.DEMO_WALK_ROLE||r===process.env.DEMO_WALK_ROLE);
 const browser=await chromium.launch({executablePath:'/repl/tools/bin/chromium',args:['--no-sandbox']});
@@ -128,8 +129,8 @@ async function verify(p,label){
   assert(s.phraseOverlap<=1,`${label}: card overlaps the highlighted phrase`);
   assert(s.cursorOverlap<=1,`${label}: widget covers cursor`);
   assert(!s.target||s.target.y>=s.headerBottom-1,`${label}: target is hidden behind the fixed header`);
-  assert(words(s.body)<=16,`${label}: body has ${words(s.body)} words`);
-  assert(words(s.title)<=5,`${label}: title exceeds five words`);
+  assert(words(s.body)<=35,`${label}: body has ${words(s.body)} words`);
+  assert(words(s.title)<=6,`${label}: title exceeds six words`);
   assert(!s.fits&&s.chapterCount===0&&s.cardButtons===2,`${label}: card has extra parts`);
   assert(s.roleLabel&&!/tour|Show me/.test(s.roleLabel),`${label}: card must name its role`);
   assert(!s.showMeOpen,`${label}: Show me panel stayed open`);
@@ -139,7 +140,7 @@ async function verify(p,label){
   if(label.startsWith('/demo/coliving')&&s.step==='week'&&s.beat==='attention'){
     assert.equal(s.targetText,'Has not replied to an introduction',`${label}: wrong attention reason`);
     assert(s.targetContext.includes('Zara Ali'),`${label}: attention marker must identify Zara`);
-    assert(s.body.includes('One friendly nudge brings a resident back in.'),`${label}: missing nudge benefit`);
+    assert(s.body.includes('when an introduction is waiting on a reply.'),`${label}: missing waiting-introduction explanation`);
   }
   assert.notEqual(s.nav,'route-fallback',`${label}: navigation silently bypassed the real interface`);
   assert(s.chaptersOneLine&&!s.chapterOverflow,`${label}: chapter labels wrapped or overflowed`);
@@ -151,7 +152,7 @@ async function verify(p,label){
      assert(s.target,`${label}: no real bound target`);
      assert(s.cardCornerDistance<=20,`${label}: card detached ${s.cardCornerDistance.toFixed(1)}px from cursor tail`);
      assert(s.widget.x>=15.5&&s.widget.y>=s.headerBottom+15.5&&s.widget.x+s.widget.w<=s.width-15.5&&s.widget.y+s.widget.h<=s.height-15.5,`${label}: card lacks viewport margin`);
-     assert(Math.abs(s.widget.w-264)<1,`${label}: desktop card width`);
+     assert(Math.abs(s.widget.w-300)<1,`${label}: desktop card width`);
      const t=s.target,w=s.widget,p=s.tip;
      assert(p.y>=t.y+t.h&&w.y>=p.y || p.y<=t.y&&w.y+w.h<=p.y || p.x>=t.x+t.w&&w.x>=p.x || p.x<=t.x&&w.x+w.w<=p.x,`${label}: cursor is not between target and caption`);
    }
@@ -216,7 +217,11 @@ async function verifyMarker(p,beat,label){
   },beat.highlight);
   assert(result.markers>0,`${label}: page marker missing`);
   assert(result.expected,`${label}: marker must resolve to real page words`);
-  assert.equal(result.phrase?.toLowerCase(),result.expected.toLowerCase(),`${label}: widget marker phrase`);
+  const captionPhrase = beat.body.includes('{mark}') || beat.body.toLowerCase().includes(result.expected.toLowerCase())
+    ? result.expected
+    : await p.evaluate(async ({ title, body }) => (await import('/src/components/demo/walkthrough-data.ts')).tourCaptionCopy(title, body)?.captionPhrase, { title: beat.title, body: beat.body });
+  assert(captionPhrase,`${label}: replacement copy needs a corresponding caption highlight`);
+  assert.equal(result.phrase?.toLowerCase(),captionPhrase.toLowerCase(),`${label}: widget must highlight the approved corresponding words`);
   const phraseSource=result.markSource.toLowerCase().includes(result.expected.toLowerCase())?result.markSource:result.source;
   const at=phraseSource.toLowerCase().indexOf(result.expected.toLowerCase());
   const letter=c=>!!c&&/[\p{L}\p{N}]/u.test(c);
@@ -264,8 +269,8 @@ try{
       return walkthroughFor(role,{eventId:'e1'},coliving);
     },{role,coliving:pack.endsWith('coliving')});
     for(const step of model.steps)for(const b of step.beats){
-      assert(words(b.body)<=16,`${label}: ${step.id}/${b.id} copy exceeds16 words`);
-      assert(words(b.title)<=5,`${label}: title exceeds5 words`);
+      assert(words(b.body)<=35,`${label}: ${step.id}/${b.id} copy exceeds35 words`);
+      assert(words(b.title)<=6,`${label}: title exceeds6 words`);
     }
     const stops=model.steps.filter(s=>!s.kind||s.kind==='beats');
     assert.equal(stops.length,6,`${label}: exactly six content stops`);

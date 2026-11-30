@@ -231,9 +231,137 @@ export function chunkWords(text: string, max = 22): string[] {
   return sentences.length ? sentences.slice(0, 2).map((s) => s.split(/\s+/).slice(0, max).join(' ')) : [text];
 }
 
-export function walkthroughFor(role: DemoRole, c: GuideContext, coliving: boolean): Walkthrough {
+function originalWalkthrough(role: DemoRole, c: GuideContext, coliving: boolean): Walkthrough {
   if (!coliving) return role === 'organizer' ? defaultTeam(c) : defaultResident(c);
   return role === 'organizer' ? teamTour(c) : residentTour(c);
+}
+
+type TourCopy = { eyebrow: string; title: string; body: string; captionPhrase?: string };
+/** Exact approved replacements, keyed by the original title. Targets and page highlights stay unchanged. */
+export const TOUR_COPY_REVISIONS: Record<string, TourCopy> = {
+  'An invitation, not a form': {
+    eyebrow: 'Resident · Invitation', title: "Maya's invitation arrives",
+    body: 'Her community organizer sent this invite by email. It opens a space where people she already knows and trusts help each other reach their biggest goals.',
+  },
+  'Why it is worth joining': {
+    eyebrow: 'Resident · Invitation', title: 'What Maya gets from joining',
+    body: 'Dream connects her with members who have the skills, contacts, and experience to move her goals forward. In return, she helps others with what she knows.',
+    captionPhrase: 'move her goals forward',
+  },
+  'Her three Dreams': {
+    eyebrow: 'Resident · Onboarding, step 1 of 2', title: 'Her three biggest Dreams',
+    body: 'Maya names the three career or personal goals she most wants help with. The questions steer her past vague wishes to specific, honest ambitions she can edit before anyone sees them.',
+  },
+  'And what she can give': {
+    eyebrow: 'Resident · Onboarding, step 2 of 2', title: 'What she can give',
+    body: 'Maya lists the skills, opportunities, and support she can offer. Dream drafts these from her LinkedIn or résumé, or guides her with short questions, so each Give is concrete.',
+    captionPhrase: 'skills, opportunities, and support',
+  },
+  'All her matches': {
+    eyebrow: 'Resident · Matches page', title: 'Her Matches page',
+    body: "This is Maya's home base. Every introduction her organizers approve lands here, so she can see who she's matched with and why.",
+  },
+  'She says yes': {
+    eyebrow: 'Resident · Matches page', title: 'Why they matched',
+    body: "Each match explains how this person can help with one of Maya's Dreams, or how she can help them. She reads the reason, then picks Yes to connect or Skip.",
+    captionPhrase: "help with one of Maya's Dreams",
+  },
+  'Her introductions': {
+    eyebrow: 'Resident · Messages page', title: 'Private, one-to-one messages',
+    body: 'Every match Maya accepts opens a private chat here. Only she and her match can read it, so they can talk openly and trade help.',
+  },
+  'My Profile': {
+    eyebrow: 'Resident · My Profile', title: "Everything she's shared",
+    body: 'Her Dreams, her Gives, and the personal details that help organizers find her best matches all live on this page.',
+  },
+  'Dreams can change': {
+    eyebrow: 'Resident · My Profile', title: 'Edit anytime',
+    body: 'When a goal changes, like closing her seed round, Maya taps Edit and updates it. Her profile and future matches stay current.',
+    captionPhrase: 'closing her seed round',
+  },
+  'Every community she joined': {
+    eyebrow: 'Resident · Matches page', title: 'All her communities, one list',
+    body: 'Maya can belong to more than one community on Dream. Matches from all of them appear together on her Matches page.',
+  },
+  'Help from another room': {
+    eyebrow: 'Resident · Matches page', title: 'Help from another community',
+    body: 'This match came through Halyard Alumni Network, another community Maya joined. It sits in the same list, so she never has to switch spaces.',
+    captionPhrase: 'another community Maya joined',
+  },
+  'Everyone who joined': {
+    eyebrow: 'Community team · Dashboard', title: 'Your community dashboard',
+    body: "Your overview of everyone who joined. See each member's Dreams and Gives side by side, plus the connections already made.",
+  },
+  'What they hope for': {
+    eyebrow: 'Community team · Dashboard', title: 'What your members want',
+    body: 'The Dreams column shows the goals your members most want help with, in their own words.',
+    captionPhrase: 'their own words',
+  },
+  'Suggested introductions': {
+    eyebrow: 'Community team · Matches tab', title: 'Where introductions happen',
+    body: 'This tab is where you connect your members. Dream suggests pairs who can help each other, and your team decides which to send.',
+  },
+  'A reason worth accepting': {
+    eyebrow: 'Community team · Matches tab', title: 'Every suggestion has a reason',
+    body: 'Dream explains why each pair fits, like this one. Accept the suggestion, or make your own match by hand.',
+    captionPhrase: 'why each pair fits',
+  },
+  'Wants beside offers': {
+    eyebrow: 'Community team · Analytics tab', title: 'What your community needs',
+    body: 'This tab shows what members want most next to what they offer. Use it to plan events and programs around what your people actually need.',
+  },
+  'Where help is thin': {
+    eyebrow: 'Community team · Analytics tab', title: 'How to read the chart',
+    body: 'Each row is a topic. One bar counts members asking for help, the other counts members offering it. Top row: 9 asking, 4 offering, a clear theme for your next event.',
+    captionPhrase: '9 asking, 4 offering',
+  },
+  'A short list this week': {
+    eyebrow: 'Community team · Analytics tab', title: "This week's short list",
+    body: "See who hasn't been matched yet and which members have helped others the most. It shows you where to spend your time this week.",
+  },
+  'Who needs attention': {
+    eyebrow: 'Community team · Analytics tab', title: 'Members still waiting',
+    body: 'Everyone here is still waiting. Tap Find a match to pair someone new, or Send a nudge when an introduction is waiting on a reply.',
+    captionPhrase: 'still waiting',
+  },
+  'Did people find help?': {
+    eyebrow: 'Community team · Analytics page', title: 'A page just for analytics',
+    body: "Beyond each community's tab, you get a full Analytics page. Compare cohorts, events, and communities to see where people found the help they asked for.",
+  },
+  'Share the results': {
+    eyebrow: 'Community team · Analytics page', title: 'Share the results',
+    body: 'Download impact report gives your team a clear summary and share link.',
+  },
+  'Set the table': {
+    eyebrow: 'Community team · New community', title: 'Start a new community',
+    body: 'Create a home for a long-running community, a cohort, or a one-time event. Each gets its own join link.',
+  },
+  'Ready when you are': {
+    eyebrow: 'Community team · New community', title: 'Save and share your link',
+    body: 'Press Save and get link to create your community and its sign-up form. Copy the link and send it to your members.',
+  },
+};
+
+const COLIVING_CHART_COPY = 'Each row is a topic. One bar counts members asking for help, the other counts members offering it. Career introductions: 8 asking, 1 offering, a clear theme for your next event.';
+
+export function tourCaptionCopy(title: string, body: string): TourCopy | undefined {
+  const copy = Object.values(TOUR_COPY_REVISIONS).find(value => value.title === title);
+  return copy && title === 'How to read the chart' && body === COLIVING_CHART_COPY
+    ? { ...copy, body, captionPhrase: '8 asking, 1 offering' } : copy;
+}
+
+export function walkthroughFor(role: DemoRole, c: GuideContext, coliving: boolean): Walkthrough {
+  const original = originalWalkthrough(role, c, coliving);
+  return {
+    ...original,
+    steps: original.steps.map(step => ({
+      ...step,
+      beats: step.beats.map(beat => {
+        const copy = TOUR_COPY_REVISIONS[beat.title];
+        return copy ? { ...beat, title: copy.title, body: coliving && beat.title === 'Where help is thin' ? COLIVING_CHART_COPY : copy.body } : beat;
+      }),
+    })),
+  };
 }
 
 /** Concise Show me sentences (max 16 words); titles in coliving-guide-data.ts already fit 5 words. */
@@ -266,7 +394,7 @@ const SHOW_ME: Record<'team' | 'resident', Record<string, string>> = {
 export type QuestionWalk = { id: string; question: string; related: [string, string]; step: WalkStep };
 export function walkQuestions(role: DemoRole, c: GuideContext, coliving: boolean): QuestionWalk[] {
   if (!coliving) {
-    const steps = walkthroughFor(role, c, false).steps.filter((s) => !s.kind || s.kind === 'beats');
+    const steps = originalWalkthrough(role, c, false).steps.filter((s) => !s.kind || s.kind === 'beats');
     return steps.map((s, i) => {
       const b = s.beats[s.beats.length - 1];
       return {
