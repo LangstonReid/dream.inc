@@ -62,6 +62,21 @@ export function WalkthroughGuide({ eventId, token, threadId, onRole }: Props) {
   const step = question?.step ?? walk.steps[stepIndex];
   const identity = `${tour.run}:${question?.id ?? step.id}`;
   const active = tour.active && tour.welcomed;
+  // The inbox stays unread throughout guidance, including route/data/scroll transitions.
+  // Pausing or leaving starts a fresh, normal two-second focused-read interval.
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-demo-walkthrough-active', active && !manual);
+    return () => document.documentElement.removeAttribute('data-demo-walkthrough-active');
+  }, [active, manual]);
+  useLayoutEffect(() => {
+    const composer = document.querySelector<HTMLElement>('[data-tour="messages-composer"]');
+    if (!composer) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty('--demo-composer-h', `${Math.ceil(composer.getBoundingClientRect().height)}px`);
+    const observer = new ResizeObserver(measure);
+    observer.observe(composer); measure();
+    return () => { observer.disconnect(); root.style.removeProperty('--demo-composer-h'); };
+  }, [pathname]);
   const centered = !question && (step.kind === 'story' || step.kind === 'closing');
   const currentBeat = step.beats[Math.min(beat, Math.max(0, step.beats.length - 1))];
   // A beat may change page inside a stop where the interface has no path between them.

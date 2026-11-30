@@ -65,5 +65,6 @@
 .messages-inbox-options :is(button, label) { min-height: 44px; }
 
 @media (max-width: 1023px) {
-  body:has(.messages-inbox[data-thread-open='true']) .cg-guide { display: none !important; }
+  body:has(.messages-inbox[data-thread-open='true']) .cg-guide { bottom: calc(var(--demo-composer-h, 200px) + 16px); }
+  body:has(.messages-inbox[data-thread-open='true']) .cg-guide .demo-guide-panel { max-height: calc(100dvh - var(--demo-composer-h, 200px) - var(--demo-ribbon-height, 0px) - 100px); }
 }

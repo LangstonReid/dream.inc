@@ -15,7 +15,7 @@ import { liveEnabled } from '@/lib/live/client';
 import { LiveMessages, LiveMessagesThread } from '@/components/live-messages';
 import type { LiveThread } from '@/lib/live/communications';
 import { colivingDemo } from '@/lib/runtime-mode';
-import { defaultInboxThread, useDesktopInbox, useFocusedRead, type InboxDrafts, type InboxRouteContext } from '@/lib/messages-inbox-state';
+import { defaultInboxThread, messagesGuidanceActive, useMessagesGuidance, useDesktopInbox, useFocusedRead, type InboxDrafts, type InboxRouteContext } from '@/lib/messages-inbox-state';
 
 interface DemoInboxContext extends InboxRouteContext {
   threads: Thread[];
@@ -45,8 +45,8 @@ function DemoMessages() {
           preview: last ? `${last.from === 'me' ? 'You: ' : ''}${last.text}` : 'Your introduction is ready.',
           time: last ? timeAgo(last.at) : 'New' }] : [];
       })}
-      onSelect={threadId => {
-        update(s => ({ ...s, readThreads: [...new Set([...s.readThreads, threadId])] }));
+      onSelect={(threadId, userClick) => {
+        if (userClick || !messagesGuidanceActive()) update(s => ({ ...s, readThreads: [...new Set([...s.readThreads, threadId])] }));
         nav(`/messages/${threadId}`);
       }}>
       <Outlet context={context} />
@@ -106,7 +106,8 @@ function DemoMessagesThread() {
 
 export function MessagesIndex() {
   const { defaultId, loading } = useOutletContext<InboxRouteContext>(), desktop = useDesktopInbox();
-  if (desktop && defaultId) return <Navigate to={defaultId} replace />;
+  const guided = useMessagesGuidance();
+  if ((desktop || guided) && !loading && defaultId) return <Navigate to={defaultId} replace />;
   return <div className="flex h-full items-center justify-center p-6 text-ink-2">
     {loading ? <p role="status">Loading conversations…</p> : !defaultId ? <p>Pick a conversation</p> : null}
   </div>;

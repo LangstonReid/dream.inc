@@ -9,6 +9,7 @@ import { dragPoint, fillMark, markRects, resolveMark, type MarkRect, type Resolv
 import { WalkthroughWidget, type StageRelated } from './walkthrough-widget';
 import cursorSrc from './guide-cursor.png';
 import { captionPlan, readableRects, type CaptionPlan } from './walkthrough-caption';
+import { stableTourContainer, tourTargetLoaded } from './walkthrough-readiness';
 import './walkthrough.css';
 
 export type { StageRelated };
@@ -98,6 +99,7 @@ export function WalkthroughStage(p: StageProps) {
   const alive = useRef(true);
   const done = useRef(false);
   const timers = useRef<number[]>([]);
+  const actionNavigation = useRef<number | undefined>(undefined);
   const rafs = useRef<number[]>([]);
   const lookRef = useRef<(s: Spec, arrived: () => void) => void>(() => {});
   const cb = useRef(p);
@@ -144,7 +146,8 @@ export function WalkthroughStage(p: StageProps) {
     const t = targetRef.current?.isConnected ? rectOf(targetRef.current) : null;
     const s = sectionRef.current?.isConnected ? rectOf(sectionRef.current) : null;
     const phrases = markEl.current ? markRects(markEl.current.el, markEl.current.match, DRAG_MS) : [];
-    const plan = !m && t && s ? captionPlan(t, s, vp, { w, h }, phrases, occupied.current ??= readableRects(document.body)) : null;
+    const list = sectionRef.current?.dataset.tour === 'messages-thread' && vp.width >= 1024 ? queryVisible('[data-tour="messages-list"]') : null;
+    const plan = !m && t && s ? captionPlan(t, s, vp, { w, h }, phrases, occupied.current ??= readableRects(document.body), list ? rectOf(list) : undefined) : null;
     if (plan) {
       if (previousSide.current && previousSide.current !== plan.side) { setSideFlip(true); flipRef.current = true; }
       previousSide.current = plan.side;
@@ -154,7 +157,15 @@ export function WalkthroughStage(p: StageProps) {
     const d: Dock = m ? 'sheet' : 'bottom-right';
     const sheet = { left: 0, top: vp.height - h, width: vp.width, height: h };
     if (m && t && fixedAncestor(targetRef.current) && t.top > sheet.top - 16) sheet.top = t.top - h - 16;
-    setDock(d); setSection(s); setBox(m ? sheet : plan?.box ?? null);
+    // Large stable regions retain their identity. On a phone the ring follows
+    // the visible part of the section, not an arbitrary row inside it.
+    const bottom = m ? sheet.top - 12 : vp.height - vp.bottomInset - 8;
+    const clipped = s && sectionRef.current && stableTourContainer(sectionRef.current) ? {
+      left: Math.max(8, s.left), top: Math.max(vp.topInset + 8, s.top),
+      width: Math.max(0, Math.min(vp.width - 8, s.left + s.width) - Math.max(8, s.left)),
+      height: Math.max(0, Math.min(bottom, s.top + s.height) - Math.max(vp.topInset + 8, s.top)),
+    } : s;
+    setDock(d); setSection(clipped); setBox(m ? sheet : plan?.box ?? null);
     document.documentElement.style.setProperty('--wt-sheet-h', `${m ? Math.ceil(vp.height - sheet.top) : 0}px`);
     remark();
     if (moveCursor && !m && !cb.current.paused) {
@@ -235,7 +246,7 @@ export function WalkthroughStage(p: StageProps) {
       frame(tick);
     }, 420);
     };
-    if (targetRef.current === el) begin();
+    if (targetRef.current === el || (targetRef.current && stableTourContainer(targetRef.current) && targetRef.current.contains(el))) begin();
     else {
       setPhase('scrolling');
       lookRef.current({ target: '[data-guide-mark-target="true"]', section: cb.current.beat.section, point: false }, begin);
@@ -285,24 +296,37 @@ export function WalkthroughStage(p: StageProps) {
         if (run !== bindingRun.current) return;
         let el = queryVisible(spec.target), fb = false;
         if (!el && spec.fallback && tries > 6) { el = queryVisible(spec.fallback); fb = !!el; }
-        if (!el) { if (++tries < 30) later(attempt, 120); else missing(); return; }
-        if (spec.point || fb) el = focusTarget(el);
+        if (!el || !tourTargetLoaded(el)) { if (++tries < 80) later(attempt, 120); else missing(); return; }
+        if ((spec.point || fb) && !stableTourContainer(el)) el = focusTarget(el);
         bindTarget(el);
         if (spec.pinRow) { const row = el.closest<HTMLElement>('[data-tour="guide-match-row"]'); if (row) cb.current.onPinRow?.(row); }
         const vp = readViewport(), m = isMobile(), { w, h } = widgetSize();
+        if (m) document.documentElement.style.setProperty('--wt-sheet-h', `${Math.ceil(h)}px`);
         const sec = resolveSection(el, spec.section, vp, Math.max(h, 260));
         sectionRef.current = sec;
         observeTargets();
-        const s = rectOf(sec), t = rectOf(el);
+        const reveal = markEl.current?.el && sec.contains(markEl.current.el) ? markEl.current.el : el;
+        const s = rectOf(sec), t = rectOf(reveal);
         const reserve = needsBottomReserve(s, vp, { w, h }, m) ? h + 12 + (m ? 56 : 0) : 0;
         document.documentElement.style.setProperty('--wt-reserve', `${reserve}px`);
         document.documentElement.classList.toggle('wt-reserving', reserve > 0);
-        const delta = scrollDelta(s, t, safeArea(vp, reserve));
-        const go = () => travel(arrived);
+        const area = safeArea(vp, reserve);
+        const thread = sec.dataset.tour === 'messages-thread';
+        const delta = thread && t.top >= vp.topInset && t.top + t.height <= vp.height - vp.bottomInset ? 0 : scrollDelta(s, t, area);
+        const go = () => {
+          if (!el?.isConnected || !tourTargetLoaded(el)) { later(attempt, 120); return; }
+          // The first scroll centres the real element; the second only corrects
+          // for fixed bars and the existing bottom sheet.
+          const fresh = rectOf(reveal), correction = thread ? 0 : scrollDelta(rectOf(sec), fresh, area);
+          if (Math.abs(correction) > 2) {
+            (scrollParent(reveal) ?? window).scrollBy({ top: correction, behavior: reduce ? 'instant' : 'smooth' });
+            waitStable(() => rectOf(reveal), () => tourTargetLoaded(el!) ? travel(arrived) : attempt(), reduce, frame);
+          } else travel(arrived);
+        };
         if (Math.abs(delta) > 2) {
           setPhase('scrolling');
-          (scrollParent(sec) ?? window).scrollBy({ top: delta, behavior: reduce ? 'auto' : 'smooth' });
-          waitStable(() => rectOf(sec), go, reduce, frame);
+          (stableTourContainer(el) && s.height > area.bottom - area.top ? reveal : el).scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
+          waitStable(() => rectOf(reveal), go, reduce, frame);
         } else frame(go);
       };
       attempt();
@@ -315,7 +339,8 @@ export function WalkthroughStage(p: StageProps) {
       if (!isMobile() && !planRef.current && targetRef.current && placementTries++ < 2) {
         const vp = readViewport(), r = rectOf(targetRef.current);
         setPhase('scrolling');
-        (scrollParent(targetRef.current) ?? window).scrollBy({ top: r.top - vp.topInset - (placementTries === 1 ? 200 : 360), behavior: 'auto' });
+        const clearance = placementTries === 1 ? widgetSize().h + CURSOR_H + 32 : 360;
+        (scrollParent(targetRef.current) ?? window).scrollBy({ top: r.top - vp.topInset - clearance, behavior: 'auto' });
         waitStable(() => rectOf(targetRef.current!), () => travel(arrived), reduce, frame);
         return;
       }
@@ -346,7 +371,7 @@ export function WalkthroughStage(p: StageProps) {
       if (targetRef.current && !targetRef.current.isConnected) {
         const spec = specRef.current;
         let again = queryVisible(spec.target) ?? (spec.fallback ? queryVisible(spec.fallback) : null);
-        if (again && spec.point) again = focusTarget(again);
+        if (again && spec.point && !stableTourContainer(again)) again = focusTarget(again);
         if (again) { bindTarget(again); sectionRef.current = resolveSection(again, spec.section, readViewport(), Math.max(widgetSize().h, 260)); observeTargets(); }
       }
       update(true);
@@ -354,6 +379,13 @@ export function WalkthroughStage(p: StageProps) {
       });
     };
     const onMove = () => { occupied.current = null; refresh(); };
+    const onResize = () => {
+      occupied.current = null;
+      if (phaseRef.current === 'settled' && !cb.current.paused && targetRef.current?.isConnected) {
+        setPhase('scrolling');
+        lookRef.current(specRef.current, () => { update(true); setSideFlip(false); setPhase('settled'); });
+      } else onMove();
+    };
     const mo = new MutationObserver(records => {
       if (records.some(r => !(r.target instanceof Element && r.target.closest('.wt-layer')))) onMove();
     });
@@ -368,8 +400,8 @@ export function WalkthroughStage(p: StageProps) {
     };
     if (widgetRef.current) ro.observe(widgetRef.current);
     window.addEventListener('scroll', onMove, true);
-    window.addEventListener('resize', onMove);
-    window.visualViewport?.addEventListener('resize', onMove);
+    window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
     // Reveal real clamped entries before marking a complete sentence.
     const disclosure = beat.highlight ? queryVisible(beat.highlight.target)?.closest('details') : null;
     if (disclosure && !disclosure.open) disclosure.querySelector('summary')?.click();
@@ -378,7 +410,8 @@ export function WalkthroughStage(p: StageProps) {
     if (initialMark) {
       initialMark.el.setAttribute('data-guide-mark-target', 'true');
       markEl.current = { el: initialMark.el, match: initialMark.match };
-      initialSpec = { ...initialSpec, target: '[data-guide-mark-target="true"]', point: false };
+      const container = queryVisible(beat.target);
+      if (!container || !stableTourContainer(container)) initialSpec = { ...initialSpec, target: '[data-guide-mark-target="true"]', point: false };
     }
     look(initialSpec, () => {
       // Resolve the phrase from the live page as the cursor arrives, so the widget only marks text that is really there.
@@ -391,13 +424,14 @@ export function WalkthroughStage(p: StageProps) {
     return () => {
       alive.current = false; clearAll(); bindTarget(null); mo.disconnect(); ro.disconnect();
       document.querySelectorAll('[data-guide-hover]').forEach((n) => n.removeAttribute('data-guide-hover'));
-      window.removeEventListener('scroll', onMove, true); window.removeEventListener('resize', onMove);
-      window.visualViewport?.removeEventListener('resize', onMove);
+      window.removeEventListener('scroll', onMove, true); window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.beatKey, p.detached, p.transitioning, p.pageKey, beat.target, beat.section, beat.fallback, beat.action]);
 
   useEffect(() => () => {
+    window.clearTimeout(actionNavigation.current);
     markEl.current?.el.removeAttribute('data-guide-mark-target');
     const r = document.documentElement;
     r.classList.remove('wt-active', 'wt-reserving'); r.style.removeProperty('--wt-reserve'); r.style.removeProperty('--wt-sheet-h');
@@ -469,7 +503,19 @@ export function WalkthroughStage(p: StageProps) {
             if (cb.current.beat.pressNavigates) {
               // This real action opens its conversation itself. Do not race it with a second route change.
               cb.current.onViaClick?.(); done.current = true; glideFromClick = true;
-              cur.click(); cb.current.onNext(); return;
+              const via = cb.current.exitVia, key = cb.current.beatKey;
+              cur.click();
+              if (via) {
+                // Let the action's route commit, then use the actual Messages
+                // navigation (or mobile inbox back button). Its index route
+                // chooses the default unread thread without a synthetic row click.
+                // This one timer must survive the intermediate page binding.
+                actionNavigation.current = window.setTimeout(() => {
+                  if (cb.current.beatKey !== key || cb.current.paused || cb.current.detached) return;
+                  pressReal(via.target, true, () => cb.current.onNext(), via.menu);
+                }, 160);
+              } else cb.current.onNext();
+              return;
             }
             cur.click();
             later(then, reduce ? 120 : 460);
@@ -515,7 +561,7 @@ export function WalkthroughStage(p: StageProps) {
 
   if (typeof document === 'undefined') return null;
   const hover = (v: boolean) => { setHovered(v); cb.current.onHover?.(v); };
-  const ringOn = !!section && !p.paused && !p.detached && !p.transitioning && phase !== 'missing';
+   const ringOn = boundKey === p.beatKey && !!section && section.height > 0 && !p.paused && !p.detached && !p.transitioning && !['seeking', 'scrolling', 'missing'].includes(phase);
   const pad = 8;
   const isMissing = phase === 'missing';
   const text: Shown = isMissing && navMiss ? { title: 'That link is missing', body: 'Try this step again, or explore the page on your own.' }
@@ -548,7 +594,7 @@ export function WalkthroughStage(p: StageProps) {
       <WalkthroughWidget ref={widgetRef} stepId={p.stepId} beatKey={p.beatKey} label={p.label} chapters={p.chapters} chapterIndex={p.chapterIndex}
         stepIndex={p.stepIndex} stepCount={p.stepCount} beatIndex={p.beatIndex} beatCount={p.beatCount}
         title={text.title} body={text.body} phrase={isMissing || p.detached ? undefined : text.phrase} fits={p.fits} related={p.related}
-        dock={dock} box={mobile || !box ? box : { ...box, left: cardPos.current?.x ?? box.left, top: cardPos.current?.y ?? box.top }} paused={p.paused} detached={p.detached} playing={p.playing} hovered={hovered}
+         dock={dock} box={mobile || !box ? box : { ...box, left: cardPos.current?.x ?? box.left, top: cardPos.current?.y ?? box.top }} paused={p.paused} detached={p.detached || p.transitioning} playing={p.playing} hovered={hovered}
         canBack={!!p.onBack && !busy} canNext={!p.detached && !p.transitioning && !busy}
         meter={p.playing && !hovered && !p.paused && phase === 'settled'} autoplayMs={AUTOPLAY_MS} nextLabel={p.nextLabel ?? 'Next'} titleRef={titleRef}
         onHover={hover} onBack={() => cb.current.onBack?.()} onSkip={() => { clearAll(); cb.current.onSkip(); }} onResume={() => cb.current.onResume()}

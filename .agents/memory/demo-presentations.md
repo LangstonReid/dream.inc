@@ -16,6 +16,12 @@ The coliving pack represents **Linden Houses in Brussels**, with residents aged 
 
 **How to apply:** Write residents as individuals with a job, a time in the house and distinct everyday or ambitious hopes. Do not replace names and places inside one shared prose template. Demand and supply should reveal believable gaps, not identical topic counts or the same three topic slots for everyone. A resident's five sample introductions should make cross-house and alumni value visible.
 
+Keep each pack's existing conversation cast rather than adding people to make shared walkthrough dialogue identical.
+
+**Why:** The owner explicitly chose Amara for coliving's Messages demonstration, while the default pack uses Jonah. A shared screen is not permission to merge the fictional datasets.
+
+**How to apply:** Adapt conversation targeting and privacy-line expectations to the active pack. Do not create a new fictional thread just to standardise the name in guidance.
+
 Use British spelling in the coliving pack. Treat its tour as optional guidance: manual navigation or a role switch must pause it with Resume, not force the viewer back or leave another role's guidance running. Welcome is once per browser and returns only through an explicit restart.
 
 **Why:** The owner found a community-team closing card on resident pages and a repeating welcome on return visits.

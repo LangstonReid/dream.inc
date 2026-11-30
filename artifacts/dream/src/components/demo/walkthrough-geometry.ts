@@ -1,4 +1,5 @@
 import { readViewport, rectOf, type Point, type Rect, type Viewport } from './guide-pointer-geometry';
+import { stableTourContainer } from './walkthrough-readiness';
 
 export { readViewport, rectOf };
 export type { Point, Rect, Viewport };
@@ -70,6 +71,7 @@ export function resolveSection(target: HTMLElement, spec: string | undefined, vp
     let found: HTMLElement | null = null;
     try { found = spec.startsWith('^') ? target.closest<HTMLElement>(spec.slice(1)) : queryVisible(spec); } catch { found = null; }
     if (visible(found) && found.contains(target) && !isPageRoot(found)) {
+      if (stableTourContainer(found)) return found;
       if (fits(found)) return found;
       if (found.contains(target)) stop = found; // too tall: choose a logical subsection inside it
     }
@@ -182,9 +184,12 @@ export function waitStable(read: () => Rect, done: () => void, reduce: boolean, 
   const started = performance.now();
   const tick = () => {
     const cur = read();
-    stable = Math.abs(cur.top - prev.top) + Math.abs(cur.left - prev.left) < 0.5 ? stable + 1 : 0;
+    stable = Math.abs(cur.top - prev.top) + Math.abs(cur.left - prev.left)
+      + Math.abs(cur.width - prev.width) + Math.abs(cur.height - prev.height) < 0.5 ? stable + 1 : 0;
     prev = cur;
-    if (reduce || stable >= 4 || performance.now() - started > 1600) done(); else frame(tick);
+    // Smooth scrolling may start a frame after scrollIntoView. Do not mistake that
+    // initial still frame, or a loading layout resize, for its settled destination.
+    if ((stable >= 4 && performance.now() - started >= (reduce ? 16 : 140)) || performance.now() - started > 2400) done(); else frame(tick);
   };
   frame(tick);
 }

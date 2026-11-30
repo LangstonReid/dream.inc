@@ -75,7 +75,7 @@ export function LiveThreadView(p:LiveThreadViewProps){
   const live=p.connection?connectionLabel(p.connection):'';
   const liveState=live==='Live'?'live':live==='Connecting'?'connecting':live==='Reconnecting'?'reconnecting':live==='Offline'?'offline':'error';
 
-  return <div className="mt-root" data-testid="live-thread-view" data-tour="messages-thread">
+  return <div className="mt-root" data-testid="live-thread-view" data-tour="messages-thread" aria-busy={p.initialLoading}>
     <header className="mt-head">
       <div className="mt-col flex items-center gap-2 px-3 py-2.5 sm:px-6">
         {p.onBack&&<button type="button" className="icon-btn h-11 w-11 border-0 lg:hidden" onClick={p.onBack} aria-label="Back to messages" data-testid="button-back-inbox"><ArrowLeft size={18} aria-hidden/></button>}

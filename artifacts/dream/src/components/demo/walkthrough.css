@@ -68,6 +68,10 @@
 html.wt-reserving body { padding-bottom: var(--wt-reserve, 0px); }
 @media (max-width: 767px) {
   html.wt-active .demo-guide { bottom: calc(var(--wt-sheet-h, 0px) + 12px); z-index: 175; }
+  /* A fixed-height inbox needs the same safe space as the scrolling pages.
+     Keep its composer visible above the sheet rather than covering it. */
+  html[data-demo-walkthrough-active].wt-active .messages-portal { height: calc(100dvh - var(--demo-ribbon-height, 0px) - var(--wt-sheet-h, 0px) - 12px); }
+  html[data-demo-walkthrough-active].wt-active .cg-guide { visibility: hidden; }
 }
 
 /* Centered story step */

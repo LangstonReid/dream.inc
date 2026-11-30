@@ -42,7 +42,7 @@ export function cursorBounds(tip: Point, angle: number): Rect {
 }
 
 /** Solve the cursor edge, orientation and caption together. Never clamp a detached caption. */
-export function captionPlan(target: Rect, section: Rect, vp: Viewport, size: { w: number; h: number }, phrases: Rect[] = [], occupied?: Rect[]): CaptionPlan | null {
+export function captionPlan(target: Rect, section: Rect, vp: Viewport, size: { w: number; h: number }, phrases: Rect[] = [], occupied?: Rect[], cardArea?: Rect): CaptionPlan | null {
   const readable = occupied ?? readableRects(document.body);
   const inside = readable.filter(r => intersect(r, section) > 0);
   const outside = readable.filter(r => !intersect(r, section));
@@ -67,6 +67,7 @@ export function captionPlan(target: Rect, section: Rect, vp: Viewport, size: { w
     const tail = plus(p.tip, vector);
     const corner = plus(tail, { x: CAPTION_GAP * vector.x / len, y: CAPTION_GAP * vector.y / len });
     const box = { left: corner.x - (vector.x < 0 ? size.w : 0), top: corner.y - (vector.y < 0 ? size.h : 0), width: size.w, height: size.h };
+    if (cardArea && (box.left < cardArea.left || box.top < cardArea.top || box.left + box.width > cardArea.left + cardArea.width || box.top + box.height > cardArea.top + cardArea.height)) continue;
     const cursor = cursorBounds(p.tip, angle);
     if (!fits(box) || !fits(cursor) || intersect(box, target) > 0.1 || phrases.some(r => intersect(box, r) > 0.1)) continue;
     const protectedOverlap = inside.reduce((n, r) => n + intersect(box, r), 0);

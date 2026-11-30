@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+const GUIDANCE_ATTRIBUTE = 'data-demo-walkthrough-active';
+export const messagesGuidanceActive = () => typeof document !== 'undefined' && document.documentElement.hasAttribute(GUIDANCE_ATTRIBUTE);
+const observeGuidance = (notify: () => void) => {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: [GUIDANCE_ATTRIBUTE] });
+  return () => observer.disconnect();
+};
+export const useMessagesGuidance = () => useSyncExternalStore(observeGuidance, messagesGuidanceActive, () => false);
 
 export type InboxDrafts = Map<string, string>;
 export interface InboxRouteContext { defaultId?: string; loading?: boolean }
@@ -16,16 +25,18 @@ export function useDesktopInbox() {
 
 /** Reading requires two continuous seconds of visible, focused thread time. */
 export function useFocusedRead(key: string | undefined, enabled: boolean, read: () => unknown, revision?: unknown) {
+  const guided = useMessagesGuidance();
   const eligible = useRef(false), latestRead = useRef(read);
   latestRead.current = read;
   useEffect(() => {
     eligible.current = false;
-    if (!key || !enabled) return;
+    if (!key || !enabled || guided) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const clear = () => { clearTimeout(timer); eligible.current = false; };
     const schedule = () => {
       clear();
       if (document.visibilityState === 'visible' && document.hasFocus()) timer = setTimeout(() => {
+        if (messagesGuidanceActive()) return;
         eligible.current = true;
         void latestRead.current();
       }, 2000);
@@ -40,10 +51,10 @@ export function useFocusedRead(key: string | undefined, enabled: boolean, read: 
       window.removeEventListener('blur', clear);
       document.removeEventListener('visibilitychange', schedule);
     };
-  }, [key, enabled]);
+  }, [key, enabled, guided]);
   useEffect(() => {
-    if (eligible.current && enabled && document.visibilityState === 'visible' && document.hasFocus()) void read();
-  }, [revision, read, enabled]);
+    if (!guided && !messagesGuidanceActive() && eligible.current && enabled && document.visibilityState === 'visible' && document.hasFocus()) void read();
+  }, [revision, read, enabled, guided]);
 }
 
 export function defaultInboxThread<T extends { id: string; unread?: boolean | number }>(threads: T[], date: (thread: T) => string | undefined) {

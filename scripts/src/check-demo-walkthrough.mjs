@@ -57,6 +57,10 @@ async function snapshot(p){
     const rotation=cursor?new DOMMatrix(getComputedStyle(cursor.querySelector('.wt-orient')).transform):null;
     const tail=tip&&rotation?{x:tip.x+23*scale*rotation.a+51*scale*rotation.c,y:tip.y+23*scale*rotation.b+51*scale*rotation.d}:null;
     const clipped=(a,b)=>({x:Math.max(a.x,b.x),y:Math.max(a.y,b.y),w:Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),h:Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))});
+    const stableTarget=/^(messages-|week-)/.test(target?.dataset.tour??'');
+    const visibleTarget=stableTarget&&innerWidth<768&&r&&targetBox?clipped(targetBox,r):targetBox;
+    const pill=document.querySelector('[data-testid="button-role-toggle"]');
+    const pillBox=pill&&getComputedStyle(pill).visibility!=='hidden'?box(pill):null;
     return{phase:layer?.dataset.phase,bindingReady:layer?.dataset.bindingReady,headerBottom,step:layer?.dataset.stepId,beat:layer?.dataset.beatId,
       action:layer?.dataset.action,outcome:layer?.dataset.outcome,nav:layer?.dataset.nav,highlight:layer?.dataset.highlight,
       phrase:document.querySelector('[data-testid="guide-pointer-phrase"]')?.textContent,
@@ -73,9 +77,10 @@ async function snapshot(p){
       widget:w,cursor:c,ring:r,dock:widget?.dataset.dock,target:targetBox,
       tip,tail,cardCornerDistance:w&&tail?Math.min(...[w.x,w.x+w.w].flatMap(x=>[w.y,w.y+w.h].map(y=>Math.hypot(x-tail.x,y-tail.y)))):null,
       phraseOverlap:[...document.querySelectorAll('[data-testid="guide-mark"]')].reduce((n,el)=>n+overlap(w,box(el)),0),
-      targetOverlap:overlap(w,targetBox),
+      targetOverlap:overlap(w,visibleTarget),
+      targetTour:target?.dataset.tour,
       protectedTextOverlap:r?textRects.reduce((n,t)=>n+overlap(w,clipped(t,r)),0):0,
-      pillProtectedTextOverlap:r?textRects.reduce((n,t)=>n+overlap(box(document.querySelector('[data-testid="button-role-toggle"]')),clipped(t,r)),0):0,
+      pillProtectedTextOverlap:r?textRects.reduce((n,t)=>n+overlap(pillBox,clipped(t,r)),0):0,
       cardButtons:widget?.querySelectorAll('button').length,
       roleLabel:widget?.querySelector('.wt-label')?.textContent,
       targetButton:target?.matches('button,[role="button"],a'),
@@ -137,10 +142,39 @@ async function verify(p,label){
   assert(s.font?.includes('Newsreader')&&s.weight==='400',`${label}: widget heading font`);
   assert.deepEqual(s.badHeadings,[],`${label}: page headings must match the landing heading`);
   assert(!s.nativeSelection,`${label}: visual marker must not select real text`);
-  if(label.startsWith('/demo/coliving')&&s.step==='week'&&s.beat==='attention'){
-    assert.equal(s.targetText,'Has not replied to an introduction',`${label}: wrong attention reason`);
-    assert(s.targetContext.includes('Zara Ali'),`${label}: attention marker must identify Zara`);
-    assert(s.body.includes('when an introduction is waiting on a reply.'),`${label}: missing waiting-introduction explanation`);
+  if(s.step==='week'&&s.beat==='attention'){
+    assert.equal(s.targetTour,'week-attention',`${label}: ring must use the stable attention container`);
+    assert.equal(s.body,'Everyone here is still waiting. Tap Find a match to pair someone new, or Send reminder when an introduction is waiting on a reply.');
+    assert.equal(await p.locator('[data-guide-mark-target="true"]').textContent(),await p.locator('[data-tour="week-attention"] .wp-chip').first().textContent());
+  }
+  if(s.step==='week'&&s.beat==='page'){
+    assert.equal(s.targetTour,'week-panel');
+    assert.equal(await p.locator('[data-guide-mark-target="true"]').textContent(),'A short list for this week');
+  }
+  if(s.step==='conversation'||s.step==='q-chat'){
+    assert.equal(s.targetTour,'messages-thread',`${label}: use the persistent loaded thread container`);
+    assert.equal(await p.locator('[data-tour="messages-thread"]').getAttribute('aria-busy'),'false');
+    const privacy=await p.locator('[data-tour="messages-privacy"]').textContent();
+    assert(privacy.includes(`Only you and ${label.startsWith('/demo/coliving')?'Amara':'Jonah'} can read this.`));
+    if(s.step==='conversation'&&s.beat==='page'){
+      await p.waitForTimeout(2200);
+      const row=p.locator('.mi-row[aria-current="true"]');
+      assert.equal(await row.getAttribute('data-unread'),'true',`${label}: guidance must not mark the default conversation read`);
+      assert.equal(await p.evaluate(()=>window.__walkClicks.filter(c=>c.row).length),0,`${label}: Messages must open without clicking a conversation row`);
+    }
+    const safe=await p.evaluate(()=>{
+      const w=document.querySelector('[data-testid="guide-widget"]').getBoundingClientRect();
+      const c=document.querySelector('[data-tour="messages-composer"]').getBoundingClientRect();
+      const l=document.querySelector('[data-tour="messages-list"]').getBoundingClientRect();
+      return{overlap:Math.max(0,Math.min(w.right,c.right)-Math.max(w.left,c.left))*Math.max(0,Math.min(w.bottom,c.bottom)-Math.max(w.top,c.top)),listSide:innerWidth<1024||w.left>=l.left&&w.right<=l.right};
+    });
+    assert(safe.overlap<=1,`${label}: card covers the composer`);
+    assert(safe.listSide,`${label}: desktop Messages card must stay on the dimmed list side`);
+  }
+  if((s.step==='week'||s.step==='q-attention')&&s.width<768){
+    const row=p.locator('[data-tour="week-attention"] .wp-row').first();
+    const r=await row.boundingBox(),w=s.widget;
+    assert(r&&r.y>=s.headerBottom&&r.y+r.height<=w.y,`${label}: first attention row must be visible above the sheet`);
   }
   assert.notEqual(s.nav,'route-fallback',`${label}: navigation silently bypassed the real interface`);
   assert(s.chaptersOneLine&&!s.chapterOverflow,`${label}: chapter labels wrapped or overflowed`);
@@ -255,7 +289,7 @@ try{
       document.addEventListener('click',e=>{
         const el=e.target instanceof Element?e.target.closest('a,button,[role="tab"],[role="button"]'):null;
         if(el&&!el.closest('[data-guide-ui],.demo-scrim,.wt-scrim')){
-          window.__walkClicks.push({tour:el.getAttribute('data-tour'),text:el.textContent,href:el.getAttribute('href'),path:location.pathname+location.search});
+          window.__walkClicks.push({tour:el.getAttribute('data-tour'),row:el.matches('.mi-row'),text:el.textContent,href:el.getAttribute('href'),path:location.pathname+location.search});
         }
       },true);
     });
@@ -284,7 +318,8 @@ try{
     for(const stop of stops){
       const added=role==='organizer'&&['people','matches','create'].includes(stop.id);
       assert.equal(stop.beats.length,added?3:2,`${label}: unexpected beat count at ${stop.id}`);
-      assert.equal(stop.beats.filter(b=>b.highlight).length,role==='organizer'&&stop.id==='people'?2:1,`${label}: unexpected highlights at ${stop.id}`);
+      const twoMarks=role==='organizer'&&['people','week'].includes(stop.id)||role==='attendee'&&stop.id==='conversation'&&pack==='/demo';
+      assert.equal(stop.beats.filter(b=>b.highlight).length,twoMarks?2:1,`${label}: unexpected highlights at ${stop.id}`);
     }
     if(role==='organizer'){
       for(const [stop,ids] of Object.entries({people:['page','dreams','gives'],matches:['page','accept','accepted'],create:['page','type','save']})){
@@ -379,7 +414,7 @@ try{
          assert(s.targetText?.includes('Paris'),`${label}: wider-community person is not actually displayed`);
        }
       assert(!reached.has(key),`${label}: repeated beat ${key}`);reached.add(key);
-      if(!run&&['invite','matches','analytics','share','people','week'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
+      if(!run&&['invite','matches','conversation','analytics','share','people','week'].includes(s.step))await p.screenshot({path:`${out}/${pack.endsWith('coliving')?'coliving':'default'}-${role}-${viewport.width}-${s.step}-${s.beat}.png`});
       const oldUrl=p.url(),oldClicks=await p.evaluate(()=>window.__walkClicks.length);
       await advance(p,key);
       if(p.url()!==oldUrl){

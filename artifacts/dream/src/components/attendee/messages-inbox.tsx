@@ -5,7 +5,7 @@ import './messages-inbox.css';
 export interface InboxRow{id:string;name:string;preview:string;time?:string;unread?:number|boolean}
 export interface MessagesInboxProps{
   rows:InboxRow[];activeId?:string;mobileThread:boolean;loading?:boolean;error?:ReactNode;
-  onSelect:(id:string)=>void;children:ReactNode;headerAction?:ReactNode;
+  onSelect:(id:string,userClick?:boolean)=>void;children:ReactNode;headerAction?:ReactNode;
 }
 
 function onListKey(e:KeyboardEvent<HTMLElement>){
@@ -21,7 +21,7 @@ function onListKey(e:KeyboardEvent<HTMLElement>){
 export function MessagesInbox({rows,activeId,mobileThread,loading,error,onSelect,children,headerAction}:MessagesInboxProps){
   const unread=rows.filter(r=>r.unread).length;
   return <div className="messages-inbox" data-testid="messages-inbox-shell" data-tour="conversation" data-thread-open={mobileThread?'true':'false'}>
-    <section className="mi-list" data-tour="messages-list" aria-labelledby="mi-title">
+    <section className="mi-list" data-tour="messages-list" aria-labelledby="mi-title" aria-busy={!!loading}>
       <header className="mi-head">
         <div className="flex items-center justify-between gap-3"><h1 id="mi-title" className="mi-title">Messages</h1>{headerAction}</div>
         <p className="mi-sub" data-testid="text-inbox-count">{loading?'Loading conversations':rows.length===0?'No conversations yet':`${rows.length} ${rows.length===1?'conversation':'conversations'}${unread?` · ${unread} unread`:''}`}</p>
@@ -38,7 +38,7 @@ export function MessagesInbox({rows,activeId,mobileThread,loading,error,onSelect
             const n=typeof r.unread==='number'?r.unread:r.unread?1:0;
             return <li key={r.id}>
               <button type="button" className="mi-row" aria-current={on?'true':undefined} data-unread={n>0?'true':'false'}
-                onClick={()=>onSelect(r.id)} data-testid={`row-thread-${r.id}`}
+                onClick={e=>onSelect(r.id,e.isTrusted)} data-testid={`row-thread-${r.id}`}
                 aria-label={`${r.name}${n>0?`, ${n} unread`:''}. ${r.preview}`}>
                 <Avatar name={r.name} size={36}/>
                 <span className="mi-row-body">
