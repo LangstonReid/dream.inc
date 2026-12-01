@@ -4,7 +4,8 @@
 - [Matching AI policy](matching-ai-policy.md) — Mini for matching judgments, nano for typed-slot classification; model changes and paid activation require approval.
 - [Data privacy commitments](data-privacy.md) — No data sales, organization-scoped personal information, and deletion requests by email.
 - [Public demo presentations](demo-presentations.md) — Keep a fictional, account-free multi-role tour without granting real administrator access.
-- [Marketing claims](marketing-claims.md) — Pilots are planned, demo figures are illustrative, and the owner approved free-pilot invitation wording.
+- [Marketing claims](marketing-claims.md) — Confirm disputed pilot evidence, label fictional figures, and preserve the owner-approved free-pilot invitation.
+- [Landing page direction](landing-page-direction.md) — Organizer-first brief, unchanged logo, homepage-only scope, complete member quotes and five reviewable phases.
 - [Supabase email configuration](auth-provider-settings.md) — Confirm provider redirects and production delivery settings; an accepted signup alone does not prove email delivery.
 - [Authentication provider choice](authentication-choice.md) — The user chose to retain Supabase rather than migrate existing accounts to Clerk.
 - [Hosted Supabase operations](hosted-supabase-operations.md) — Keep hosted fixture maintenance bounded, independently scoped, and resumable; never weaken TLS.
