@@ -51,7 +51,7 @@ export const HERO = {
   h1Accent: 'Now your people can find them.',
   // Kept in full pending the owner decision in spec 6.1. Shorter option is stored below.
   lead:
-    'Dream matches the people in your organization, network, membership club, or event based on what they most want and the skills, opportunities, or physical things they can offer others. Then it makes the introduction.',
+    'Dream matches the people in your organization, network, membership club, or event based on specific skills, opportunities, and physical things they can offer each other. Then dream facilitates the introduction.',
   leadShortOption:
     'Dream matches your members by what they want and what they can offer, then makes the introduction.',
   primary: 'Get started',
@@ -89,7 +89,7 @@ export const HERO_VISUAL = {
 
 export const STATEMENT_EYEBROW = 'What Dream does';
 export const STATEMENT =
-  'Dream matches the people in your organization, network, membership club, or event based on what they most want and the skills, opportunities, or physical things they can offer others. Then it makes the introduction.';
+  'Dream matches the people in your organization, network, membership club, or event based on specific skills, opportunities, and physical things they can offer each other. Then dream facilitates the introduction.';
 
 // Owner approved the pilot names displayed on the landing page.
 export const PILOT_LOGOS = { eyebrow: 'Piloted with', names: ['EF', 'KINN', 'Najoh.ai', 'USC'], permissionConfirmed: true };
