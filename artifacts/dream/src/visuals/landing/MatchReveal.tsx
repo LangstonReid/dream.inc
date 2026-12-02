@@ -20,7 +20,7 @@ function Half({ p, resolved = true }: { p: typeof V.a | typeof V.b; resolved?: b
 
 export function MatchReveal({ phase = FINAL }: { phase?: number }) {
   return (
-    <VisualTray id="step-03" sr={V.sr} sample={false} className="lp-vis--match">
+    <VisualTray id="step-03" sr={V.sr} className="lp-vis--match">
       <div className="lp-mr">
         <div className="lp-mr__head"><span>{V.head}</span><span className="lp-fit lp-fit--good" data-show={phase >= 2}>{V.fit}</span></div>
         <div className="lp-mr__cols">

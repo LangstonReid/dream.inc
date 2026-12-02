@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CONSTELLATION as C } from '@/content/landing';
+import { useMediaQuery, useReducedMotion } from '@/hooks/landing/motion';
 
 const COLORS = ['#B8835C', '#6F8F80', '#8C6FD1', '#C9A27E'];
 
@@ -9,16 +10,17 @@ const COLORS = ['#B8835C', '#6F8F80', '#8C6FD1', '#C9A27E'];
  */
 export default function Constellation() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const reduced = useReducedMotion();
+  const fine = useMediaQuery('(hover: hover) and (pointer: fine)');
   useEffect(() => {
     const canvas = ref.current;
     const host = canvas?.parentElement;
     if (!canvas || !host) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const animated = !reduced && fine;
     canvas.dataset.mode = animated ? 'live' : 'static';
+    canvas.dataset.running = 'false';
 
     // Deterministic seeded layout so the field is stable between visits.
     let seed = 7;
@@ -76,9 +78,9 @@ export default function Constellation() {
       const dt = last ? t - last : 0; last = t;
       draw(t, dt);
     };
-    const start = () => { if (!raf && inView && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
-    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-    const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; canvas.dataset.running = String(inView); if (inView) start(); else stop(); });
+    const start = () => { if (!raf && inView && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); canvas.dataset.running = 'true'; } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; canvas.dataset.running = 'false'; };
+    const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) start(); else stop(); });
     io.observe(host);
     const onVis = () => (document.hidden ? stop() : start());
     document.addEventListener('visibilitychange', onVis);
@@ -93,6 +95,6 @@ export default function Constellation() {
       section.removeEventListener('pointermove', onMove as EventListener);
       section.removeEventListener('pointerleave', onLeave);
     };
-  }, []);
+  }, [reduced, fine]);
   return <canvas ref={ref} className="lp-constellation" aria-hidden="true" data-testid="canvas-constellation" />;
 }

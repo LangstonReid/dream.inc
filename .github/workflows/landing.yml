@@ -1,0 +1,34 @@
+name: Landing page copy
+on:
+  pull_request:
+    paths:
+      - 'artifacts/dream/src/**/landing/**'
+      - 'artifacts/dream/src/content/landing.ts'
+      - 'artifacts/dream/src/pages/Landing.tsx'
+      - 'artifacts/dream/src/lib/landing-analytics.ts'
+      - 'scripts/src/check-landing-*.mjs'
+      - '.github/workflows/landing.yml'
+  push:
+    branches: [next, main]
+    paths:
+      - 'artifacts/dream/src/**/landing/**'
+      - 'artifacts/dream/src/content/landing.ts'
+      - 'artifacts/dream/src/pages/Landing.tsx'
+      - 'artifacts/dream/src/lib/landing-analytics.ts'
+      - 'scripts/src/check-landing-*.mjs'
+      - '.github/workflows/landing.yml'
+jobs:
+  landing-copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/src/check-landing-copy.mjs
+      - run: node scripts/src/check-landing-events.mjs

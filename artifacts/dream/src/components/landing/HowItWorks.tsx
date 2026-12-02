@@ -1,9 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { landingEvent } from '@/lib/landing-analytics';
 import { HOW, HOW_RAIL, STEPS, type Step } from '@/content/landing';
 import { useInView, useMediaQuery, useReducedMotion } from '@/hooks/landing/motion';
-import { StepVisual } from '@/visuals/landing/StepVisual';
+// Below the fold: step visuals and their timelines load as a separate chunk.
+const LazyStepVisual = lazy(() => import('@/visuals/landing/StepVisual'));
+
+function StepVisual({ id, playing }: { id: string; playing: boolean }) {
+  return (
+    <Suspense fallback={<div className="lp-tray lp-vis-skeleton" aria-hidden="true" />}>
+      <LazyStepVisual id={id} playing={playing} />
+    </Suspense>
+  );
+}
 
 const ease = [0.22, 1, 0.36, 1] as const;
 

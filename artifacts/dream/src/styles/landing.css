@@ -308,9 +308,9 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 /* How it works: sticky split */
 .lp-how__grid { margin-top: 64px; display: grid; grid-template-columns: 24px minmax(0, 4fr) minmax(0, 6fr); gap: 48px; }
 .lp-how__rail { position: sticky; top: 140px; height: 320px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
-.lp-how__railtrack { position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px; margin-left: -1px; background: var(--line); }
+.lp-how__railtrack { position: absolute; top: 22px; bottom: 22px; left: 50%; width: 2px; margin-left: -1px; background: var(--line); }
 .lp-how__railfill { position: absolute; inset: 0; background: var(--purple); transform: scaleY(0); transform-origin: top; }
-.lp-how__dot { position: relative; z-index: 1; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.lp-how__dot { position: relative; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
 .lp-how__dot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--paper); transition: background-color 200ms, border-color 200ms, transform 200ms var(--ease-spring); }
 .lp-how__dot[data-done='true']::before { border-color: var(--purple); background: var(--purple); }
 .lp-how__dot[aria-current='step']::before { transform: scale(1.25); }
@@ -338,6 +338,10 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 .lp-faq__item[open] .lp-faq__panel { animation: lp-faq-in 250ms var(--ease-out); }
 @keyframes lp-faq-in { from { opacity: 0; transform: translateY(-6px); } }
 .lp-faq__item summary:hover { color: var(--purple-ink); }
+.lp-faq__item { interpolate-size: allow-keywords; }
+.lp-faq__item::details-content { block-size: 0; overflow: hidden; transition: block-size 250ms var(--ease-out), content-visibility 250ms allow-discrete; }
+.lp-faq__item[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { .lp-faq__item::details-content { transition: none; } }
 
 /* Founder video: click-only */
 .lp-video { margin-top: 48px; width: 100%; max-width: 900px; aspect-ratio: 16 / 9; border-radius: var(--r-xl); overflow: hidden; background: var(--night-2); }

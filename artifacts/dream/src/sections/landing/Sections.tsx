@@ -53,7 +53,7 @@ function WalkBullets() {
 }
 
 function Av({ initials, tone }: { initials: string; tone: string }) {
-  return <span className="lp-av" style={{ background: `var(--av-${tone})` }}>{initials}</span>;
+  return <span className="lp-av" style={{ background: `var(--av-${tone})`, color: 'var(--ink)' }}>{initials}</span>;
 }
 
 export function PreviewNotice() {

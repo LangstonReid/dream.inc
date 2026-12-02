@@ -1,3 +1,4 @@
+.lp .lp-vis { padding-top: 40px; }
 /* Landing product visuals (phase 2) and their motion states (phase 4). Scoped under .lp. */
 .lp-vis { position: relative; }
 .lp-vis__layer { position: relative; }
@@ -177,3 +178,4 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-vis *, .lp-vis *::before, .lp-vis *::after { transition: none !important; animation: none !important; }
 }
+.lp-vis-skeleton { min-height: 360px; background: linear-gradient(var(--paper-2), var(--paper-2)); }

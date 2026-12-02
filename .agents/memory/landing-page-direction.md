@@ -16,3 +16,9 @@ The rebuild is limited to `/`, with five reviewable phases. Landing typography, 
 **Why:** The owner explicitly limited implementation scope and requested a commit and acceptance report after each phase.
 
 **How to apply:** Scope new styles and effects to the homepage, reuse existing destinations and components, and surface conflicts instead of changing other product areas to make the marketing story true. Adding dependencies other than the allowed animation package requires permission. Do not publish.
+
+For conflicting visual examples in this brief, prioritise readable contrast and one real primary action over literal opacity and button-colour examples. Keep the final supplied prose unchanged.
+
+**Why:** The brief simultaneously asks for multiple purple pricing buttons and one primary action per view, and for pale/low-opacity text alongside AA contrast. Those instructions cannot all hold literally.
+
+**How to apply:** Preserve the intended interaction and record the deviation. Do not solve a marketing-only performance target by silently changing shared authentication, routing or product initialisation.

@@ -6,7 +6,7 @@ export const FINAL = 99;
 
 export function Av({ initials, tone, size }: { initials: string; tone: string; size?: number }) {
   return (
-    <span className="lp-av" style={{ background: `var(--av-${tone})`, ...(size ? { width: size, height: size } : {}) }}>
+    <span className="lp-av" style={{ background: `var(--av-${tone})`, color: 'var(--ink)', ...(size ? { width: size, height: size } : {}) }}>
       {initials}
     </span>
   );

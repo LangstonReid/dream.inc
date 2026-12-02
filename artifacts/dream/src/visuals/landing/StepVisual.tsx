@@ -45,7 +45,7 @@ function Timed({ id, playing }: { id: string; playing: boolean }) {
 }
 
 /** Plays its micro-interaction when `playing` turns true; replays on each re-entry or remount. */
-export function StepVisual({ id, playing }: { id: string; playing: boolean }) {
+export default function StepVisual({ id, playing }: { id: string; playing: boolean }) {
   return (
     <div className="lp-stepvis" data-step={id} data-playing={playing}>
       {id === 'share' ? <TypingPhone playing={playing} /> : <Timed id={id} playing={playing} />}

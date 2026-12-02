@@ -1,0 +1,70 @@
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import {gzipSync} from 'node:zlib';
+import {chromium} from '../../src/server/node_modules/playwright/index.mjs';
+import assert from 'node:assert/strict';
+
+// Temporary loopback-only static server for the built files, never a deployment.
+const root=resolve('artifacts/dream/dist/public'),cache=new Map();
+const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript',
+  '.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
+const server=createServer(async(request,response)=>{
+  try{
+    const url=new URL(request.url,'http://localhost');
+    const file=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+    if(!file.startsWith(root+'/')){response.writeHead(403).end();return;}
+    if(!cache.has(file)){
+      const data=await readFile(file);
+      cache.set(file,{data:gzipSync(data),type:mime[extname(file)]??'application/octet-stream'});
+    }
+    const item=cache.get(file);
+    response.writeHead(200,{'content-type':item.type,'content-encoding':'gzip','cache-control':'no-store'}).end(item.data);
+  }catch{response.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({executablePath:'/repl/tools/bin/chromium',args:['--no-sandbox']});
+try{
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const page=await context.newPage();
+  const session=await context.newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await session.send('Network.emulateNetworkConditions',{offline:false,latency:150,
+    downloadThroughput:1.6*1024*1024/8,uploadThroughput:750*1024/8,connectionType:'cellular4g'});
+  await session.send('Emulation.setCPUThrottlingRate',{rate:4});
+  await page.addInitScript(()=>{
+    window.__landingMetrics={lcp:0,lcpElement:'',cls:0};
+    new PerformanceObserver(list=>{
+      const last=list.getEntries().at(-1);
+      if(last){window.__landingMetrics.lcp=last.startTime;window.__landingMetrics.lcpElement=last.element?.outerHTML.slice(0,220)??'';}
+    }).observe({type:'largest-contentful-paint',buffered:true});
+    new PerformanceObserver(list=>{
+      for(const entry of list.getEntries())if(!entry.hadRecentInput)window.__landingMetrics.cls+=entry.value;
+    }).observe({type:'layout-shift',buffered:true});
+  });
+  await page.goto(base,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.getByTestId('page-landing').waitFor({timeout:30000});
+  await page.locator('h1').waitFor();
+  await page.waitForTimeout(3000);
+  assert.equal(await page.locator('[data-testid="card-pilot-ef"],[data-testid="card-pilot-mv"]').count(),0,
+    'Unverified real-world figures rendered in production');
+  assert.equal(await page.getByTestId('section-logos').count(),0,'Unconfirmed partner names rendered in production');
+  assert.equal(await page.locator('iframe').count(),0);
+  const metrics=await page.evaluate(()=>({...window.__landingMetrics,
+    heading:document.querySelector('h1')?.getBoundingClientRect().toJSON(),
+    resources:performance.getEntriesByType('resource').sort((a,b)=>b.duration-a.duration).slice(0,8).map(r=>({
+      url:r.name.replace(location.origin,''),duration:r.duration,bytes:r.transferSize
+    })),
+    navigation:performance.getEntriesByType('navigation')[0].toJSON()}));
+  const report={...metrics,profile:{width:390,height:844,rttMs:150,downloadMbps:1.6,cpuSlowdown:4,gzip:true,coldCache:true},
+    lcpTargetMs:2000,lcpTargetPassed:metrics.lcp>0&&metrics.lcp<2000,
+    productionEvidenceSuppressed:true,
+    limitations:'Lab timing on a local static build, not a Lighthouse score or a measurement of the published app.'};
+  await mkdir('generated-artifacts/landing-complete',{recursive:true});
+  await page.screenshot({path:'generated-artifacts/landing-complete/production-mobile.png'});
+  await writeFile('generated-artifacts/landing-complete/production-metrics.json',JSON.stringify(report,null,2));
+  console.log(JSON.stringify(report,null,2));
+  await context.close();
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

@@ -7,7 +7,7 @@ import { useInView, usePageVisible, useReducedMotion } from '@/hooks/landing/mot
 const INTERVAL = 8000;
 
 function Av({ initials, tone }: { initials: string; tone: string }) {
-  return <span className="lp-av" style={{ background: `var(--av-${tone})` }}>{initials}</span>;
+  return <span className="lp-av" style={{ background: `var(--av-${tone})`, color: 'var(--ink)' }}>{initials}</span>;
 }
 
 /**
@@ -92,7 +92,7 @@ export function QuoteCarousel() {
               <figure className="lp-quote">
                 <blockquote data-testid={`text-quote-${i + 1}`}>{s.quote}</blockquote>
                 <figcaption>
-                  <span className="lp-av" style={{ background: 'var(--logo-navy)', width: 44, height: 44, fontSize: 16 }} aria-hidden="true">{s.person.initials}</span>
+                  <span className="lp-av" style={{ background: 'var(--logo-navy)', color: '#FFFFFF', width: 44, height: 44, fontSize: 16 }} aria-hidden="true">{s.person.initials}</span>
                   <div><strong>{s.person.name}</strong><span>{s.person.role}</span></div>
                 </figcaption>
               </figure>

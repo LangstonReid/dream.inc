@@ -1,5 +1,9 @@
 # Landing page: Phase 1 review
 
+This is the historical Phase 1 checkpoint. The current page also includes phases
+2 through 5. See `docs/landing-completion-review.md` and use the complete-page
+checks listed there rather than the historical no-animation Phase 1 check.
+
 ## Built
 
 Phase 1 rebuilds only `/`: scoped tokens and typography, central content and
