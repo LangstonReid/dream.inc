@@ -7,6 +7,7 @@ import {
 } from '@/sections/landing/Sections';
 import '@/styles/tokens.css';
 import '@/styles/landing.css';
+import '@/styles/landing-visuals.css';
 
 export default function Landing() {
   useEffect(() => {

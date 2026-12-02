@@ -1,8 +1,15 @@
+import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { HeroDemo } from '@/visuals/landing/HeroDemo';
+import { InviteVisual } from '@/visuals/landing/InviteVisual';
+import { PhoneEntry } from '@/visuals/landing/PhoneEntry';
+import { MatchReveal } from '@/visuals/landing/MatchReveal';
+import { ApproveQueue } from '@/visuals/landing/ApproveQueue';
+import { ReportVisual } from '@/visuals/landing/ReportVisual';
 import { Wordmark } from '@/components/dream';
 import {
-  FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HERO_VISUAL, HOW, IS_PRODUCTION, ORGANIZER,
+  FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
   PILOTS, PILOT_LOGOS, PREVIEW_NOTICE, PRICING, ROUTES, STATEMENT, STATEMENT_EYEBROW, STEPS, WHY, showStat,
   type Step,
 } from '@/content/landing';
@@ -16,61 +23,6 @@ export function PreviewNotice() {
   return (
     <div className="lp-notice" role="note" data-testid="notice-preview-verification">
       <div className="lp-wrap"><strong>Preview</strong><span>{PREVIEW_NOTICE}</span></div>
-    </div>
-  );
-}
-
-function HeroVisual() {
-  const v = HERO_VISUAL;
-  return (
-    <div className="lp-tray" data-testid="visual-hero" data-phase="static-stage">
-      <p className="sr-only">{HERO.srDescription}</p>
-      <span className="lp-tray__label" aria-hidden="true">{v.sampleLabel}</span>
-      <div aria-hidden="true">
-        <div className="lp-frame">
-          <div className="lp-frame__chrome">
-            <div className="lp-frame__dots"><span /><span /><span /></div>
-            <div className="lp-frame__url">{v.url}</div>
-          </div>
-          <div className="lp-frame__body">
-            <div className="lp-org">
-              <span className="lp-org__logo">{v.org.initial}</span>
-              <div>
-                <p className="lp-org__name">{v.org.name}</p>
-                <p className="lp-org__meta">{v.org.members} {v.org.meta}</p>
-              </div>
-              <span className="lp-pill-static">{v.org.action}</span>
-            </div>
-            <div className="lp-tabs">
-              {v.tabs.map((t, i) => <span key={t.label} data-active={i === 0}>{t.label} {t.count}</span>)}
-            </div>
-            <div className="lp-match">
-              <div className="lp-match__head">
-                <span className="lp-avs"><Av {...v.featured.a} /><Av {...v.featured.b} /></span>
-                <span className="lp-match__names">{v.featured.names}</span>
-                <span className="lp-fit lp-fit--good">{v.featured.fit}</span>
-              </div>
-              <p className="lp-match__reason">{v.featured.reason}</p>
-              <div className="lp-match__actions">
-                <span className="lp-fake-btn lp-fake-btn--primary">{v.featured.approve}</span>
-                <span className="lp-fake-btn">{v.featured.skip}</span>
-              </div>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              {v.rows.map((r) => (
-                <div className="lp-row" key={r.names}>
-                  <span>{r.names} · {r.topic}</span>
-                  <span className={`lp-fit lp-fit--${r.tone}`}>{r.fit}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="lp-toast">
-          <span className="lp-toast__check"><Check size={12} strokeWidth={3} /></span>
-          {v.toast}
-        </div>
-      </div>
     </div>
   );
 }
@@ -99,7 +51,7 @@ export function Hero() {
             </p>
           )}
         </div>
-        <div className="lp-hero__visual"><HeroVisual /></div>
+        <div className="lp-hero__visual"><HeroDemo still /></div>
       </div>
     </section>
   );
@@ -177,20 +129,16 @@ export function WhyItMatters() {
   );
 }
 
+const STEP_VISUALS: Record<string, () => ReactElement> = {
+  invite: () => <InviteVisual />,
+  share: () => <PhoneEntry />,
+  find: () => <MatchReveal />,
+  approve: () => <ApproveQueue />,
+  prove: () => <ReportVisual />,
+};
+
 function StepStage({ step }: { step: Step }) {
-  const s = step.stage;
-  return (
-    <div className="lp-tray lp-stage" data-testid={`visual-step-${step.n}`} data-phase="static-stage">
-      <div className="lp-stage__card">
-        <div className="lp-stage__kind">
-          <span>{s.url ?? s.kind}</span>
-          <span>Sample data</span>
-        </div>
-        <ul className="lp-stage__lines">{s.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-      </div>
-      <p className="lp-stage__caption">{s.caption}</p>
-    </div>
-  );
+  return STEP_VISUALS[step.id]();
 }
 
 export function HowItWorks() {

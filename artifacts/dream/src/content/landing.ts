@@ -305,3 +305,237 @@ export const FOOTER = {
   invite: 'Have an invite? Open it',
   copyright: 'Dream.inc, 2026',
 };
+
+// ---------------------------------------------------------------------------
+// Phase 2 onward: product visual content. Every name, number and label shown
+// inside a mockup lives here. All of it is fictional sample data.
+// ---------------------------------------------------------------------------
+
+export const SEO = {
+  title: 'Dream: match the people in your community',
+  description:
+    'Dream matches the people in your community by what they want and what they can offer, then makes the introduction.',
+};
+
+export const SAMPLE_LABEL = 'Sample data';
+
+export type Tone = 'terracotta' | 'sage' | 'lilac' | 'sand';
+
+/** Hero loop: the featured pair advances Maya and Dan, then Priya and Leo, then Sam and Ada. */
+export const HERO_LOOP = {
+  pairs: [
+    {
+      id: 'maya-dan', a: { initials: 'MA', tone: 'terracotta' as Tone }, b: { initials: 'DK', tone: 'sage' as Tone },
+      names: 'Maya Alvarez and Dan Kim', short: 'Maya and Dan', topic: 'dental office customers', fit: 'Strong fit', tone: 'good',
+      reason: 'Maya wants her first 10 dental office customers. Dan ran operations at a 40-location dental group and offered to introduce three office managers.',
+    },
+    {
+      id: 'priya-leo', a: { initials: 'PS', tone: 'lilac' as Tone }, b: { initials: 'LG', tone: 'sand' as Tone },
+      names: 'Priya Shah and Leo Grant', short: 'Priya and Leo', topic: 'first engineering hire', fit: 'Strong fit', tone: 'good',
+      reason: 'Priya is hiring her first engineer. Leo built the first engineering team at a 30-person startup and offered to review her shortlist.',
+    },
+    {
+      id: 'sam-ada', a: { initials: 'SO', tone: 'sage' as Tone }, b: { initials: 'AC', tone: 'terracotta' as Tone },
+      names: 'Sam Okafor and Ada Chen', short: 'Sam and Ada', topic: 'seed deck feedback', fit: 'Good fit', tone: 'warn',
+      reason: 'Sam is raising a seed round next month. Ada has reviewed over a hundred seed decks as a scout and offered one working session.',
+    },
+    {
+      id: 'nia-tom', a: { initials: 'NB', tone: 'sand' as Tone }, b: { initials: 'TR', tone: 'lilac' as Tone },
+      names: 'Nia Brooks and Tom Ruiz', short: 'Nia and Tom', topic: 'pricing advice', fit: 'Good fit', tone: 'warn',
+      reason: 'Nia is setting prices for her first paid plan. Tom ran pricing at two subscription companies.',
+    },
+  ],
+  /** Tab counts at rest, after the first approval, after the second approval. */
+  counts: [
+    { suggested: 12, approved: 8, introduced: 6 },
+    { suggested: 11, approved: 9, introduced: 6 },
+    { suggested: 10, approved: 10, introduced: 6 },
+  ],
+  approved: 'Approved',
+  toastPrefix: 'Introduction sent to',
+};
+
+export const INVITE_VISUAL = {
+  url: 'dream.inc/j/rinn-dinner',
+  initial: 'R',
+  name: 'RINN Founders Dinner',
+  host: 'Hosted by RINN · invite only',
+  avatars: ['terracotta', 'sage', 'lilac', 'sand'] as Tone[],
+  membersIn: 18,
+  membersSuffix: 'members already in',
+  join: 'Join the room',
+  popoverTitle: 'Invite link',
+  link: 'dream.inc/j/rinn-dinner',
+  copy: 'Copy',
+  copied: 'Copied',
+  // Org color cycle: green, navy, burgundy, then settles on green.
+  swatches: { green: '#1F3A2E', navy: '#22305A', burgundy: '#5A1F2B' },
+  sr: 'Example: the invite page for RINN Founders Dinner, with its single invite link copied and ready to share.',
+};
+
+export const ONBOARDING_VISUAL = {
+  initial: 'R',
+  org: 'RINN Founders Dinner',
+  segments: 6,
+  filled: 2,
+  label: 'Dream 2 of 3',
+  prompt: 'What do you most want right now?',
+  answer: "I'm looking for my first 10 dental offices to pay for our scheduling tool",
+  chips: ['Customers', 'Funding', 'Hiring', 'Advice'],
+  selectedChip: 'Customers',
+  /** The Customers chip selects once this word has been typed. */
+  chipTrigger: 'offices',
+  // Honest background row: a member adds a résumé. Not a connected-account claim.
+  background: { idle: 'Add your résumé (optional)', done: 'Résumé added', file: 'maya-alvarez-resume.pdf' },
+  next: 'Next',
+  sr: 'Example: a member writes their second Dream in the onboarding flow and picks the Customers category.',
+};
+
+export const MATCH_VISUAL = {
+  head: 'New match',
+  fit: 'Strong fit',
+  a: {
+    initials: 'MA', tone: 'terracotta' as Tone, name: 'Maya Alvarez', role: 'Founder, Chairside', label: 'Her Dream',
+    quote: "I'm looking for my first 10 dental offices to pay for our scheduling tool.",
+  },
+  b: {
+    initials: 'DK', tone: 'sage' as Tone, name: 'Dan Kim', role: 'Former VP of Operations', label: 'His Give',
+    quote: 'I ran ops at a 40-location dental group. I can introduce three office managers.',
+  },
+  signals: ['Same industry', 'Direct decision makers', 'Specific ask', 'Ready to help now'],
+  whyLabel: 'Why this fits:',
+  why: 'Dan knows the people who decide which scheduling software a dental office buys.',
+  sr: "Example: Dream pairs Maya's Dream with Dan's Give and writes down why the pair fits.",
+};
+
+export const APPROVE_VISUAL = {
+  selectedSuffix: 'selected',
+  approveLabel: (n: number) => (n === 1 ? 'Approve 1 introduction' : `Approve ${n} introductions`),
+  rows: [
+    { id: 'maya-dan', names: 'Maya and Dan', topic: 'dental customers', fit: 'Strong fit', tone: 'good', decline: false },
+    { id: 'priya-leo', names: 'Priya and Leo', topic: 'first engineer', fit: 'Strong fit', tone: 'good', decline: false },
+    { id: 'sam-ada', names: 'Sam and Ada', topic: 'seed deck feedback', fit: 'Good fit', tone: 'warn', decline: false },
+    { id: 'nia-tom', names: 'Nia and Tom', topic: 'pricing advice', fit: 'Good fit', tone: 'warn', decline: true },
+  ],
+  declined: 'Declined',
+  chat: {
+    avatars: [{ initials: 'MA', tone: 'terracotta' as Tone }, { initials: 'DK', tone: 'sage' as Tone }],
+    title: 'Maya and Dan',
+    sub: 'Introduced by RINN',
+    maya: 'Hi Dan, thanks for accepting. Could I walk you through Chairside this week?',
+    dan: "Happy to. I'll loop in two office managers after.",
+  },
+  sr: 'Example: an organizer approves three suggested introductions, declines one, and two members start a chat.',
+};
+
+export const REPORT_VISUAL = {
+  title: 'Community report',
+  subtitle: 'RINN Founders Dinner · sample data',
+  export: 'Export PDF',
+  tabs: ['Overview', 'Deep dive', 'Members'],
+  kpis: [
+    { id: 'members', value: 64, decimals: 0, suffix: '', label: 'members', accent: false },
+    { id: 'matches', value: 24, decimals: 0, suffix: '', label: 'matches', accent: false },
+    { id: 'accepted', value: 92, decimals: 0, suffix: '%', label: 'accepted', accent: true },
+    { id: 'satisfaction', value: 4.8, decimals: 1, suffix: '', label: 'satisfaction / 5', accent: false },
+  ],
+  lineTitle: 'Intros accepted by week',
+  /** Cumulative intros accepted per week. Sample data. */
+  weekly: [2, 5, 7, 11, 14, 18, 22],
+  barsTitle: 'Top Dreams',
+  bars: [
+    { label: 'Fundraising', value: 17 },
+    { label: 'First customers', value: 13 },
+    { label: 'Hiring', value: 9 },
+  ],
+  outcomes: ['9 Dreams marked come true', '31 opportunities exchanged', '+18 brand sentiment'],
+  sr: 'Example: a community report with members, matches, acceptance rate, satisfaction, weekly accepted introductions and the most common Dreams.',
+};
+
+// ---------------------------------------------------------------------------
+// Phase 3 and 4: interaction copy.
+// ---------------------------------------------------------------------------
+
+export const HOW_RAIL = { label: 'How it works steps', stepLabel: (i: number, title: string) => `Step ${i}: ${title}` };
+
+export const VIDEO = {
+  title: 'Why we built Dream, with Langston Reid and Najoh Tita-Reid',
+  playLabel: 'Play video: Why we built Dream, with Langston Reid and Najoh Tita-Reid',
+  embed: (id: string) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`,
+  posterNote: 'Video loads from YouTube only when you press play.',
+};
+
+/**
+ * Carousel slides. Every quote is a clearly labeled example, not a customer quote.
+ * Attribution on slides 2 to 5 is a role only, so no fictional person is presented as real.
+ * Each introduction story is fictional and continues the RINN sample cast used across the page.
+ */
+export const QUOTE_SLIDES = [
+  {
+    id: 'board',
+    quote: ORGANIZER.quote,
+    person: { initials: ORGANIZER.person.initials, name: ORGANIZER.person.name, role: ORGANIZER.person.role },
+    intro: ORGANIZER.intro,
+  },
+  {
+    id: 'overnight',
+    quote: 'I used to spend two weeks matching people by hand. Dream did it overnight, and did it better.',
+    person: { initials: 'PD', name: 'Program director', role: 'Founder dinner series' },
+    intro: {
+      eyebrow: 'One introduction', avatars: [{ initials: 'MA', tone: 'terracotta' }, { initials: 'DK', tone: 'sage' }],
+      title: 'Maya met Dan',
+      body: 'Maya needed her first dental office customers. Dan introduced three office managers he worked with for years. Two of them started a trial.',
+      chip: 'Dream came true',
+    },
+  },
+  {
+    id: 'reason',
+    quote: "Every intro came with a reason. That's why people actually took the meeting.",
+    person: { initials: 'CM', name: 'Community manager', role: 'Founder network' },
+    intro: {
+      eyebrow: 'One introduction', avatars: [{ initials: 'PS', tone: 'lilac' }, { initials: 'LG', tone: 'sand' }],
+      title: 'Priya met Leo',
+      body: 'Priya was hiring her first engineer. Leo had built a team from zero and reviewed her shortlist. She made the hire a month later.',
+      chip: 'Dream came true',
+    },
+  },
+  {
+    id: 'wants',
+    quote: 'We finally know what our community wants, not what we guessed it wants.',
+    person: { initials: 'ED', name: 'Executive director', role: 'Professional association' },
+    intro: {
+      eyebrow: 'One introduction', avatars: [{ initials: 'SO', tone: 'sage' }, { initials: 'AC', tone: 'terracotta' }],
+      title: 'Sam met Ada',
+      body: 'Sam was raising a seed round. Ada had reviewed a hundred decks and gave him one working session. He rewrote his story that week.',
+      chip: 'Opportunity exchanged',
+    },
+  },
+  {
+    id: 'renewals',
+    quote: 'Renewals were easy this year. Members could point to what we did for them.',
+    person: { initials: 'MD', name: 'Membership lead', role: 'Membership club' },
+    intro: {
+      eyebrow: 'One introduction', avatars: [{ initials: 'NB', tone: 'sand' }, { initials: 'TR', tone: 'lilac' }],
+      title: 'Nia met Tom',
+      body: 'Nia was pricing her first paid plan. Tom had run pricing at two subscription companies. They met twice, and her plan launched on time.',
+      chip: 'Dream came true',
+    },
+  },
+] as const;
+
+export const CAROUSEL = {
+  label: 'Organizer examples',
+  prev: 'Previous example',
+  next: 'Next example',
+  slideLabel: (i: number, n: number) => `${i} of ${n}`,
+};
+
+export const PRICING_FIT = {
+  legend: 'Which fits you?',
+  options: [
+    { id: 'event', label: "I'm running one event" },
+    { id: 'community', label: 'I run an ongoing community' },
+  ],
+};
+
+export const CONSTELLATION = { dots: 40, fps: 30, radius: 12, minPeriod: 8, maxPeriod: 14 };
