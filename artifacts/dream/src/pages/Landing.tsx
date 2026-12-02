@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { faqs } from '@/data/content';
+import { useLandingMeta } from '@/hooks/landing/useLandingMeta';
 import { LandingNav } from '@/components/landing/LandingNav';
 import {
   Faq, FinalCta, Founders, FromOrganizer, HowItWorks, Hero, LandingFooter, LogoStrip, PreviewNotice, Pricing, Statement, WhyItMatters,
@@ -10,11 +10,7 @@ import '@/styles/landing.css';
 import '@/styles/landing-visuals.css';
 
 export default function Landing() {
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = 'Dream: match the people in your community';
-    return () => { document.title = previousTitle; };
-  }, []);
+  useLandingMeta();
   return (
     <div className="lp" data-testid="page-landing">
       <a href="#main" className="lp-skip">Skip to content</a>

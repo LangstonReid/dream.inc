@@ -539,3 +539,6 @@ export const PRICING_FIT = {
 };
 
 export const CONSTELLATION = { dots: 40, fps: 30, radius: 12, minPeriod: 8, maxPeriod: 14 };
+
+/** Verified production root (deployment lookup). Used only for landing canonical and og:url. */
+export const SITE_URL = 'https://live.dream.inc';

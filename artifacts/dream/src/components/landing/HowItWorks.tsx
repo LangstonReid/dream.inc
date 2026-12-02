@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { landingEvent } from '@/lib/landing-analytics';
+import { HOW, HOW_RAIL, STEPS, type Step } from '@/content/landing';
+import { useInView, useMediaQuery, useReducedMotion } from '@/hooks/landing/motion';
+import { StepVisual } from '@/visuals/landing/StepVisual';
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+/** Mobile and tablet: the visual plays when 50% in view and replays on re-entry. */
+function InlineVisual({ step }: { step: Step }) {
+  const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.5 });
+  return (
+    <div ref={ref} className="lp-how__inline" data-playing={inView}>
+      <StepVisual id={step.id} playing={inView} />
+    </div>
+  );
+}
+
+export function HowItWorks() {
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  const refs = useRef<(HTMLLIElement | null)[]>([]);
+  const listRef = useRef<HTMLOListElement>(null);
+  const fillRef = useRef<HTMLSpanElement>(null);
+
+  // Active step = the block crossing the viewport's vertical center.
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const i = Number((e.target as HTMLElement).dataset.index);
+        if (i !== activeRef.current) {
+          activeRef.current = i;
+          setActive(i);
+          landingEvent('howitworks_step_view', { step: i + 1 });
+        }
+      });
+    }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, [isDesktop]);
+
+  // Scroll-linked rail fill between the first and last step centers (desktop only).
+  useEffect(() => {
+    if (!isDesktop) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const first = refs.current[0]; const last = refs.current[STEPS.length - 1];
+      if (!first || !last || !fillRef.current) return;
+      const a = first.getBoundingClientRect(); const b = last.getBoundingClientRect();
+      const c0 = a.top + a.height / 2; const c1 = b.top + b.height / 2;
+      const mid = window.innerHeight / 2;
+      const p = Math.min(1, Math.max(0, (mid - c0) / (c1 - c0)));
+      fillRef.current.style.transform = `scaleY(${p})`;
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); };
+  }, [isDesktop]);
+
+  const goTo = (i: number) => {
+    landingEvent('howitworks_dot_click', { step: i + 1 });
+    refs.current[i]?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  };
+
+  const current = STEPS[active];
+
+  return (
+    <section id="how" className="lp-section lp-how" aria-labelledby="how-title" data-testid="section-how" data-layout={isDesktop ? 'sticky' : 'stacked'}>
+      <div className="lp-wrap">
+        <p className="lp-eyebrow">{HOW.eyebrow}</p>
+        <h2 id="how-title" className="lp-h2 lp-how__h2">
+          {HOW.h2Line1}<br /><strong>{HOW.h2Line2}</strong>
+        </h2>
+
+        {!isDesktop && (
+          <div className="lp-how__mbar" aria-hidden="true" data-testid="bar-how-progress">
+            {STEPS.map((s, i) => <span key={s.id} data-on={i <= active} />)}
+          </div>
+        )}
+
+        <div className="lp-how__grid">
+          {isDesktop && (
+            <nav className="lp-how__rail" aria-label={HOW_RAIL.label} data-testid="nav-how-rail">
+              <span className="lp-how__railtrack" aria-hidden="true"><span ref={fillRef} className="lp-how__railfill" /></span>
+              {STEPS.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="lp-how__dot"
+                  data-done={i <= active}
+                  aria-label={HOW_RAIL.stepLabel(i + 1, s.title)}
+                  aria-current={i === active ? 'step' : undefined}
+                  onClick={() => goTo(i)}
+                  data-testid={`button-how-dot-${i + 1}`}
+                />
+              ))}
+            </nav>
+          )}
+
+          <ol className="lp-how__steps">
+            {STEPS.map((step, i) => (
+              <li
+                key={step.id}
+                ref={(el) => { refs.current[i] = el; }}
+                data-index={i}
+                className="lp-how__step"
+                data-active={i === active}
+                data-testid={`step-${step.n}`}
+              >
+                <div className="lp-step__meta">
+                  <span className="lp-step__n">{step.n}</span>
+                  <span className={`lp-actor lp-actor--${step.actor}`}>{step.actor}</span>
+                  {step.time && <span className="lp-time">{step.time}</span>}
+                </div>
+                <h3 className="lp-h3">{step.title}</h3>
+                <div className="lp-step__body">{step.body.map((b) => <p key={b} className="lp-body">{b}</p>)}</div>
+                {!isDesktop && <InlineVisual step={step} />}
+              </li>
+            ))}
+          </ol>
+
+          {isDesktop && (
+            <div className="lp-how__stage" data-testid="stage-how" data-active-step={active + 1}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={current.id}
+                  className="lp-how__stageinner"
+                  initial={reduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: reduced ? 0 : 0.35, ease } }}
+                  exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.98, transition: { duration: 0.2, ease } }}
+                >
+                  <StepVisual id={current.id} playing />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

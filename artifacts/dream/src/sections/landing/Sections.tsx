@@ -1,18 +1,51 @@
-import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
 import { HeroDemo } from '@/visuals/landing/HeroDemo';
-import { InviteVisual } from '@/visuals/landing/InviteVisual';
-import { PhoneEntry } from '@/visuals/landing/PhoneEntry';
-import { MatchReveal } from '@/visuals/landing/MatchReveal';
-import { ApproveQueue } from '@/visuals/landing/ApproveQueue';
-import { ReportVisual } from '@/visuals/landing/ReportVisual';
+import { landingEvent } from '@/lib/landing-analytics';
+import { ScrollFillText } from '@/components/landing/ScrollFillText';
+import { CountUp } from '@/components/landing/CountUp';
+import { LiteYouTube } from '@/components/landing/LiteYouTube';
+import { HowItWorks } from '@/components/landing/HowItWorks';
+import { Faq } from '@/components/landing/Faq';
+import { useInView, useReducedMotion } from '@/hooks/landing/motion';
 import { Wordmark } from '@/components/dream';
 import {
   FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
   PILOTS, PILOT_LOGOS, PREVIEW_NOTICE, PRICING, ROUTES, STATEMENT, STATEMENT_EYEBROW, STEPS, WHY, showStat,
-  type Step,
+  type Pilot,
 } from '@/content/landing';
+
+export const ctaClick = (label: string, location: string) => () => landingEvent('cta_click', { label, location });
+
+function PilotCard({ p }: { p: Pilot }) {
+  const [ref, inView] = useInView<HTMLElement>({ threshold: 0.4, once: true });
+  return (
+    <article ref={ref} className="lp-pilot" data-testid={`card-pilot-${p.id}`}>
+      <p className="lp-eyebrow">
+        {p.eyebrow}
+        {!p.verified && <span className="lp-tag-pending">Unverified</span>}
+      </p>
+      <dl className="lp-pilot__stats">
+        {p.stats.map((st, i) => (
+          <div key={st.label}>
+            <dt>{st.label}</dt>
+            <dd><CountUp to={st.value} start={inView} delay={i * 120} testId={`text-pilot-${p.id}-${st.label.replace(/\s+/g, '-')}`} /></dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lp-pilot__caption">{p.caption}</p>
+    </article>
+  );
+}
+
+function WalkBullets() {
+  const reduced = useReducedMotion();
+  const [ref, inView] = useInView<HTMLUListElement>({ threshold: 0.3, once: true });
+  return (
+    <ul ref={ref} className="lp-stagger" data-in={reduced || inView}>
+      {WHY.walkBullets.map((b, i) => <li key={b} style={{ transitionDelay: `${i * 50}ms` }}>{b}</li>)}
+    </ul>
+  );
+}
 
 function Av({ initials, tone }: { initials: string; tone: string }) {
   return <span className="lp-av" style={{ background: `var(--av-${tone})` }}>{initials}</span>;
@@ -38,8 +71,8 @@ export function Hero() {
           </h1>
           <p className="lp-lead" data-testid="text-hero-lead">{HERO.lead}</p>
           <div className="lp-hero__ctas">
-            <Link to={ROUTES.getStarted} className="lp-btn lp-btn--primary" data-testid="button-hero-get-started">{HERO.primary}</Link>
-            <a href={ROUTES.demo} className="lp-btn lp-btn--outline" data-testid="button-hero-demo">{HERO.secondary}</a>
+            <Link to={ROUTES.getStarted} className="lp-btn lp-btn--primary" data-lp-primary="on" onClick={ctaClick(HERO.primary, 'hero')} data-testid="button-hero-get-started">{HERO.primary}</Link>
+            <a href={ROUTES.demo} className="lp-btn lp-btn--outline" onClick={ctaClick(HERO.secondary, 'hero')} data-testid="button-hero-demo">{HERO.secondary}</a>
           </div>
           {showStat(HERO_PROOF) && (
             <p className="lp-proof" data-testid="text-hero-proof">
@@ -58,14 +91,7 @@ export function Hero() {
 }
 
 export function Statement() {
-  return (
-    <section className="lp-statement lp-section" aria-labelledby="statement-eyebrow" data-testid="section-statement">
-      <div className="lp-wrap">
-        <h2 id="statement-eyebrow" className="lp-eyebrow">{STATEMENT_EYEBROW}</h2>
-        <p className="lp-statement__text" data-testid="text-statement">{STATEMENT}</p>
-      </div>
-    </section>
-  );
+  return <ScrollFillText text={STATEMENT} eyebrow={STATEMENT_EYEBROW} eyebrowId="statement-eyebrow" />;
 }
 
 export function LogoStrip() {
@@ -96,23 +122,7 @@ export function WhyItMatters() {
         </div>
         {pilots.length > 0 ? (
           <div className="lp-pilots">
-            {pilots.map((p) => (
-              <article key={p.id} className="lp-pilot" data-testid={`card-pilot-${p.id}`}>
-                <p className="lp-eyebrow">
-                  {p.eyebrow}
-                  {!p.verified && <span className="lp-tag-pending">Unverified</span>}
-                </p>
-                <dl className="lp-pilot__stats">
-                  {p.stats.map((s) => (
-                    <div key={s.label}>
-                      <dt>{s.label}</dt>
-                      <dd data-testid={`text-pilot-${p.id}-${s.label.replace(/\s+/g, '-')}`}>{s.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="lp-pilot__caption">{p.caption}</p>
-              </article>
-            ))}
+            {pilots.map((p) => <PilotCard key={p.id} p={p} />)}
           </div>
         ) : (
           <p className="lp-pending-strip" data-testid="text-pilots-pending">{WHY.pendingNote}</p>
@@ -122,53 +132,14 @@ export function WhyItMatters() {
             <p className="lp-eyebrow">{WHY.walkEyebrow}</p>
             <h3>{WHY.walkHeadline}</h3>
           </div>
-          <ul>{WHY.walkBullets.map((b) => <li key={b}>{b}</li>)}</ul>
+          <WalkBullets />
         </div>
       </div>
     </section>
   );
 }
 
-const STEP_VISUALS: Record<string, () => ReactElement> = {
-  invite: () => <InviteVisual />,
-  share: () => <PhoneEntry />,
-  find: () => <MatchReveal />,
-  approve: () => <ApproveQueue />,
-  prove: () => <ReportVisual />,
-};
-
-function StepStage({ step }: { step: Step }) {
-  return STEP_VISUALS[step.id]();
-}
-
-export function HowItWorks() {
-  return (
-    <section id="how" className="lp-section" aria-labelledby="how-title" data-testid="section-how">
-      <div className="lp-wrap">
-        <p className="lp-eyebrow">{HOW.eyebrow}</p>
-        <h2 id="how-title" className="lp-h2 lp-how__h2">
-          {HOW.h2Line1}<br /><strong>{HOW.h2Line2}</strong>
-        </h2>
-        <ol className="lp-steps">
-          {STEPS.map((step) => (
-            <li key={step.id} className="lp-step" data-testid={`step-${step.n}`}>
-              <div>
-                <div className="lp-step__meta">
-                  <span className="lp-step__n">{step.n}</span>
-                  <span className={`lp-actor lp-actor--${step.actor}`}>{step.actor}</span>
-                  {step.time && <span className="lp-time">{step.time}</span>}
-                </div>
-                <h3 className="lp-h3">{step.title}</h3>
-                <div className="lp-step__body">{step.body.map((b) => <p key={b} className="lp-body">{b}</p>)}</div>
-              </div>
-              <StepStage step={step} />
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
+export { HowItWorks };
 
 export function FromOrganizer() {
   const o = ORGANIZER;
@@ -230,9 +201,7 @@ export function Founders() {
       <div className="lp-wrap">
         <p className="lp-eyebrow">{FOUNDERS.eyebrow}</p>
         <h2 id="founders-title" className="lp-h2" style={{ maxWidth: '20ch' }}>{FOUNDERS.h2}</h2>
-        <div className="lp-founders__video" data-testid="placeholder-founder-video">
-          <p>{FOUNDERS.thumbnailPlaceholder}</p>
-        </div>
+        <LiteYouTube />
         <ul className="lp-founders__people">
           {FOUNDERS.people.map((p) => (
             <li key={p.name} data-testid={`text-founder-${p.name.split(' ')[0].toLowerCase()}`}><strong>{p.name}</strong><span>{p.role}</span></li>
@@ -243,29 +212,7 @@ export function Founders() {
   );
 }
 
-export function Faq() {
-  return (
-    <section className="lp-section" aria-labelledby="faq-title" data-testid="section-faq">
-      <div className="lp-wrap lp-faq__grid">
-        <div>
-          <p className="lp-eyebrow">{FAQ.eyebrow}</p>
-          <h2 id="faq-title" className="lp-h2">{FAQ.h2}</h2>
-        </div>
-        <div className="lp-faq__list">
-          {FAQ.items.map((f, i) => (
-            <details key={f.id} id={f.id} className="lp-faq__item" open={i === 0} {...{ name: 'landing-faq' }} data-testid={f.id}>
-              <summary data-testid={`button-${f.id}`}>
-                {f.q}
-                <Plus size={20} className="lp-faq__icon" aria-hidden="true" />
-              </summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+export { Faq };
 
 export function FinalCta() {
   return (
@@ -273,8 +220,8 @@ export function FinalCta() {
       <div className="lp-wrap">
         <h2 id="final-title" className="lp-h2">{FINAL_CTA.h2Lead} <em>{FINAL_CTA.h2Accent}</em></h2>
         <div className="lp-final__ctas">
-          <Link to={ROUTES.getStarted} className="lp-btn lp-btn--primary" data-testid="button-final-get-started">{FINAL_CTA.primary}</Link>
-          <a href={ROUTES.bookDemo} className="lp-btn lp-btn--night" data-testid="button-final-book-demo">{FINAL_CTA.secondary}</a>
+          <Link to={ROUTES.getStarted} className="lp-btn lp-btn--primary" data-lp-primary="on" onClick={ctaClick(FINAL_CTA.primary, 'final')} data-testid="button-final-get-started">{FINAL_CTA.primary}</Link>
+          <a href={ROUTES.bookDemo} className="lp-btn lp-btn--night" onClick={ctaClick(FINAL_CTA.secondary, 'final')} data-testid="button-final-book-demo">{FINAL_CTA.secondary}</a>
         </div>
       </div>
     </section>
@@ -294,7 +241,7 @@ export function LandingFooter() {
             <li><a href={ROUTES.email} data-testid="link-footer-email">{FOOTER.email}</a></li>
             {FOOTER.pendingLabels.map((l) => <li key={l}><span className="lp-footer__pending" data-testid={`text-footer-${l.toLowerCase()}`}>{l}</span></li>)}
             <li><Link to={ROUTES.privacy} data-testid="link-footer-privacy">{FOOTER.privacy}</Link></li>
-            <li><Link to={ROUTES.invite} data-testid="link-footer-invite">{FOOTER.invite}</Link></li>
+            <li><Link to={ROUTES.invite} onClick={ctaClick(FOOTER.invite, 'footer')} data-testid="link-footer-invite">{FOOTER.invite}</Link></li>
           </ul>
           <p className="lp-footer__copy">{FOOTER.copyright}</p>
         </div>
