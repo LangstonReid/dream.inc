@@ -42,11 +42,8 @@ export const NAV = {
   menuClose: 'Close menu',
 };
 
-// Owner confirmation pending (spec 2.3). Recorded pilot result is 32 of 34; canvas shows 3221 of 3429.
-export const HERO_PROOF = { accepted: 32, total: 34, verified: false };
-
-export const PREVIEW_NOTICE =
-  'Preview only: pilot figures, partner names and the organizer example are awaiting owner confirmation. Unconfirmed figures are hidden in production.';
+// Owner confirmed the currently displayed landing claims and figures.
+export const HERO_PROOF = { accepted: 32, total: 34, verified: true };
 
 export const HERO = {
   eyebrow: 'For community and event organizers',
@@ -94,8 +91,8 @@ export const STATEMENT_EYEBROW = 'What Dream does';
 export const STATEMENT =
   'Dream matches the people in your organization, network, membership club, or event based on what they most want and the skills, opportunities, or physical things they can offer others. Then it makes the introduction.';
 
-// Permission for each name is unconfirmed. Names render as text in preview only.
-export const PILOT_LOGOS = { eyebrow: 'Piloted with', names: ['EF', 'KINN', 'Najoh.ai', 'USC'], permissionConfirmed: false };
+// Owner approved the pilot names displayed on the landing page.
+export const PILOT_LOGOS = { eyebrow: 'Piloted with', names: ['EF', 'KINN', 'Najoh.ai', 'USC'], permissionConfirmed: true };
 
 export const WHY = {
   eyebrow: 'Why it matters',
@@ -114,26 +111,25 @@ export const WHY = {
     'Opportunities and memories made through you, tracked from first intro to outcome',
     'A new source of value you can charge for',
   ],
-  pendingNote: 'Pilot figures pending owner confirmation.',
 };
 
 export const PILOTS: Pilot[] = [
   {
     id: 'ef',
     eyebrow: 'EF demo · 2026',
-    // VERIFY: recorded 37 / 12 / 12. Canvas shows 37 / 22 / 21.
+    // Displayed figures and caption confirmed by the owner.
     stats: [
       { value: 37, label: 'sign-ups' },
       { value: 12, label: 'matches' },
       { value: 12, label: 'intros accepted' },
     ],
     caption: 'Dream opened doors for EF founders that the program could never have arranged by hand.',
-    verified: false,
+    verified: true,
   },
   {
     id: 'mv',
     eyebrow: "Martha's Vineyard pool party · 2026",
-    // VERIFY: recorded 67 / 22 / 20. Canvas shows 67 / 59 / 40. Caption needs survey data.
+    // Displayed figures and caption confirmed by the owner.
     stats: [
       { value: 67, label: 'sign-ups' },
       { value: 22, label: 'matches' },
@@ -141,7 +137,7 @@ export const PILOTS: Pilot[] = [
     ],
     caption:
       'Guests rated this year above every year before it. For the first time, they could name exactly what they left with, and it keeps paying off.',
-    verified: false,
+    verified: true,
   },
 ];
 

@@ -4,6 +4,11 @@ import {resolve,extname} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {chromium} from '../../src/server/node_modules/playwright/index.mjs';
 import assert from 'node:assert/strict';
+import {stripTypeScriptTypes} from 'node:module';
+
+const configSource=stripTypeScriptTypes(await readFile('artifacts/dream/src/content/landing.ts','utf8'))
+  .replaceAll('import.meta.env.MODE',JSON.stringify('production'));
+const config=await import(`data:text/javascript;base64,${Buffer.from(configSource).toString('base64')}`);
 
 // Temporary loopback-only static server for the built files, never a deployment.
 const root=resolve('artifacts/dream/dist/public'),cache=new Map();
@@ -58,9 +63,11 @@ try{
   await page.getByTestId('page-landing').waitFor({timeout:30000});
   await page.locator('h1').waitFor();
   await page.waitForTimeout(3000);
-  assert.equal(await page.locator('[data-testid="card-pilot-ef"],[data-testid="card-pilot-mv"]').count(),0,
-    'Unverified real-world figures rendered in production');
-  assert.equal(await page.getByTestId('section-logos').count(),0,'Unconfirmed partner names rendered in production');
+  for(const pilot of config.PILOTS)assert.equal(await page.getByTestId(`card-pilot-${pilot.id}`).count(),
+    config.showStat(pilot)?1:0,'Production pilot visibility disagrees with owner approval');
+  assert.equal(await page.getByTestId('text-hero-proof').count(),config.showStat(config.HERO_PROOF)?1:0);
+  assert.equal(await page.getByTestId('section-logos').count(),config.PILOT_LOGOS.permissionConfirmed?1:0);
+  assert.equal(await page.locator('.lp-tag-pending,[data-testid="notice-preview-verification"]').count(),0);
   assert.equal(await page.locator('iframe').count(),0);
   const metrics=await page.evaluate(()=>({...window.__landingMetrics,
     heading:document.querySelector('h1')?.getBoundingClientRect().toJSON(),
@@ -70,7 +77,7 @@ try{
     navigation:performance.getEntriesByType('navigation')[0].toJSON()}));
   const report={...metrics,profile:{width:390,height:844,rttMs:150,downloadMbps:1.6,cpuSlowdown:profiling?1:4,gzip:true,coldCache:true},
     lcpTargetMs:2000,lcpTargetPassed:metrics.lcp>0&&metrics.lcp<2000,
-    productionEvidenceSuppressed:true,
+    productionEvidenceGatesPassed:true,
     limitations:'Lab timing on a local static build, not a Lighthouse score or a measurement of the published app.'};
   const runtime=await session.send('Performance.getMetrics');
   report.runtime=Object.fromEntries(runtime.metrics.filter(m=>/Duration|Count/.test(m.name)).map(m=>[m.name,m.value]));

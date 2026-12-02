@@ -8,6 +8,17 @@ Treat real-world pilot claims as evidence-gated, not as facts inferred from a mo
 
 **How to apply:** Follow the latest landing brief rather than preserving the old planned-pilot strip, but obtain confirmation before presenting disputed numbers as verified results. Keep sample labels visible on every screen size; label mock testimonials as examples or use approved real material.
 
+The owner subsequently confirmed the currently displayed landing figures and
+claims, saying “all numbers and things are legit”, and requested removal of
+Unverified and preview-warning labels.
+
+**Why:** This is explicit owner confirmation of the displayed claims, superseding
+the earlier pending-confirmation status. It is not an independent audit.
+
+**How to apply:** Do not restore verification warnings on that approved copy.
+Keep fictional product illustrations labelled as sample data and mock quotes as
+examples. New or materially different real-world claims still need confirmation.
+
 The owner approved offering a free pilot for one community, cohort, or event, with most ready in about a week.
 
 **Why:** This offer and timing came from the owner for the public demo's closing invitation, not from measured rollout results.

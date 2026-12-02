@@ -34,3 +34,12 @@ optimise shared loading rather than retain the homepage-only implementation scop
 **How to apply:** Preserve auth-return capture, cache-clearing behavior, navigation
 history and persistent inbox state. Treat bundle reduction and the measured load
 target as separate results; do not infer a passing load time from a smaller bundle.
+
+The hero description is intentionally very light grey, paired with a pure black
+headline, as an owner-directed exception to the earlier muted-text contrast target.
+
+**Why:** The owner repeated that the initial neutral-grey revision was not light
+enough and explicitly requested “very light grey” while keeping black black.
+
+**How to apply:** Keep this exception scoped to the hero description. Do not
+silently darken it back to satisfy the old brief; retain readable contrast elsewhere.

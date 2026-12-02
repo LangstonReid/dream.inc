@@ -3,7 +3,7 @@ import { faqs } from '@/data/content';
 import { useLandingMeta } from '@/hooks/landing/useLandingMeta';
 import { LandingNav } from '@/components/landing/LandingNav';
 import {
-  Faq, FinalCta, Founders, FromOrganizer, HowItWorks, Hero, LandingFooter, LogoStrip, PreviewNotice, Pricing, Statement, WhyItMatters,
+  Faq, FinalCta, Founders, FromOrganizer, HowItWorks, Hero, LandingFooter, LogoStrip, Pricing, Statement, WhyItMatters,
 } from '@/sections/landing/Sections';
 import '@/styles/tokens.css';
 import '@/styles/landing.css';
@@ -14,7 +14,6 @@ export default function Landing() {
   return (
     <div className="lp" data-testid="page-landing">
       <a href="#main" className="lp-skip">Skip to content</a>
-      <PreviewNotice />
       <LandingNav />
       <main id="main">
         <Hero />

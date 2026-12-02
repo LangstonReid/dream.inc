@@ -15,7 +15,7 @@ const Constellation = lazy(() => import('@/components/landing/Constellation'));
 import { Wordmark } from '@/components/wordmark';
 import {
   FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
-  PILOTS, PILOT_LOGOS, PREVIEW_NOTICE, PRICING, ROUTES, STATEMENT, STATEMENT_EYEBROW, STEPS, WHY, showStat,
+  PILOTS, PILOT_LOGOS, PRICING, ROUTES, STATEMENT, STATEMENT_EYEBROW, STEPS, WHY, showStat,
   type Pilot,
 } from '@/content/landing';
 
@@ -27,7 +27,6 @@ function PilotCard({ p }: { p: Pilot }) {
     <article ref={ref} className="lp-pilot" data-testid={`card-pilot-${p.id}`}>
       <p className="lp-eyebrow">
         {p.eyebrow}
-        {!p.verified && <span className="lp-tag-pending">Unverified</span>}
       </p>
       <dl className="lp-pilot__stats">
         {p.stats.map((st, i) => (
@@ -56,15 +55,6 @@ function Av({ initials, tone }: { initials: string; tone: string }) {
   return <span className="lp-av" style={{ background: `var(--av-${tone})`, color: 'var(--ink)' }}>{initials}</span>;
 }
 
-export function PreviewNotice() {
-  if (IS_PRODUCTION) return null;
-  return (
-    <div className="lp-notice" role="note" data-testid="notice-preview-verification">
-      <div className="lp-wrap"><strong>Preview</strong><span>{PREVIEW_NOTICE}</span></div>
-    </div>
-  );
-}
-
 export function Hero() {
   return (
     <section className="lp-hero" aria-labelledby="hero-title" data-testid="section-hero">
@@ -84,7 +74,6 @@ export function Hero() {
               <span className="lp-proof__dot" aria-hidden="true" />
               <span>
                 <strong>{HERO_PROOF.accepted} of {HERO_PROOF.total} introductions accepted</strong> {HERO.proofSuffix}
-                {!HERO_PROOF.verified && <span className="lp-tag-pending">Unverified</span>}
               </span>
             </p>
           )}
@@ -144,12 +133,10 @@ export function WhyItMatters() {
           </div>
           <div className="lp-why__body"><p>{WHY.body1}</p><p>{WHY.body2}</p></div>
         </div>
-        {pilots.length > 0 ? (
+        {pilots.length > 0 && (
           <div className="lp-pilots">
             {pilots.map((p) => <PilotCard key={p.id} p={p} />)}
           </div>
-        ) : (
-          <p className="lp-pending-strip" data-testid="text-pilots-pending">{WHY.pendingNote}</p>
         )}
         <div className="lp-walk" data-testid="card-walk-away">
           <div>

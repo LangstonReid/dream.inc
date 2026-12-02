@@ -88,7 +88,7 @@ Committed separately as `08eb7c6`.
 | No direct member CTA besides the quiet invite link | Passed |
 | One real purple primary CTA per viewport | Passed at checked hero, selected pricing and final positions |
 | No em dashes or banned wording | Passed AST-based check across 24 landing source files |
-| Centralized numeric copy and evidence gates | Passed source check; actual production build suppressed unverified pilot figures and partner names |
+| Centralized numeric copy and evidence gates | Original production build suppressed unapproved claims; after explicit owner confirmation, approval flags and production-gate tests were updated to permit the displayed figures and pilot names |
 | Sample labels | Passed all five step visuals at both widths; hero label also present |
 | Hero pause behavior | Passed hover, out-of-view and hidden-tab checks |
 | Statement fill and reverse | Passed at 1440px and 390px; static equivalents passed |
@@ -166,14 +166,17 @@ Connecting collection later requires an approved, consent-aware adapter.
 
 ## Owner-controlled launch items
 
-Unconfirmed hero/pilot evidence and partner permissions remain false and are
-hidden in production. Examples remain labelled. Terms and LinkedIn remain
+The owner has confirmed the displayed landing claims and figures and approved
+removing verification warnings. Hero/pilot figures and pilot names are now
+approved for display; no numeric values were changed. Preview and Unverified
+labels were removed. Fictional product data and mock quotes remain labelled.
+Terms and LinkedIn remain
 non-links until destinations are supplied. No OG artwork was invented.
 Social text and canonical are client-side; the shared HTML shell was intentionally
 not changed, so crawlers that do not execute JavaScript retain its existing tags.
 
 The founder thumbnail and video confirmation/upload-title change, real testimonial
-permissions, pricing details, privacy answer and proof remain owner inputs.
+permissions, pricing details and privacy answer remain owner inputs.
 
 The four literal placeholders remain:
 

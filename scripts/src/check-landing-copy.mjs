@@ -56,7 +56,8 @@ const config=await import(`data:text/javascript;base64,${Buffer.from(configSourc
 assert.equal(config.IS_PRODUCTION,true);
 assert.equal(config.showStat({verified:false}),false,'Unverified statistics can render in production');
 assert.equal(config.showStat({verified:true}),true);
-if(config.HERO_PROOF.verified!==false)findings.push('Hero evidence must remain unverified until the owner confirms it.');
-if(config.PILOTS.some(pilot=>pilot.verified!==false))findings.push('Pilot evidence must remain unverified until the owner confirms it.');
+assert.equal(config.HERO_PROOF.verified,true,'Owner-confirmed hero figures lost approval');
+assert(config.PILOTS.every(pilot=>pilot.verified),'Owner-confirmed pilot figures lost approval');
+assert.equal(config.PILOT_LOGOS.permissionConfirmed,true,'Owner-approved pilot names lost approval');
 if(findings.length){console.error(findings.join('\n'));process.exitCode=1;}
 else console.log(`Landing copy policy passed across ${files.length} files; production evidence gates passed.`);
