@@ -79,7 +79,6 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 .lp-hero__grid { display: flex; align-items: center; gap: 56px; }
 .lp-hero__text { flex: 1 1 0; min-width: 440px; }
 .lp-hero .lp-h1 { color: #000000; }
-.lp-hero .lp-lead { color: #cfcecb; }
 .lp-hero__visual { flex: 1 1 0; min-width: 560px; }
 .lp-hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
 .lp-proof { display: flex; align-items: baseline; gap: 10px; margin: 28px 0 0; font-size: 15px; color: var(--ink-3); }

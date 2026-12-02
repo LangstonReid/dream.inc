@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { landingEvent } from '@/lib/landing-analytics';
 import { useReducedMotion } from '@/hooks/landing/motion';
 
-// A darker warm grey preserves readable contrast before the ink reveal.
-const FROM = [94, 84, 74];
+// Owner-selected #cfcecb applies only to unrevealed statement words.
+const FROM = [207, 206, 203];
 const TO = [29, 17, 7];
 const FILL_END = 0.85;
 const STICKY_TOP = 72;

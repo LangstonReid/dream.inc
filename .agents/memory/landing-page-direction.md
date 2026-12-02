@@ -35,11 +35,12 @@ optimise shared loading rather than retain the homepage-only implementation scop
 history and persistent inbox state. Treat bundle reduction and the measured load
 target as separate results; do not infer a passing load time from a smaller bundle.
 
-The hero description is intentionally very light grey, paired with a pure black
-headline, as an owner-directed exception to the earlier muted-text contrast target.
+The owner-selected very light grey applies to unrevealed words in “What Dream
+does”, not the hero paragraph. Keep the scroll-revealed black unchanged and the
+hero paragraph in its original, darker muted text colour.
 
-**Why:** The owner repeated that the initial neutral-grey revision was not light
-enough and explicitly requested “very light grey” while keeping black black.
+**Why:** The owner clarified that earlier light-grey requests referred to the
+scroll-fill statement. Applying them to the hero was a misunderstanding.
 
-**How to apply:** Keep this exception scoped to the hero description. Do not
-silently darken it back to satisfy the old brief; retain readable contrast elsewhere.
+**How to apply:** Scope future passive/revealed colour edits to the statement's
+scroll-fill words. Do not lighten the hero or change the reveal behaviour.
