@@ -22,4 +22,4 @@ export type Slots = Record<string,Slot>;
 export interface Term { id:string; kind:'domain'|'role'|'stage'|'geo'; canonical:string; synonyms:string[] }
 export interface Chip {template_id:string;slot:string;chip_text:string;labels:Partial<LabelRow>}
 export interface LabelInput {side:'dream'|'give';accepted_text?:string;slots:Slots; chips:Partial<LabelRow>; taxonomy:Term[]; category?:string}
-export const slotSchema=z.record(z.object({value:z.string().max(4000),source:z.enum(['chip','typed']),chip:z.string().optional()}).strict());
+export const slotSchema=z.record(z.string(),z.object({value:z.string().max(4000),source:z.enum(['chip','typed']),chip:z.string().optional()}).strict());

@@ -13,6 +13,7 @@
     "ai:switch": "tsx scripts/switch-provider.ts",
     "worker": "pnpm --filter @workspace/dream-backend run worker",
     "test:matching": "pnpm --filter @workspace/dream-backend run test",
+    "test:dependency-upgrades": "pnpm --filter @workspace/dream-backend exec tsx --test --test-concurrency=1 tests/dependency-upgrades.test.ts tests/openai-contract.test.ts && pnpm --filter @workspace/api-server exec node --test tests/dependency-upgrades.test.mjs",
     "test:accounts": "pnpm --filter @workspace/dream-backend exec tsx --test tests/accounts.test.ts && pnpm exec tsx --tsconfig artifacts/dream/tsconfig.json --test artifacts/dream/src/lib/selectors.test.ts",
     "test:synthetic": "pnpm --filter @workspace/dream-backend run test:synthetic",
     "check:copy": "tsx scripts/src/check-copy.ts",

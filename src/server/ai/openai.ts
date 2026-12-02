@@ -152,10 +152,9 @@ export class OpenAIProvider implements AIProvider {
     if(candidates.length>15)throw new Error('At most 15 candidates per call');
     if(!candidates.length)return [];
     const tokens=new Map(candidates.map((c,i)=>[`c${i}`,c.candidateId]));
-    const {zodToJsonSchema}=await import('zod-to-json-schema');
     const wrapper=z.object({scores:scoredCandidatesSchema}).strict();
     const raw=await this.structured('score',{dream,candidates:candidates.map((c,i)=>scoringCandidatePayload(c,`c${i}`))},
-      zodToJsonSchema(wrapper,{$refStrategy:'none'}) as JsonSchema,8192,options?.formatRetry);
+      z.toJSONSchema(wrapper) as JsonSchema,8192,options?.formatRetry);
     const parsed=wrapper.safeParse(raw);
     if(!parsed.success)throw new ScoreValidationError();
     const scores=validateScoreBatch(parsed.data.scores,[...tokens.keys()]);

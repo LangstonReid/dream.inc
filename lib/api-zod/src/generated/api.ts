@@ -57,7 +57,7 @@ export const AttendeeEmailLinkResponse = zod.object({
   "firstName": zod.string().optional(),
   "switchAccount": zod.boolean().optional(),
   "destination": zod.string().optional(),
-  "userId": zod.string().uuid().optional(),
+  "userId": zod.uuid().optional(),
   "maskedEmail": zod.string().optional(),
   "session": zod.object({
   "access_token": zod.string(),
@@ -108,10 +108,10 @@ export const healthCheckResponseWorkerFailedMin = 0;
 export const HealthCheckResponse = zod.object({
   "readiness": zod.object({
   "healthy": zod.boolean(),
-  "stuckJobs": zod.number().int().min(healthCheckResponseReadinessStuckJobsMin),
-  "recentFailedJobs": zod.number().int().min(healthCheckResponseReadinessRecentFailedJobsMin),
+  "stuckJobs": zod.int().min(healthCheckResponseReadinessStuckJobsMin),
+  "recentFailedJobs": zod.int().min(healthCheckResponseReadinessRecentFailedJobsMin),
   "webhookStale": zod.boolean(),
-  "lowBudgetOrganizations": zod.number().int().min(healthCheckResponseReadinessLowBudgetOrganizationsMin)
+  "lowBudgetOrganizations": zod.int().min(healthCheckResponseReadinessLowBudgetOrganizationsMin)
 }).optional(),
   "retry_revision": zod.string().optional().describe('Nonsecret revision of the bundled OpenAI retry policy.'),
   "worker_retry_revision": zod.string().nullish().describe('Revision of this process\'s running worker, null if not running here.'),
@@ -122,9 +122,9 @@ export const HealthCheckResponse = zod.object({
   "provider": zod.enum(['stub', 'openai']),
   "worker": zod.object({
   "last_claim_at": zod.coerce.date().nullable(),
-  "queued": zod.number().int().min(healthCheckResponseWorkerQueuedMin),
-  "running": zod.number().int().min(healthCheckResponseWorkerRunningMin),
-  "failed": zod.number().int().min(healthCheckResponseWorkerFailedMin)
+  "queued": zod.int().min(healthCheckResponseWorkerQueuedMin),
+  "running": zod.int().min(healthCheckResponseWorkerRunningMin),
+  "failed": zod.int().min(healthCheckResponseWorkerFailedMin)
 }).optional()
 })
 

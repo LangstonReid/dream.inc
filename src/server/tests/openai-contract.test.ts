@@ -48,6 +48,13 @@ test('unpaid offline contract dry-run validates all request shapes and response 
     assert.match(await p.writeIntro({dream:'Learn SQL',give:'Teach SQL',dreamer:'Avery',giver:'Jordan'}),/experience/);
     assert.match(bodies[3].messages[0].content,/one complete plain sentence of at most 22 words/);
     assert.deepEqual(bodies.map(b=>b.model),[LABEL_MODEL,EMBEDDING_MODEL,SCORING_MODEL,SCORING_MODEL]);
+    const scoreSchema=bodies[2].response_format.json_schema.schema;
+    assert.equal(scoreSchema.additionalProperties,false);
+    assert.deepEqual(scoreSchema.required,['scores']);
+    assert.equal(scoreSchema.properties.scores.type,'array');
+    assert.equal(scoreSchema.properties.scores.items.additionalProperties,false);
+    assert.ok(scoreSchema.properties.scores.items.required.includes('candidateId'));
+    assert.ok(scoreSchema.properties.scores.items.required.includes('dims'));
     assert.equal(settled.length,4);
     assert.deepEqual(settled[0].slice(1),[100,40,20]);
     assert.deepEqual(settled[1].slice(1),[11,0,0]);
