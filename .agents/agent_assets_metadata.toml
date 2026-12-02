@@ -392,3 +392,31 @@ mtime_ms = 1796013204612
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/50fc4100-b3ec-4c32-b227-a1bf6c0312b2/9e8ad95d-794c-43ce-8f1e-330f8ffea6a1"
 storage_version_token = "1796013342726377"
 content_type = "text/html"
+
+[[outputs]]
+id = "Cyrt3ADS_as1vxQ96N24z"
+uri = "file://generated-artifacts/landing-value/final-1440.png"
+type = "image"
+title = "What you walk away with at 1440px"
+description = "Desktop screenshot of the redesigned Dream value section."
+logical_id = "adadcdf4-9488-402c-a097-86561e41af59"
+content_hash = "sha256:c7055094066a00af472a60c8971f3c8d79bf4c7ae08f9be3ab777b1582399899"
+size = 89900
+mtime_ms = 1796195875685
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/adadcdf4-9488-402c-a097-86561e41af59/3bdf92ef-bbaf-491e-95f4-59c1ca4d097e"
+storage_version_token = "1796195899225321"
+content_type = "image/png"
+
+[[outputs]]
+id = "724rhmtg_Y7lV8dNegNcA"
+uri = "file://generated-artifacts/landing-value/final-390.png"
+type = "image"
+title = "What you walk away with at 390px"
+description = "Mobile screenshot of the redesigned Dream value section."
+logical_id = "49b63cc6-1bf9-4d10-9d9d-1d1461444488"
+content_hash = "sha256:16cbc3d5e99d837f65c04a4bed603b64551789b2193be4f3d4a3b81d575da3bd"
+size = 84547
+mtime_ms = 1796195879549
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:61b2624b-031d-4105-91de-b8d30530c37b/49b63cc6-1bf9-4d10-9d9d-1d1461444488/ffa426a3-fc98-4cae-914c-b138cc1bc663"
+storage_version_token = "1796195899654240"
+content_type = "image/png"

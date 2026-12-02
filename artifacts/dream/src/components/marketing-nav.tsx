@@ -4,11 +4,12 @@ import { Menu, X } from 'lucide-react';
 import { Wordmark } from './wordmark';
 import { DemoEntryButton } from './demo-entry-button';
 
-export function MarketingNav({ productHref = '/#product', onProductClick, onNavigate, testId = 'marketing-nav' }: {
+export function MarketingNav({ productHref = '/#product', onProductClick, onNavigate, testId = 'marketing-nav', productActive = false }: {
   productHref?: string;
   onProductClick?: MouseEventHandler<HTMLAnchorElement>;
   onNavigate?: (label: string) => void;
   testId?: string;
+  productActive?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -27,7 +28,7 @@ export function MarketingNav({ productHref = '/#product', onProductClick, onNavi
         <div className="flex items-center gap-3">
           <Wordmark className="!w-[80px] min-[380px]:!w-[100px] sm:!w-[124px]" />
           <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
-            <a href={productHref} onClick={onProductClick} className="btn btn-ghost" data-testid="link-product">Product</a>
+            <a href={productHref} onClick={onProductClick} className="btn btn-ghost marketing-nav__product" aria-current={productActive ? 'location' : undefined} data-testid="link-product">Product</a>
             <Link to="/pricing" className="btn btn-ghost" data-testid="link-pricing">Pricing</Link>
           </nav>
         </div>
@@ -47,7 +48,7 @@ export function MarketingNav({ productHref = '/#product', onProductClick, onNavi
       {open && (
         <div id={menuId} className="border-t border-line bg-paper xl:hidden" data-testid="marketing-nav-menu">
           <div className="wrap flex flex-col gap-1 py-4">
-            <a href={productHref} onClick={event => { onProductClick?.(event); setOpen(false); }} className="navlink" data-testid="link-mobile-product">Product</a>
+            <a href={productHref} onClick={event => { onProductClick?.(event); setOpen(false); }} className="navlink" aria-current={productActive ? 'location' : undefined} data-testid="link-mobile-product">Product</a>
             <Link to="/pricing" onClick={() => setOpen(false)} className="navlink">Pricing</Link>
             <Link to="/signin" onClick={() => setOpen(false)} className="navlink">Sign in</Link>
             <div className="mt-3 grid grid-cols-2 gap-2">

@@ -320,6 +320,8 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 .lp-how__mbar span { height: 3px; border-radius: 2px; background: var(--line); transition: background-color 300ms; }
 .lp-how__mbar span[data-on='true'] { background: var(--purple); }
 .lp:has(.lp-nav[data-hidden='true']) .lp-how__mbar { top: 0; }
+.marketing-nav__product { position: relative; }
+.marketing-nav__product[aria-current='location']::after { content: ''; position: absolute; height: 2px; left: 12px; right: 12px; bottom: 7px; background: var(--dream-purple); border-radius: 2px; }
 @media (max-width: 1023px) {
   .lp-how__grid { grid-template-columns: 1fr; gap: 0; margin-top: 16px; }
   .lp-how__step { min-height: 0; padding: 48px 0; border-bottom: 1px solid var(--line); }

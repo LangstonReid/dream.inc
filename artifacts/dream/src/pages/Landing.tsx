@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { faqs } from '@/data/content';
 import { useLandingMeta } from '@/hooks/landing/useLandingMeta';
 import { LandingNav } from '@/components/landing/LandingNav';
+import { ValueSection } from '@/components/landing/ValueSection';
 import {
   Faq, FinalCta, Founders, FromOrganizer, HowItWorks, Hero, LandingFooter, LogoStrip, Pricing, Statement, WhyItMatters,
 } from '@/sections/landing/Sections';
@@ -23,6 +24,7 @@ export default function Landing() {
         <WhyItMatters />
         <HowItWorks />
         <FromOrganizer />
+        <ValueSection />
         <Pricing />
         <Founders />
         <Faq />

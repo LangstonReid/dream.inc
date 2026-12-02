@@ -39,7 +39,7 @@ export function ValueSection() {
     const root = ref.current;
     if (!root) return;
     root.querySelectorAll<SVGGeometryElement>('.lp-value__icon svg > *').forEach(n => n.setAttribute('pathLength', '1'));
-  }, [ref]);
+  }, []);
 
   return (
     <section id="value" aria-labelledby="value-title" ref={ref} className="lp-value" data-state={state} data-testid="section-value">
