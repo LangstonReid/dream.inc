@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -8,31 +8,34 @@ import { defaultOrganizerEvent, getEvents } from '@/lib/selectors';
 import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import { RoleSwitcher } from '@/components/role-switcher';
 import Landing from '@/pages/Landing';
-import Pricing from '@/pages/Pricing';
-import Privacy from '@/pages/Privacy';
-import Join from '@/pages/Join';
-import SignIn from '@/pages/SignIn';
-import Invite from '@/pages/Invite';
-import Onboard from '@/pages/Onboard';
-import Matches from '@/pages/Matches';
 import Messages, { MessagesIndex, MessagesThread } from '@/pages/Messages';
-import Profile from '@/pages/Profile';
-import Settings from '@/pages/Settings';
-import EventNew from '@/pages/EventNew';
-import EventDetail from '@/pages/EventDetail';
-import OrganizationAnalytics from '@/pages/org/OrganizationAnalytics';
-import SharedImpact from '@/pages/org/SharedImpact';
-import Billing from '@/pages/Billing';
-import Admin from '@/pages/Admin';
-import AdminMatching from '@/pages/AdminMatching';
 import {CommunicationModeration} from '@/components/communication-moderation';
-import NotFound from '@/pages/NotFound';
 import { liveEnabled } from '@/lib/live/client';
 import LiveSignIn from '@/pages/LiveSignIn';
 import AuthCallback from '@/pages/AuthCallback';
 import AttendeeEmailLink from '@/pages/AttendeeEmailLink';
 import { LiveBoundary } from '@/components/live-boundary';
 import { demoBase, demoMode, colivingDemo, DEMO_START_PATH, DEMO_ADMIN_ENABLED } from '@/lib/runtime-mode';
+
+// Keep providers, callback processing and the persistent Messages layout eager.
+// Other pages load on demand without changing the route tree or auth boundary.
+const Pricing = lazy(() => import('@/pages/Pricing'));
+const Privacy = lazy(() => import('@/pages/Privacy'));
+const Join = lazy(() => import('@/pages/Join'));
+const SignIn = lazy(() => import('@/pages/SignIn'));
+const Invite = lazy(() => import('@/pages/Invite'));
+const Onboard = lazy(() => import('@/pages/Onboard'));
+const Matches = lazy(() => import('@/pages/Matches'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const Settings = lazy(() => import('@/pages/Settings'));
+const EventNew = lazy(() => import('@/pages/EventNew'));
+const EventDetail = lazy(() => import('@/pages/EventDetail'));
+const OrganizationAnalytics = lazy(() => import('@/pages/org/OrganizationAnalytics'));
+const SharedImpact = lazy(() => import('@/pages/org/SharedImpact'));
+const Billing = lazy(() => import('@/pages/Billing'));
+const Admin = lazy(() => import('@/pages/Admin'));
+const AdminMatching = lazy(() => import('@/pages/AdminMatching'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
 
 const demoAdminHidden = demoMode && !DEMO_ADMIN_ENABLED;
 
@@ -123,6 +126,7 @@ function App() {
           <AttendeeMetadata />
           <RoutedErrorBoundary>
             <LiveBoundary>
+            <Suspense fallback={<div className="grid min-h-[60vh] place-items-center text-sm text-ink-muted" role="status">Opening page…</div>}>
             <Routes>
               <Route path="/" element={demoMode?<Navigate to={DEMO_START_PATH} replace/>:<Landing />} />
               <Route path="/pricing" element={<Pricing />} />
@@ -156,6 +160,7 @@ function App() {
               <Route path="/404" element={<NotFound />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
             </LiveBoundary>
           </RoutedErrorBoundary>
           <RoleSwitcher />

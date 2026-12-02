@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
-import { Wordmark } from '@/components/dream';
+import { Wordmark } from '@/components/wordmark';
 import { landingEvent } from '@/lib/landing-analytics';
 import { NAV, ROUTES } from '@/content/landing';
 import { useMediaQuery } from '@/hooks/landing/motion';

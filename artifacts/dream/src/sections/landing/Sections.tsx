@@ -12,7 +12,7 @@ import { Faq } from '@/components/landing/Faq';
 import { useInView, useMediaQuery, useReducedMotion } from '@/hooks/landing/motion';
 
 const Constellation = lazy(() => import('@/components/landing/Constellation'));
-import { Wordmark } from '@/components/dream';
+import { Wordmark } from '@/components/wordmark';
 import {
   FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
   PILOTS, PILOT_LOGOS, PREVIEW_NOTICE, PRICING, ROUTES, STATEMENT, STATEMENT_EYEBROW, STEPS, WHY, showStat,

@@ -6,8 +6,10 @@ import {chromium} from '../../src/server/node_modules/playwright/index.mjs';
 const out='generated-artifacts/landing-complete';
 await mkdir(out,{recursive:true});
 const baseline=JSON.parse(await readFile('scripts/fixtures/landing-phase-one-baseline.json','utf8'));
+const approvedLoading=JSON.parse(await readFile('scripts/fixtures/startup-loading-baseline.json','utf8'));
 for(const [file,hash] of Object.entries(baseline.hashes)){
-  assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'),hash,`Out-of-scope change: ${file}`);
+  const expected=file==='artifacts/dream/src/App.tsx'?approvedLoading.appHash:approvedLoading.sourceHashes[file]??hash;
+  assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'),expected,`Unapproved source change: ${file}`);
 }
 const browser=await chromium.launch({executablePath:'/repl/tools/bin/chromium',args:['--no-sandbox']});
 const errors=[],results=[],events=[];
@@ -173,6 +175,6 @@ try{
   const names=[...new Set(events.map(event=>event.name))];
   for(const name of ['cta_click','howitworks_step_view','howitworks_dot_click','statement_complete','pricing_fit_select','video_play','faq_open','quote_nav'])
     assert(names.includes(name),`Event not emitted: ${name}`);
-  const report={results,browserErrors:errors,eventNames:names,deepLinkedFaq:true,sharedFilesAndOtherPageStylesUnchanged:true};
+  const report={results,browserErrors:errors,eventNames:names,deepLinkedFaq:true,protectedSourcesAndOtherPageStylesUnchanged:true};
   await writeFile(`${out}/report.json`,JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
 }finally{await browser.close();}

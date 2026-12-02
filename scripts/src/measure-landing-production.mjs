@@ -29,13 +29,23 @@ try{
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const page=await context.newPage();
   const session=await context.newCDPSession(page);
+  await session.send('Performance.enable');
+  const profiling=process.argv.includes('--profile');
+  if(profiling){
+    await session.send('Profiler.enable');
+    await session.send('Profiler.setSamplingInterval',{interval:10000});
+    await session.send('Profiler.start');
+  }
   await session.send('Network.enable');
   await session.send('Network.setCacheDisabled',{cacheDisabled:true});
   await session.send('Network.emulateNetworkConditions',{offline:false,latency:150,
     downloadThroughput:1.6*1024*1024/8,uploadThroughput:750*1024/8,connectionType:'cellular4g'});
-  await session.send('Emulation.setCPUThrottlingRate',{rate:4});
+  await session.send('Emulation.setCPUThrottlingRate',{rate:profiling?1:4});
   await page.addInitScript(()=>{
-    window.__landingMetrics={lcp:0,lcpElement:'',cls:0};
+    window.__landingMetrics={lcp:0,lcpElement:'',cls:0,longTasks:[]};
+    new PerformanceObserver(list=>{
+      for(const entry of list.getEntries())window.__landingMetrics.longTasks.push({start:entry.startTime,duration:entry.duration});
+    }).observe({type:'longtask',buffered:true});
     new PerformanceObserver(list=>{
       const last=list.getEntries().at(-1);
       if(last){window.__landingMetrics.lcp=last.startTime;window.__landingMetrics.lcpElement=last.element?.outerHTML.slice(0,220)??'';}
@@ -58,11 +68,28 @@ try{
       url:r.name.replace(location.origin,''),duration:r.duration,bytes:r.transferSize
     })),
     navigation:performance.getEntriesByType('navigation')[0].toJSON()}));
-  const report={...metrics,profile:{width:390,height:844,rttMs:150,downloadMbps:1.6,cpuSlowdown:4,gzip:true,coldCache:true},
+  const report={...metrics,profile:{width:390,height:844,rttMs:150,downloadMbps:1.6,cpuSlowdown:profiling?1:4,gzip:true,coldCache:true},
     lcpTargetMs:2000,lcpTargetPassed:metrics.lcp>0&&metrics.lcp<2000,
     productionEvidenceSuppressed:true,
     limitations:'Lab timing on a local static build, not a Lighthouse score or a measurement of the published app.'};
+  const runtime=await session.send('Performance.getMetrics');
+  report.runtime=Object.fromEntries(runtime.metrics.filter(m=>/Duration|Count/.test(m.name)).map(m=>[m.name,m.value]));
   await mkdir('generated-artifacts/landing-complete',{recursive:true});
+  if(profiling){
+    const {profile}=await session.send('Profiler.stop');
+    await writeFile('generated-artifacts/landing-complete/startup-cpu-profile.json',JSON.stringify(profile));
+    const totals=new Map();
+    for(let i=0;i<(profile.samples??[]).length;i++){
+      const id=profile.samples[i];
+      totals.set(id,(totals.get(id)??0)+(profile.timeDeltas?.[i]??0));
+    }
+    report.cpuHotspots=profile.nodes.map(node=>({
+      name:node.callFrame.functionName,url:node.callFrame.url.replace(base,''),
+      line:node.callFrame.lineNumber,column:node.callFrame.columnNumber,
+      milliseconds:Math.round((totals.get(node.id)??0)/1000),
+    })).filter(node=>node.milliseconds>5&&node.name!=='(idle)')
+      .sort((a,b)=>b.milliseconds-a.milliseconds).slice(0,16);
+  }
   await page.screenshot({path:'generated-artifacts/landing-complete/production-mobile.png'});
   await writeFile('generated-artifacts/landing-complete/production-metrics.json',JSON.stringify(report,null,2));
   console.log(JSON.stringify(report,null,2));

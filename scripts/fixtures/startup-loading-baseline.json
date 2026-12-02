@@ -1,0 +1,12 @@
+{
+  "appHash": "b3b57639544ea32219dcf279705bba0f483e51fb195fc3b401def0551ec4883d",
+  "routeTreeSha256": "84d7d5c79aed4e615755cedb116005993755faedd49448194cf840aaa7b7c691",
+  "fixtureGenerationSha256": "5be9020da6d31716bda554743d77064a72b66ea76cd3b945ed53b06176d5e104",
+  "sourceHashes": {
+    "artifacts/dream/src/components/dream.tsx": "a1009a040fc4c3f4b153702d0be015158b3a5f6b24a1a6f251a63e69928ef925",
+    "artifacts/dream/src/lib/live/client.ts": "0f9bda58691690454117fece3d06f9abf47098771a45841090980fd74a4984b7",
+    "artifacts/dream/src/pages/Messages.tsx": "7a89d63f60ceec4c2fbb7387c6bc42fd20b5e5d5ce985ec7e540cd46011f54ad"
+  },
+  "originalMainHash": "bc609306513912171d9b2c5a36d0dd30d0838b2fa16a8fb480f9cf83d9599506",
+  "wordmarkHash": "04dd7861acd423e4c7cbd1ad34dbab4aec39e8bc9cc9d002cda493c8133b8e28"
+}

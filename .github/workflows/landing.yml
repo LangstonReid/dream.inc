@@ -1,4 +1,4 @@
-name: Landing page copy
+name: Landing and startup guards
 on:
   pull_request:
     paths:
@@ -6,6 +6,14 @@ on:
       - 'artifacts/dream/src/content/landing.ts'
       - 'artifacts/dream/src/pages/Landing.tsx'
       - 'artifacts/dream/src/lib/landing-analytics.ts'
+      - 'artifacts/dream/src/App.tsx'
+      - 'artifacts/dream/src/Startup.tsx'
+      - 'artifacts/dream/src/main.tsx'
+      - 'artifacts/dream/src/components/wordmark.tsx'
+      - 'artifacts/dream/src/components/dream.tsx'
+      - 'artifacts/dream/src/data/matches.ts'
+      - 'scripts/src/check-startup-equivalence.mjs'
+      - 'scripts/fixtures/startup-loading-baseline.json'
       - 'scripts/src/check-landing-*.mjs'
       - '.github/workflows/landing.yml'
   push:
@@ -15,6 +23,14 @@ on:
       - 'artifacts/dream/src/content/landing.ts'
       - 'artifacts/dream/src/pages/Landing.tsx'
       - 'artifacts/dream/src/lib/landing-analytics.ts'
+      - 'artifacts/dream/src/App.tsx'
+      - 'artifacts/dream/src/Startup.tsx'
+      - 'artifacts/dream/src/main.tsx'
+      - 'artifacts/dream/src/components/wordmark.tsx'
+      - 'artifacts/dream/src/components/dream.tsx'
+      - 'artifacts/dream/src/data/matches.ts'
+      - 'scripts/src/check-startup-equivalence.mjs'
+      - 'scripts/fixtures/startup-loading-baseline.json'
       - 'scripts/src/check-landing-*.mjs'
       - '.github/workflows/landing.yml'
 jobs:
@@ -32,3 +48,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/src/check-landing-copy.mjs
       - run: node scripts/src/check-landing-events.mjs
+      - run: pnpm exec tsx --tsconfig artifacts/dream/tsconfig.json scripts/src/check-startup-equivalence.mjs
+      - run: pnpm exec tsx --tsconfig artifacts/dream/tsconfig.json scripts/src/check-startup-equivalence.mjs --coliving

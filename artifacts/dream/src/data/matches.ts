@@ -5,12 +5,24 @@ import { ME_ID, people, peopleById } from './people';
 import type { Match, MatchStatus, Person } from './types';
 import {tokens,topicsOf} from '@/lib/attendee/text';
 
+// Only fictional seed text is cached. New/private profile text is analysed
+// normally, never retained here. Reusing this pure analysis does not change
+// pair ordering, scores, reasons or seeded introduction IDs.
+const seedTexts = new Set(people.flatMap(person => [person.dream, person.give]));
+const seedEvidence = new Map<string, { words: Set<string>; topics: ReturnType<typeof topicsOf> }>();
+function textEvidence(text: string) {
+  const cached = seedEvidence.get(text);
+  if (cached) return cached;
+  const evidence = { words: new Set(tokens(text)), topics: topicsOf(text) };
+  if (seedTexts.has(text)) seedEvidence.set(text, evidence);
+  return evidence;
+}
+
 export function relevance(a:Pick<Person,'dream'|'give'>,b:Pick<Person,'dream'|'give'>) {
   const direction=(dream:string,give:string)=>{
-    const offer=new Set(tokens(give));
-    const words=[...new Set(tokens(dream))].filter(w=>offer.has(w)).sort();
-    const giveTopics=topicsOf(give);
-    const topics=topicsOf(dream).filter(t=>giveTopics.includes(t));
+    const wanted=textEvidence(dream),offered=textEvidence(give);
+    const words=[...wanted.words].filter(w=>offered.words.has(w)).sort();
+    const topics=wanted.topics.filter(t=>offered.topics.includes(t));
     return {score:Math.min(98,words.length*12+topics.length*20),words,topics};
   };
   const ab=direction(a.dream,b.give),ba=direction(b.dream,a.give);

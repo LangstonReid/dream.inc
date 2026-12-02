@@ -22,3 +22,15 @@ For conflicting visual examples in this brief, prioritise readable contrast and 
 **Why:** The brief simultaneously asks for multiple purple pricing buttons and one primary action per view, and for pale/low-opacity text alongside AA contrast. Those instructions cannot all hold literally.
 
 **How to apply:** Preserve the intended interaction and record the deviation. Do not solve a marketing-only performance target by silently changing shared authentication, routing or product initialisation.
+
+The owner explicitly approved extending the homepage work into shared app
+loading optimisation. This is an exception for loading boundaries and equivalent
+computation, not permission to redesign product pages or change authentication,
+matching results, database behavior or demo tours.
+
+**Why:** The initial cold mobile load target was missed, and the owner chose to
+optimise shared loading rather than retain the homepage-only implementation scope.
+
+**How to apply:** Preserve auth-return capture, cache-clearing behavior, navigation
+history and persistent inbox state. Treat bundle reduction and the measured load
+target as separate results; do not infer a passing load time from a smaller bundle.
