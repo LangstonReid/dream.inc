@@ -16,3 +16,4 @@
 - [Consent privacy boundary](consent-projection-boundary.md) — Check private details inside prose and direct authenticated reads, not only visible contact fields.
 - [Consent success responses](consent-success-responses.md) — A committed void write still needs an explicit JSON acknowledgement; failed rereads are not failed writes.
 - [Event branding authority](event-branding-authority.md) — Keep live event identity canonical and invite links stable; only event-scoped mail uses event logos.
+- [Dependency override precedence](dependency-overrides.md) — Keep vulnerability fixes in the workspace override set; root overrides can replace existing safeguards.
