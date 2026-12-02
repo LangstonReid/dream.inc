@@ -100,18 +100,18 @@ export const WHY = {
   body1:
     'Your members want things, and they can offer things. But nothing connects the two, so networking stays random: people meet whoever is standing nearest.',
   body2: 'We built Dream to match them on purpose, so you see results you can count instead of hoping.',
-  walkEyebrow: 'What you walk away with',
-  walkHeadline: 'Every introduction is made in your name. So is the credit.',
-  walkBullets: [
-    'A record of who met whom, and why',
-    'What your community wants most',
-    'A map of the skills, opportunities, experience, and resources your members can offer each other',
-    'A reason for members to come back',
-    'Members who can point to what their membership gave them',
-    'Opportunities and memories made through you, tracked from first intro to outcome',
-    'A new source of value you can charge for',
-  ],
 };
+
+export const VALUE = {
+  eyebrow: 'WHAT YOU WALK AWAY WITH',
+  headline: 'Every introduction is made in your name. So is the credit.',
+  cards: [
+    { number: '01', icon: 'Users', title: 'Know your community', line: 'See what your members want most, and what they can offer each other.' },
+    { number: '02', icon: 'LineChart', title: 'Prove your value', line: 'Every introduction tracked, from who met whom and why to what came of it.' },
+    { number: '03', icon: 'Repeat', title: 'Keep members coming back', line: 'Members can point to exactly what their membership gave them.' },
+    { number: '04', icon: 'BadgeDollarSign', title: 'Earn more from it', line: 'Matching becomes a member benefit you can charge for.' },
+  ],
+} as const;
 
 export const PILOTS: Pilot[] = [
   {

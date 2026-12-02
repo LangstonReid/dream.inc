@@ -12,9 +12,10 @@ import '@/styles/landing-visuals.css';
 export default function Landing() {
   useLandingMeta();
   return (
-    <div className="lp" data-testid="page-landing">
+    <div data-testid="page-landing">
       <a href="#main" className="lp-skip">Skip to content</a>
       <LandingNav />
+      <div className="lp">
       <main id="main">
         <Hero />
         <Statement />
@@ -28,6 +29,7 @@ export default function Landing() {
         <FinalCta />
       </main>
       <LandingFooter />
+      </div>
     </div>
   );
 }

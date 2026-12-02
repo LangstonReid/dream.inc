@@ -41,16 +41,6 @@ function PilotCard({ p }: { p: Pilot }) {
   );
 }
 
-function WalkBullets() {
-  const reduced = useReducedMotion();
-  const [ref, inView] = useInView<HTMLUListElement>({ threshold: 0.3, once: true });
-  return (
-    <ul ref={ref} className="lp-stagger" data-in={reduced || inView}>
-      {WHY.walkBullets.map((b, i) => <li key={b} style={{ transitionDelay: `${i * 50}ms` }}>{b}</li>)}
-    </ul>
-  );
-}
-
 function Av({ initials, tone }: { initials: string; tone: string }) {
   return <span className="lp-av" style={{ background: `var(--av-${tone})`, color: 'var(--ink)' }}>{initials}</span>;
 }
@@ -124,7 +114,7 @@ export function LogoStrip() {
 export function WhyItMatters() {
   const pilots = PILOTS.filter(showStat);
   return (
-    <section id="customers" className="lp-dark lp-section" aria-labelledby="why-title" data-testid="section-why">
+    <section id="customers" className="lp-dark lp-section lp-why" aria-labelledby="why-title" data-testid="section-why">
       <div className="lp-wrap">
         <div className="lp-why__head">
           <div>
@@ -138,13 +128,6 @@ export function WhyItMatters() {
             {pilots.map((p) => <PilotCard key={p.id} p={p} />)}
           </div>
         )}
-        <div className="lp-walk" data-testid="card-walk-away">
-          <div>
-            <p className="lp-eyebrow">{WHY.walkEyebrow}</p>
-            <h3>{WHY.walkHeadline}</h3>
-          </div>
-          <WalkBullets />
-        </div>
       </div>
     </section>
   );

@@ -5,7 +5,7 @@ description: Scope and standing brand rules from the owner's December 2026 landi
 
 Use `attached_assets/dream-landing-page-replit-spec_1796168825662.md` and its companion `attached_assets/Pasted-Attached-is-dream-landing-page-replit-spec-md-It-is-the_1796168882834.txt` as the latest homepage brief.
 
-The buyer addressed by marketing is the organizer. Members are described in third person and arrive through their organizer's invite. The only direct member CTA on the homepage is the quiet “Have an invite? Open it” link.
+The buyer addressed by marketing is the organizer. Members are described in third person and arrive through their organizer's invite. The later owner-approved shared header supersedes the brief's quiet-invite-only navigation rule.
 
 **Why:** The owner explicitly replaced the previous mixed-audience landing direction with an organizer-first specification and said its brand principles apply to future pages too.
 
@@ -44,3 +44,12 @@ scroll-fill statement. Applying them to the hero was a misunderstanding.
 
 **How to apply:** Scope future passive/revealed colour edits to the statement's
 scroll-fill words. Do not lighten the hero or change the reveal behaviour.
+
+The homepage navigation should match the owner's `/join` header reference, not
+the original landing brief's separate navigation design.
+
+**Why:** The owner explicitly supplied the `/join` banner screenshot and requested
+the same banner/menu above the landing hero.
+
+**How to apply:** Keep the public headers visually consistent without changing
+hero copy or scroll-reveal colours as a side effect of header work.

@@ -2,11 +2,12 @@
   "hashes": {
     "artifacts/dream/src/App.tsx": "79c2feb5fe9895da8f34a4fea39fd849d99b2d54d8a0814b11468724ec01bc4f",
     "artifacts/dream/src/index.css": "37b968e9f8c2de979cffff64993d27d9555ad1545d22290c5bbb5a7713768433",
-    "artifacts/dream/src/components/marketing-shell.tsx": "77f1c9546fc9934a59f40e244829af296318c82288a6527736bcf072922a0df6",
+    "artifacts/dream/src/components/marketing-shell.tsx": "de69dc9148fd1c1f7b93b201f7d89deb0faafda6251f2dc521c12f8ae4d1dcac",
     "artifacts/dream/src/components/dream.tsx": "06c4ff4885be7ccf1d5de9dbcd586e7f73b45e3dd6bbdf48b39f29a7ff2b116b",
-    "artifacts/dream/src/components/role-switcher.tsx": "c0449a4781f4de89832d0c460ee62b2a7f309c1ebee8d5a8bbdf513f7314a307",
+    "artifacts/dream/src/components/role-switcher.tsx": "87cb6bc63f0aa3948d7fa504503dbf0b1cf98edf704c1f46bbf8af0cfb3e39ff",
     "artifacts/dream/public/dream-logo-transparent.png": "2b1ebaa996bb8eb557518abf0cd8000947f7ad35d60e2c0805357aed60189d99"
   },
+  "headerReuseApproval": "Owner requested the landing header match /join. Header and demo button were extracted without changing /join styles; desktop and mobile visual geometry were compared.",
   "pages": {
     "/pricing": {
       "bodyFont": "Inter, system-ui, sans-serif",

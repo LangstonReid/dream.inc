@@ -150,6 +150,7 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 
 /* Dark section */
 .lp-dark { background: var(--night); color: var(--ink-on-night); }
+.lp-why { padding-bottom: 104px; }
 .lp-why__head { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: end; }
 .lp-why__body p { margin: 0; font-size: 17px; line-height: 1.6; }
 .lp-why__body p + p { margin-top: 16px; }
@@ -163,20 +164,13 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 .lp-pilot__stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .lp-pilot__caption { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--night-line); color: var(--ink-on-night-2); font-size: 16px; line-height: 1.55; }
 .lp-pending-strip { margin-top: 64px; padding: 20px 24px; border: 1px dashed var(--night-line); border-radius: var(--r-xl); color: var(--ink-on-night-3); font-size: 14px; }
-.lp-walk { margin-top: 16px; background: var(--night-2); border-radius: var(--r-xl); padding: 40px; display: grid; grid-template-columns: 0.9fr 1.4fr; gap: 48px; }
-.lp-walk h3 { font-family: var(--font-serif); font-weight: 400; font-size: 32px; line-height: 1.15; letter-spacing: -0.4px; color: var(--ink-on-night); margin: 14px 0 0; }
-.lp-walk ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 32px; align-content: start; }
-.lp-walk li { display: flex; gap: 12px; color: var(--ink-on-night-2); font-size: 15.5px; line-height: 1.5; }
-.lp-walk li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--av-lilac); margin-top: 9px; flex-shrink: 0; }
 @media (max-width: 1023px) {
-  .lp-why__head, .lp-walk { grid-template-columns: 1fr; gap: 28px; }
+  .lp-why__head { grid-template-columns: 1fr; gap: 28px; }
 }
 @media (max-width: 767px) {
   .lp-pilots { grid-template-columns: 1fr; }
-  .lp-walk ul { grid-template-columns: 1fr; }
-  .lp-pilot, .lp-walk { padding: 24px; }
+  .lp-pilot { padding: 24px; }
   .lp-pilot__stats dd { font-size: 40px; }
-  .lp-walk h3 { font-size: 26px; }
 }
 
 /* How it works */
@@ -300,11 +294,9 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
   .lp-statement--static { padding-block: 72px; }
 }
 
-/* Why: pilot hover, bullet stagger */
+/* Why: pilot hover */
 .lp-pilot { transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out); }
 .lp-pilot:hover { transform: translateY(-2px); border-color: #6B5C4B; }
-.lp-stagger li { opacity: 0; transform: translateY(8px); transition: opacity 400ms var(--ease-out), transform 400ms var(--ease-out); }
-.lp-stagger[data-in='true'] li { opacity: 1; transform: none; }
 
 /* How it works: sticky split */
 .lp-how__grid { margin-top: 64px; display: grid; grid-template-columns: 44px minmax(0, 4fr) minmax(0, 6fr); gap: 32px; }

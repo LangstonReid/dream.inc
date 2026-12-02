@@ -146,10 +146,10 @@ try{
           'Infinite animation under reduced motion');
       }
       if(width===390){
-        const trigger=page.getByTestId('button-nav-menu');
+        const trigger=page.getByTestId('button-menu');
         await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await trigger.click();
-        await page.getByTestId('sheet-nav-menu').waitFor();await page.keyboard.press('Escape');
-        assert(!await page.getByTestId('sheet-nav-menu').isVisible());
+        await page.getByTestId('marketing-nav-menu').waitFor();await page.keyboard.press('Escape');
+        assert(!await page.getByTestId('marketing-nav-menu').isVisible());
         assert(await trigger.evaluate(el=>el===document.activeElement));
       }
       results.push({width,reducedMotion:reduced,layout:true,statement:true,steps:true,pricing:true,carousel:true,video:true,faq:true});
@@ -164,8 +164,8 @@ try{
   await eventually(()=>page.locator('#faq-wrong').evaluate(el=>el.open),'FAQ hash change did not open');
   for(const [url,expected] of Object.entries(baseline.pages)){
     await page.goto('http://localhost:80'+url);await page.locator('h1').first().waitFor();
-    const actual=await page.evaluate(()=>{
-      const body=getComputedStyle(document.body),heading=getComputedStyle(document.querySelector('h1'));
+    const actual=await page.locator('h1').first().evaluate(element=>{
+      const body=getComputedStyle(document.body),heading=getComputedStyle(element);
       return{bodyFont:body.fontFamily,bodyBackground:body.backgroundColor,headingFont:heading.fontFamily,headingSize:heading.fontSize};
     });
     assert.deepEqual(actual,expected,`Styles leaked into ${url}`);

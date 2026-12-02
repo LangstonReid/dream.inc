@@ -77,13 +77,13 @@ try{
     }
     const nav=page.getByTestId('landing-nav');
     if(width===390){
-      const trigger=page.getByTestId('button-nav-menu');
-      await trigger.click();await page.getByTestId('sheet-nav-menu').waitFor();
-      assert(await page.getByTestId('link-sheet-how').isVisible());
+      const trigger=page.getByTestId('button-menu');
+      await trigger.click();await page.getByTestId('marketing-nav-menu').waitFor();
+      assert(await page.getByTestId('link-mobile-product').isVisible());
       await page.keyboard.press('Escape');
-      assert(!await page.getByTestId('sheet-nav-menu').isVisible());
+      assert(!await page.getByTestId('marketing-nav-menu').isVisible());
       assert(await trigger.evaluate(el=>el===document.activeElement),'Focus not restored to menu');
-    }else assert(await nav.getByTestId('link-nav-how').isVisible());
+    }else assert(await nav.getByTestId('link-product').isVisible());
     await page.getByTestId('button-faq-review').click();
     assert.equal(await root.locator('.lp-faq__item[open]').count(),1);
     assert.equal(await page.getByTestId('faq-review').getAttribute('open'),'');
