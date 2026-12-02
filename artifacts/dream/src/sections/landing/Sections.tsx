@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
-import { HeroDemo } from '@/visuals/landing/HeroDemo';
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
+import { HeroLoop } from '@/visuals/landing/HeroLoop';
+import { QuoteCarousel } from '@/components/landing/QuoteCarousel';
+import { Pricing } from '@/components/landing/Pricing';
 import { landingEvent } from '@/lib/landing-analytics';
 import { ScrollFillText } from '@/components/landing/ScrollFillText';
 import { CountUp } from '@/components/landing/CountUp';
 import { LiteYouTube } from '@/components/landing/LiteYouTube';
 import { HowItWorks } from '@/components/landing/HowItWorks';
 import { Faq } from '@/components/landing/Faq';
-import { useInView, useReducedMotion } from '@/hooks/landing/motion';
+import { useInView, useMediaQuery, useReducedMotion } from '@/hooks/landing/motion';
+
+const Constellation = lazy(() => import('@/components/landing/Constellation'));
 import { Wordmark } from '@/components/dream';
 import {
   FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
@@ -64,7 +69,7 @@ export function Hero() {
   return (
     <section className="lp-hero" aria-labelledby="hero-title" data-testid="section-hero">
       <div className="lp-wrap lp-hero__grid">
-        <div className="lp-hero__text">
+        <div className="lp-hero__text lp-enter">
           <p className="lp-eyebrow">{HERO.eyebrow}</p>
           <h1 id="hero-title" className="lp-h1" data-testid="text-hero-title">
             {HERO.h1Lead} <em>{HERO.h1Accent}</em>
@@ -84,7 +89,7 @@ export function Hero() {
             </p>
           )}
         </div>
-        <div className="lp-hero__visual"><HeroDemo still /></div>
+        <div className="lp-hero__visual lp-enter-visual"><HeroLoop /></div>
       </div>
     </section>
   );
@@ -95,14 +100,33 @@ export function Statement() {
 }
 
 export function LogoStrip() {
+  const reduced = useReducedMotion();
+  const small = useMediaQuery('(max-width: 639px)');
+  const rowRef = useRef<HTMLUListElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [paused, setPaused] = useState(false);
+  useLayoutEffect(() => {
+    const el = rowRef.current;
+    if (!el || !small) { setOverflow(false); return; }
+    setOverflow(el.scrollWidth > el.clientWidth + 1);
+  }, [small]);
   if (IS_PRODUCTION && !PILOT_LOGOS.permissionConfirmed) return null;
+  const marquee = small && overflow && !reduced;
+  const items = PILOT_LOGOS.names.map((n) => <li key={n} data-testid={`text-logo-${n.toLowerCase().replace(/\W/g, '')}`}>{n}</li>);
   return (
-    <section className="lp-logos" aria-labelledby="logos-title" data-testid="section-logos">
+    <section className="lp-logos" aria-labelledby="logos-title" data-testid="section-logos" data-mode={marquee ? 'marquee' : 'static'}>
       <div className="lp-wrap">
         <h2 id="logos-title" className="lp-eyebrow">{PILOT_LOGOS.eyebrow}</h2>
-        <ul>
-          {PILOT_LOGOS.names.map((n) => <li key={n} data-testid={`text-logo-${n.toLowerCase().replace(/\W/g, '')}`}>{n}</li>)}
-        </ul>
+        {marquee ? (
+          <div className="lp-marquee" data-paused={paused} onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)} onTouchCancel={() => setPaused(false)}>
+            <div className="lp-marquee__track">
+              <ul>{items}</ul>
+              <ul aria-hidden="true">{PILOT_LOGOS.names.map((n) => <li key={n}>{n}</li>)}</ul>
+            </div>
+          </div>
+        ) : (
+          <ul ref={rowRef} className={small ? 'lp-logos__measure' : undefined}>{items}</ul>
+        )}
       </div>
     </section>
   );
@@ -149,51 +173,13 @@ export function FromOrganizer() {
         <h2 id="organizer-title" className="lp-eyebrow">
           {o.eyebrow}<span className="lp-example-tag" data-testid="text-quote-example">{o.exampleLabel}</span>
         </h2>
-        <div className="lp-quote-grid">
-          <figure className="lp-quote">
-            <blockquote data-testid="text-organizer-quote">{o.quote}</blockquote>
-            <figcaption>
-              <span className="lp-av" style={{ background: 'var(--logo-navy)', width: 44, height: 44, fontSize: 16 }} aria-hidden="true">{o.person.initials}</span>
-              <div><strong>{o.person.name}</strong><span>{o.person.role}</span></div>
-            </figcaption>
-            <p className="lp-example-note">{o.exampleNote}</p>
-          </figure>
-          <article className="lp-introcard" data-testid="card-one-introduction">
-            <p className="lp-eyebrow">{o.intro.eyebrow}</p>
-            <span className="lp-avs" style={{ marginTop: 16 }} aria-hidden="true">{o.intro.avatars.map((a) => <Av key={a.initials} {...a} />)}</span>
-            <h3>{o.intro.title}</h3>
-            <p>{o.intro.body}</p>
-            <span className="lp-chip-good">{o.intro.chip}</span>
-          </article>
-        </div>
+        <QuoteCarousel />
       </div>
     </section>
   );
 }
 
-export function Pricing() {
-  return (
-    <section id="pricing" className="lp-section" aria-labelledby="pricing-title" data-testid="section-pricing">
-      <div className="lp-wrap">
-        <p className="lp-eyebrow">{PRICING.eyebrow}</p>
-        <h2 id="pricing-title" className="lp-h2">{PRICING.h2}</h2>
-        <div className="lp-plans">
-          {PRICING.plans.map((p) => (
-            <article key={p.id} className="lp-plan" data-testid={`card-plan-${p.id}`}>
-              <h3 className="lp-eyebrow">{p.eyebrow}</h3>
-              <p className="lp-plan__price" data-testid={`text-price-${p.id}`}><span>{p.price}</span><span>{p.cadence}</span></p>
-              <p className="lp-plan__desc">{p.description}</p>
-              <ul>{p.includes.map((i) => <li key={i}>{i}</li>)}</ul>
-              <div className="lp-plan__cta">
-                <Link to={p.href} className="lp-btn lp-btn--primary" data-testid={`button-plan-${p.id}`}>{p.cta}</Link>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+export { Pricing };
 
 export function Founders() {
   return (
@@ -217,7 +203,10 @@ export { Faq };
 export function FinalCta() {
   return (
     <section className="lp-dark lp-final lp-section" aria-labelledby="final-title" data-testid="section-final-cta">
-      <div className="lp-wrap">
+      <div className="lp-final__field" aria-hidden="true">
+        <Suspense fallback={null}><Constellation /></Suspense>
+      </div>
+      <div className="lp-wrap lp-final__content">
         <h2 id="final-title" className="lp-h2">{FINAL_CTA.h2Lead} <em>{FINAL_CTA.h2Accent}</em></h2>
         <div className="lp-final__ctas">
           <Link to={ROUTES.getStarted} className="lp-btn lp-btn--primary" data-lp-primary="on" onClick={ctaClick(FINAL_CTA.primary, 'final')} data-testid="button-final-get-started">{FINAL_CTA.primary}</Link>
