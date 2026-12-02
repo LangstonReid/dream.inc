@@ -32,7 +32,7 @@ export function InviteVisual({ phase = FINAL }: { phase?: number }) {
           <span className="lp-inv__url">{V.link}</span>
           <span className="lp-inv__copy" data-copied={copied}>
             {copied ? <><CheckIcon /> {V.copied}</> : V.copy}
-            <CursorDot x={phase >= 2 ? 6 : 90} y={phase >= 2 ? 4 : 50} visible={phase >= 2 && phase < 5} tap={phase === 4} />
+            <CursorDot x={phase >= 2 ? 0 : 64} y={phase >= 2 ? 0 : 46} visible={phase >= 2 && phase < 5} tap={phase === 4} />
           </span>
           <span className="lp-inv__tip" data-show={phase === 4}>{V.copied}</span>
         </div>

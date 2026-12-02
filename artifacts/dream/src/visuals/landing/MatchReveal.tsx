@@ -26,7 +26,7 @@ export function MatchReveal({ phase = FINAL }: { phase?: number }) {
         <div className="lp-mr__cols">
           <Half p={V.a} />
           <Half p={V.b} resolved={phase >= 2} />
-          <span className="lp-mr__line" data-on={phase >= 1} />
+          <span className="lp-mr__line" data-on={phase >= 1}><i /></span>
         </div>
         <div className="lp-mr__chips">
           {V.signals.map((s, i) => (

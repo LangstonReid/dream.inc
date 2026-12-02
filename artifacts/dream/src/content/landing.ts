@@ -286,7 +286,7 @@ export const FAQ = {
 };
 
 export const FINAL_CTA = {
-  h2Lead: 'Find the introductions',
+  h2Lead: 'Match the dreamers and givers',
   h2Accent: 'already in your room.',
   primary: 'Get started',
   secondary: 'Book a demo',

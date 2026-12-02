@@ -308,21 +308,21 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 .lp-stagger[data-in='true'] li { opacity: 1; transform: none; }
 
 /* How it works: sticky split */
-.lp-how__grid { margin-top: 64px; display: grid; grid-template-columns: 24px minmax(0, 4fr) minmax(0, 6fr); gap: 48px; }
-.lp-how__rail { position: sticky; top: 140px; height: 320px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+.lp-how__grid { margin-top: 64px; display: grid; grid-template-columns: 44px minmax(0, 4fr) minmax(0, 6fr); gap: 32px; }
+.lp-how__rail { position: sticky; top: calc(50dvh - 160px); height: 320px; align-self: start; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
 .lp-how__railtrack { position: absolute; top: 22px; bottom: 22px; left: 50%; width: 2px; margin-left: -1px; background: var(--line); }
 .lp-how__railfill { position: absolute; inset: 0; background: var(--purple); transform: scaleY(0); transform-origin: top; }
 .lp-how__dot { position: relative; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
 .lp-how__dot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--paper); transition: background-color 200ms, border-color 200ms, transform 200ms var(--ease-spring); }
 .lp-how__dot[data-done='true']::before { border-color: var(--purple); background: var(--purple); }
-.lp-how__dot[aria-current='step']::before { transform: scale(1.25); }
+.lp-how__dot[aria-current='step']::before { border-color: var(--purple); background: var(--purple-tint); box-shadow: 0 0 0 3px var(--paper); transform: scale(1.25); }
 .lp-how__dot:focus-visible { outline-offset: 0; border-radius: 50%; }
 .lp-how__steps { list-style: none; margin: 0; padding: 0; }
 .lp-how__step { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; }
 /* Inactive steps use muted ink rather than opacity, so text keeps 4.5:1 contrast. */
 .lp-how__step .lp-h3, .lp-how__step .lp-body { transition: color 300ms var(--ease-out); }
 .lp-how__step[data-active='false'] .lp-h3, .lp-how__step[data-active='false'] .lp-body { color: var(--ink-3); }
-.lp-how__stage { position: sticky; top: 120px; height: calc(100vh - 160px); display: flex; align-items: center; }
+.lp-how__stage { position: sticky; top: 104px; height: calc(100dvh - 208px); align-self: start; display: flex; align-items: center; }
 .lp-how__stageinner { width: 100%; }
 .lp-how__inline { margin-top: 28px; }
 .lp-how__mbar { position: sticky; top: 72px; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 32px; padding: 10px 0; background: var(--paper); transition: top 250ms var(--ease-out); }

@@ -179,3 +179,117 @@
   .lp-vis *, .lp-vis *::before, .lp-vis *::after { transition: none !important; animation: none !important; }
 }
 .lp-vis-skeleton { min-height: 360px; background: linear-gradient(var(--paper-2), var(--paper-2)); }
+
+/* ---------------------------------------------------------------------
+   Step visuals refinement. Scoped to .lp-stepvis so the hero is untouched.
+   Floating panels sit in flow with a controlled overlap, so nothing
+   covers content; layouts respond to their own width via container queries.
+   --------------------------------------------------------------------- */
+.lp-stepvis { container-type: inline-size; width: 100%; }
+.lp-stepvis .lp-vis { padding: 44px 32px 32px; }
+.lp-stepvis .lp-tray__label { top: 16px; right: 20px; line-height: 1; }
+@container (max-width: 520px) { .lp-stepvis .lp-vis { padding: 40px 16px 16px; } .lp-stepvis .lp-tray__label { right: 16px; } }
+
+/* Floats become in-flow cards that overlap the card above by a fixed amount. */
+.lp-stepvis .lp-float { position: relative; inset: auto; margin: -28px 0 0 auto; }
+@container (max-width: 520px) { .lp-stepvis .lp-float { width: 100% !important; margin-top: 12px; } }
+
+/* 01 invite */
+.lp-stepvis .lp-vis--invite { padding-bottom: 32px; }
+.lp-stepvis .lp-frame__url { max-width: 80%; }
+.lp-stepvis .lp-inv__head { padding: 24px 24px 22px; }
+.lp-stepvis .lp-inv__body { padding: 16px 24px 44px; row-gap: 12px; }
+.lp-stepvis .lp-inv__members { flex-wrap: wrap; row-gap: 6px; }
+.lp-stepvis .lp-avs { display: inline-flex; }
+.lp-stepvis .lp-avs .lp-av + .lp-av { margin-left: -8px; box-shadow: 0 0 0 2px var(--card); }
+.lp-stepvis .lp-inv__join { white-space: nowrap; }
+.lp-stepvis .lp-inv__pop { width: min(340px, 88%); margin-right: 20px; }
+.lp-stepvis .lp-inv__field { gap: 10px; }
+.lp-stepvis .lp-inv__url { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.lp-stepvis .lp-inv__copy { flex-shrink: 0; min-width: 78px; justify-content: center; white-space: nowrap; }
+.lp-stepvis .lp-inv__copy .lp-cursor { left: calc(50% - 7px); top: calc(50% - 7px); }
+.lp-stepvis .lp-inv__tip { right: 0; top: -32px; white-space: nowrap; pointer-events: none; }
+@container (max-width: 520px) { .lp-stepvis .lp-inv__pop { margin-right: 0; } .lp-stepvis .lp-inv__body { padding-bottom: 18px; } }
+
+/* 02 phone */
+.lp-stepvis .lp-phone { width: 296px; border-width: 9px; border-radius: 40px; }
+.lp-stepvis .lp-phone__screen { padding: 22px 18px 18px; gap: 12px; }
+.lp-stepvis .lp-phone__org { min-width: 0; }
+.lp-stepvis .lp-phone__logo { flex-shrink: 0; }
+.lp-stepvis .lp-phone__label { margin: 2px 0 -4px; }
+.lp-stepvis .lp-phone__prompt { font-size: 21px; line-height: 1.2; }
+.lp-stepvis .lp-phone__field { min-height: 112px; overflow-wrap: break-word; }
+.lp-stepvis .lp-phone__bg { min-height: 52px; }
+.lp-stepvis .lp-phone__bgtext { gap: 2px; line-height: 1.3; }
+.lp-stepvis .lp-phone__bgtext span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+@media (max-height: 760px) and (min-width: 1024px) {
+  .lp-stepvis .lp-vis--phone { padding-top: 36px; padding-bottom: 20px; }
+  .lp-stepvis .lp-phone__screen { gap: 9px; padding: 18px 16px 14px; }
+  .lp-stepvis .lp-phone__field { min-height: 100px; padding: 10px 12px; }
+}
+
+/* 03 match: connector bridges the two avatars across the divider only, never under text. */
+.lp-stepvis .lp-mr__head { gap: 12px; }
+.lp-stepvis .lp-mr__half { padding: 20px 22px 18px; }
+.lp-stepvis .lp-mr__who > div { min-width: 0; }
+.lp-stepvis .lp-mr__who > div > span { display: block; line-height: 1.35; }
+.lp-stepvis .lp-mr__quote { font-size: 16.5px; line-height: 1.4; }
+.lp-stepvis .lp-mr__ghost { inset: 20px 22px; }
+.lp-stepvis .lp-mr__line { left: calc(50% - 22px); right: auto; width: 44px; top: 37px; opacity: 1; z-index: 2; }
+.lp-stepvis .lp-mr__line i { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--purple); box-shadow: 0 0 0 3px var(--card); }
+.lp-stepvis .lp-mr__chips { padding: 2px 22px 18px; }
+.lp-stepvis .lp-mr__why { padding: 14px 22px; align-items: flex-start; }
+.lp-stepvis .lp-mr__spark { flex-shrink: 0; }
+@container (max-width: 500px) {
+  .lp-stepvis .lp-mr__cols { grid-template-columns: 1fr; }
+  .lp-stepvis .lp-mr__half + .lp-mr__half { border-left: 0; border-top: 1px solid var(--line); }
+  .lp-stepvis .lp-mr__line { display: none; }
+}
+
+/* 04 approve */
+.lp-stepvis .lp-vis--approve { padding-bottom: 32px; }
+.lp-stepvis .lp-aq__bar { flex-wrap: wrap; row-gap: 8px; }
+.lp-stepvis .lp-aq__count { white-space: nowrap; }
+.lp-stepvis .lp-aq__pill { white-space: nowrap; }
+.lp-stepvis .lp-aq__rows { padding: 2px 18px 34px; }
+.lp-stepvis .lp-aq__rows li { align-items: center; gap: 12px; line-height: 1.4; }
+.lp-stepvis .lp-aq__rows li > .lp-fit, .lp-stepvis .lp-aq__declined { flex: 0 0 78px; width: 78px; min-height: 24px; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 11px; line-height: 16px; white-space: nowrap; margin-left: 0; }
+/* Strike that follows wrapped lines. */
+.lp-stepvis .lp-aq__strike { background: linear-gradient(var(--bad), var(--bad)) no-repeat 0 55% / 0 1.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size 300ms var(--ease-out), color 200ms; }
+.lp-stepvis .lp-aq__strike::after { content: none; }
+.lp-stepvis .lp-aq__rows li[data-declined='true'] .lp-aq__strike { background-size: 100% 1.5px; }
+.lp-stepvis .lp-aq__chat { width: min(330px, 88%); margin-right: 16px; }
+.lp-stepvis .lp-aq__chathead > div { min-width: 0; }
+.lp-stepvis .lp-aq__chathead > div > span { display: block; }
+.lp-stepvis .lp-aq__msgs { min-height: 128px; }
+.lp-stepvis .lp-bubble { max-width: 90%; }
+@container (max-width: 520px) { .lp-stepvis .lp-aq__chat { margin-right: 0; } .lp-stepvis .lp-aq__rows { padding-bottom: 4px; } .lp-stepvis .lp-aq__msgs { min-height: 144px; } }
+
+/* 05 report */
+.lp-stepvis .lp-rp { padding: 20px; }
+.lp-stepvis .lp-rp__head { flex-wrap: wrap; }
+.lp-stepvis .lp-rp__head > div { min-width: 0; }
+.lp-stepvis .lp-rp__head strong { line-height: 1.2; margin-bottom: 2px; }
+.lp-stepvis .lp-rp__head .lp-pill-static { flex-shrink: 0; white-space: nowrap; }
+.lp-stepvis .lp-rp__tabs span:not(.lp-rp__ind) { white-space: nowrap; }
+.lp-stepvis .lp-rp__kpi { padding: 12px 12px 11px; min-width: 0; }
+.lp-stepvis .lp-rp__kpi strong { font-size: 26px; white-space: nowrap; }
+.lp-stepvis .lp-rp__kpi span { line-height: 1.3; }
+.lp-stepvis .lp-rp__panels { gap: 8px; }
+.lp-stepvis .lp-rp__panel { min-width: 0; padding: 12px 14px 14px; }
+.lp-stepvis .lp-rp__line { height: 88px; }
+.lp-stepvis .lp-rp__bars { gap: 9px; }
+.lp-stepvis .lp-rp__outcomes span { white-space: normal; line-height: 1.35; }
+@container (max-width: 480px) { .lp-stepvis .lp-rp__kpis { grid-template-columns: 1fr 1fr; } .lp-stepvis .lp-rp__panels { grid-template-columns: 1fr; } }
+
+/* Short desktop viewports: tighten vertical rhythm so the sticky stage fits. */
+@media (max-height: 760px) and (min-width: 1024px) {
+  .lp-stepvis .lp-vis { padding-top: 38px; padding-bottom: 20px; }
+  .lp-stepvis .lp-inv__head { padding: 18px 22px 16px; }
+  .lp-stepvis .lp-inv__name { margin-top: 10px; font-size: 25px; }
+  .lp-stepvis .lp-aq__rows li { padding: 10px 0; }
+  .lp-stepvis .lp-aq__msgs { min-height: 128px; }
+  .lp-stepvis .lp-rp__line { height: 72px; }
+  .lp-stepvis .lp-mr__half { padding-top: 16px; padding-bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-stepvis .lp-aq__strike { transition: none; } }
