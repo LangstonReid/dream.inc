@@ -1,0 +1,60 @@
+/* Landing tokens (spec 5.2). Scoped to the landing root so the app's shared :root stays untouched. */
+.lp {
+  /* Surfaces */
+  --paper: #FBF9F6;
+  --paper-2: #F3EFE8;
+  --paper-3: #F7F4EF;
+  --card: #FFFFFF;
+  --night: #231A10;
+  --night-2: #2F2418;
+  --night-line: #4A3D2E;
+
+  /* Ink */
+  --ink: #1D1107;
+  --ink-2: #40372E;
+  --ink-3: #5E544A;
+  --ink-on-night: #F4EEE5;
+  --ink-on-night-2: #D9CFC2;
+  --ink-on-night-3: #BFB3A3;
+
+  /* Lines */
+  --line: #E8E2D8;
+  --line-2: #E1D9CD;
+  --line-strong: #CFC7BB;
+
+  /* Brand */
+  --purple: #5B3FD6;
+  --purple-ink: #4A31B8;
+  --purple-tint: #EEEAFB;
+  --purple-wash: #F6F3FE;
+  --logo-navy: #2A2350;
+
+  /* Avatar palette */
+  --av-terracotta: #B8835C;
+  --av-sage: #6F8F80;
+  --av-lilac: #8C6FD1;
+  --av-sand: #C9A27E;
+
+  /* Status */
+  --good: #2F5A47;  --good-tint: #E3EFE8;
+  --warn: #7A5A1C;  --warn-tint: #F6ECD8;
+  --bad:  #8C3B2E;
+
+  /* Type */
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Radius */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-xl: 18px; --r-pill: 999px;
+
+  /* Shadow */
+  --shadow-card: 0 12px 30px rgba(29, 17, 7, 0.08);
+  --shadow-float: 0 18px 40px rgba(29, 17, 7, 0.14);
+  --shadow-hero: 0 30px 70px rgba(29, 17, 7, 0.12);
+
+  /* Motion (reserved for later phases) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 200ms; --dur: 300ms; --dur-slow: 600ms;
+}
