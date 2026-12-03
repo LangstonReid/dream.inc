@@ -92,7 +92,8 @@ export const STATEMENT =
   "Dream matches the people in your organization's network, event, or membership club based on specific skills, opportunities, and physical things they can offer each other. Then dream facilitates the introduction.";
 
 // Owner approved the pilot names displayed on the landing page.
-export const PILOT_LOGOS = { eyebrow: 'Piloted with', names: ['EF', 'KINN', 'Najoh.ai', 'USC'], permissionConfirmed: true };
+export const ENTREPRENEURS_FIRST = { name: 'Entrepreneurs First', href: 'https://joinef.com' } as const;
+export const PILOT_LOGOS = { eyebrow: 'Piloted with', names: [ENTREPRENEURS_FIRST.name, 'KINN', 'Najoh.ai', 'USC'], permissionConfirmed: true };
 
 export const WHY = {
   eyebrow: 'Why it matters',
@@ -116,19 +117,19 @@ export const VALUE = {
 export const PILOTS: Pilot[] = [
   {
     id: 'ef',
-    eyebrow: 'EF demo · 2026',
+    eyebrow: 'Entrepreneurs First demo · 2026',
     // Displayed figures and caption confirmed by the owner.
     stats: [
       { value: 37, label: 'sign-ups' },
       { value: 12, label: 'matches' },
       { value: 12, label: 'intros accepted' },
     ],
-    caption: 'Dream opened doors for EF founders that the program could never have arranged by hand.',
+    caption: 'Dream opened doors for Entrepreneurs First founders that the program could never have arranged by hand.',
     verified: true,
   },
   {
     id: 'mv',
-    eyebrow: "Martha's Vineyard pool party · 2026",
+    eyebrow: "Martha's Vineyard Executive Member's Club · 2026",
     // Displayed figures and caption confirmed by the owner.
     stats: [
       { value: 67, label: 'sign-ups' },

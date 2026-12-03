@@ -90,7 +90,7 @@ export function QuoteCarousel() {
               data-testid={`slide-quote-${i + 1}`}
             >
               <figure className="lp-quote">
-                <blockquote data-testid={`text-quote-${i + 1}`}>{s.quote}</blockquote>
+                <blockquote data-testid={`text-quote-${i + 1}`}>“{s.quote}”</blockquote>
                 <figcaption>
                   <span className="lp-av" style={{ background: 'var(--logo-navy)', color: '#FFFFFF', width: 44, height: 44, fontSize: 16 }} aria-hidden="true">{s.person.initials}</span>
                   <div><strong>{s.person.name}</strong><span>{s.person.role}</span></div>

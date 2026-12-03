@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
 import { HeroLoop } from '@/visuals/landing/HeroLoop';
 import { QuoteCarousel } from '@/components/landing/QuoteCarousel';
 import { Pricing } from '@/components/landing/Pricing';
@@ -14,19 +14,32 @@ import { useInView, useMediaQuery, useReducedMotion } from '@/hooks/landing/moti
 const Constellation = lazy(() => import('@/components/landing/Constellation'));
 import { Wordmark } from '@/components/wordmark';
 import {
-  FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
+  ENTREPRENEURS_FIRST, FAQ, FINAL_CTA, FOOTER, FOUNDERS, HERO, HERO_PROOF, HOW, IS_PRODUCTION, ORGANIZER,
   PILOTS, PILOT_LOGOS, PRICING, ROUTES, STATEMENT, STATEMENT_EYEBROW, STEPS, WHY, showStat,
   type Pilot,
 } from '@/content/landing';
 
 export const ctaClick = (label: string, location: string) => () => landingEvent('cta_click', { label, location });
 
+function PilotText({ text, tabIndex }: { text: string; tabIndex?: number }) {
+  return text.split(ENTREPRENEURS_FIRST.name).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <a className="lp-partner-link" href={ENTREPRENEURS_FIRST.href} target="_blank" rel="noopener noreferrer" tabIndex={tabIndex}>
+          {ENTREPRENEURS_FIRST.name}
+        </a>
+      )}
+      {part}
+    </Fragment>
+  ));
+}
+
 function PilotCard({ p }: { p: Pilot }) {
   const [ref, inView] = useInView<HTMLElement>({ threshold: 0.4, once: true });
   return (
     <article ref={ref} className="lp-pilot" data-testid={`card-pilot-${p.id}`}>
       <p className="lp-eyebrow">
-        {p.eyebrow}
+        <PilotText text={p.eyebrow} />
       </p>
       <dl className="lp-pilot__stats">
         {p.stats.map((st, i) => (
@@ -36,7 +49,7 @@ function PilotCard({ p }: { p: Pilot }) {
           </div>
         ))}
       </dl>
-      <p className="lp-pilot__caption">{p.caption}</p>
+      <p className="lp-pilot__caption"><PilotText text={p.caption} /></p>
     </article>
   );
 }
@@ -91,16 +104,16 @@ export function LogoStrip() {
   }, [small]);
   if (IS_PRODUCTION && !PILOT_LOGOS.permissionConfirmed) return null;
   const marquee = small && overflow && !reduced;
-  const items = PILOT_LOGOS.names.map((n) => <li key={n} data-testid={`text-logo-${n.toLowerCase().replace(/\W/g, '')}`}>{n}</li>);
+  const items = PILOT_LOGOS.names.map((n) => <li key={n} data-testid={`text-logo-${n.toLowerCase().replace(/\W/g, '')}`}><PilotText text={n} /></li>);
   return (
     <section className="lp-logos" aria-labelledby="logos-title" data-testid="section-logos" data-mode={marquee ? 'marquee' : 'static'}>
       <div className="lp-wrap">
         <h2 id="logos-title" className="lp-eyebrow">{PILOT_LOGOS.eyebrow}</h2>
         {marquee ? (
-          <div className="lp-marquee" data-paused={paused} onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)} onTouchCancel={() => setPaused(false)}>
+          <div className="lp-marquee" data-paused={paused} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)} onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)} onTouchCancel={() => setPaused(false)}>
             <div className="lp-marquee__track">
               <ul>{items}</ul>
-              <ul aria-hidden="true">{PILOT_LOGOS.names.map((n) => <li key={n}>{n}</li>)}</ul>
+              <ul aria-hidden="true">{PILOT_LOGOS.names.map((n) => <li key={n}><PilotText text={n} tabIndex={-1} /></li>)}</ul>
             </div>
           </div>
         ) : (

@@ -142,7 +142,8 @@ body:has([data-testid="page-landing"]) [data-testid="button-open-demo"] { displa
 /* Logo strip */
 .lp-logos { border-block: 1px solid var(--line); padding-block: 32px; text-align: center; }
 .lp-logos ul { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 56px; }
-.lp-logos li { font-family: var(--font-serif); font-size: 28px; line-height: 1; letter-spacing: -0.4px; color: var(--ink-2); opacity: 0.7; }
+.lp-logos li { font-family: var(--font-serif); font-size: 28px; line-height: 1; letter-spacing: -0.4px; color: var(--ink-2); opacity: 0.7; white-space: nowrap; }
+.lp a.lp-partner-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .lp-logos li:nth-child(2) { font-family: var(--font-sans); font-weight: 600; letter-spacing: 3px; font-size: 22px; }
 .lp-logos li:nth-child(3) { font-family: var(--font-mono); font-size: 22px; letter-spacing: 0; }
 .lp-logos li:nth-child(4) { font-family: var(--font-sans); font-weight: 600; letter-spacing: 1px; font-size: 24px; }
