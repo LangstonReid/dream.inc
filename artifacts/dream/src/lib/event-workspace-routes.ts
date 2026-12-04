@@ -35,6 +35,6 @@ export function eventWorkspaceSectionFromTab(tab: string | null): EventWorkspace
 
 export function eventWorkspaceTitle(section: EventWorkspaceSection): string {
   return section === 'dashboard'
-    ? 'Dashboard'
+    ? 'Members'
     : section[0].toUpperCase() + section.slice(1);
 }

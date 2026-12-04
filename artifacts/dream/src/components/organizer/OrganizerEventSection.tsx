@@ -1,4 +1,4 @@
-import { BarChart3, LayoutDashboard, Settings2, UsersRound } from 'lucide-react';
+import { BarChart3, Settings2, Users, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EventMark } from '@/components/dream';
 import type { DreamEvent } from '@/data/types';
@@ -21,7 +21,7 @@ export interface OrganizerEventSectionProps {
 }
 
 const SECTIONS = [
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', Icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Members', shortLabel: 'Members', Icon: Users },
   { id: 'matches', label: 'Matches', shortLabel: 'Matches', Icon: UsersRound },
   { id: 'analytics', label: 'Analytics', shortLabel: 'Analytics', Icon: BarChart3 },
   { id: 'settings', label: 'Settings', shortLabel: 'Settings', Icon: Settings2 },
@@ -29,7 +29,7 @@ const SECTIONS = [
   id: OrganizerEventSectionKey;
   label: string;
   shortLabel: string;
-  Icon: typeof LayoutDashboard;
+  Icon: typeof Users;
 }>;
 
 export function OrganizerEventSection({
@@ -49,38 +49,35 @@ export function OrganizerEventSection({
       className="w-full min-w-0"
       data-testid="organizer-event-section"
     >
-      <div className="rounded-2xl border border-line bg-paper-2 p-2.5 sm:p-3">
-        <p className="eyebrow hidden px-2 pb-2 pt-1 lg:block">Current event</p>
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-card-surface px-2.5 py-2 lg:bg-transparent lg:px-2 lg:py-1">
-          <EventMark event={selectedEvent} size={34} />
-          <div className="min-w-0 flex-1">
-            <p className="eyebrow text-[10px] leading-tight lg:hidden">Current event</p>
-            <p className="truncate text-sm font-medium leading-tight text-ink" title={selectedEvent.name}>
+      <Select value={selectedEvent.id} onValueChange={onEventSelect} disabled={events.length < 2}>
+        <SelectTrigger
+          className="h-16 w-full min-w-0 rounded-2xl border-line bg-card-surface px-3 text-left shadow-sm transition-colors hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent sm:px-4"
+          aria-label={`Change event. Current event: ${selectedEvent.name}`}
+          data-testid="button-change-event"
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-3">
+            <EventMark event={selectedEvent} size={40} />
+            <span className="min-w-0 truncate text-left text-[15px] font-medium text-ink" title={selectedEvent.name}>
               {selectedEvent.name}
-            </p>
-            <p className="mt-0.5 truncate text-xs text-ink-muted">{selectedEvent.kind}</p>
-          </div>
-          <Select value={selectedEvent.id} onValueChange={onEventSelect} disabled={events.length < 2}>
-            <SelectTrigger
-              className="h-10 w-10 shrink-0 justify-center rounded-full border-line bg-paper px-0 focus-visible:ring-2 focus-visible:ring-accent lg:h-9 lg:w-auto lg:justify-between lg:rounded-md lg:px-3"
-              aria-label={`Choose event. Current event: ${selectedEvent.name}`}
-            >
-              <span className="sr-only lg:not-sr-only lg:mr-2">Switch</span>
-              <SelectValue className="sr-only lg:not-sr-only" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {events.map((event) => (
-                <SelectItem key={event.id} value={event.id} textValue={event.name}>
-                  <span className="block max-w-[min(20rem,70vw)] truncate" title={event.name}>
-                    {event.name}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            </span>
+          </span>
+          <SelectValue className="sr-only" />
+        </SelectTrigger>
+        <SelectContent
+          align="start"
+          className="w-[min(320px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)]"
+        >
+          {events.map((event) => (
+            <SelectItem key={event.id} value={event.id} textValue={event.name}>
+              <span className="block max-w-[min(18rem,calc(100vw-4rem))] truncate" title={event.name}>
+                {event.name}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
-        <nav aria-label={`${selectedEvent.name} sections`} className="mt-2 grid grid-cols-4 gap-1 lg:mt-3 lg:grid-cols-1 lg:gap-1">
+      <nav aria-label={`${selectedEvent.name} sections`} className="mt-2 grid grid-cols-4 gap-1 lg:mt-3 lg:grid-cols-1 lg:gap-1">
           {SECTIONS.map(({ id, label, shortLabel, Icon }) => {
             const isActive = activeSection === id;
             return (
@@ -99,8 +96,7 @@ export function OrganizerEventSection({
               </Link>
             );
           })}
-        </nav>
-      </div>
+      </nav>
     </section>
   );
 }

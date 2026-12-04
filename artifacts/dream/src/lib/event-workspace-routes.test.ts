@@ -37,6 +37,6 @@ test('workspace page headings use the same section names as navigation', () => {
   assert.deepEqual(
     ['dashboard', 'matches', 'analytics', 'settings'].map((section) =>
       eventWorkspaceTitle(section as 'dashboard' | 'matches' | 'analytics' | 'settings')),
-    ['Dashboard', 'Matches', 'Analytics', 'Settings'],
+    ['Members', 'Matches', 'Analytics', 'Settings'],
   );
 });
