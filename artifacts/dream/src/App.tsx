@@ -12,6 +12,7 @@ import Pricing from '@/pages/Pricing';
 import Messages, { MessagesIndex, MessagesThread } from '@/pages/Messages';
 import {CommunicationModeration} from '@/components/communication-moderation';
 import { liveEnabled } from '@/lib/live/client';
+import { eventWorkspacePath } from '@/lib/event-workspace-routes';
 import LiveSignIn from '@/pages/LiveSignIn';
 import AuthCallback from '@/pages/AuthCallback';
 import AttendeeEmailLink from '@/pages/AttendeeEmailLink';
@@ -113,7 +114,12 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 function OrganizerHome() {
   const { state } = useStore();
   const event = defaultOrganizerEvent(state);
-  return <Navigate to={event ? `/org/events/${event.id}?tab=people` : '/org/events/new'} replace />;
+  const destination = event
+    ? liveEnabled && !demoMode
+      ? eventWorkspacePath(event.id, 'dashboard')
+      : `/org/events/${event.id}?tab=people`
+    : '/org/events/new';
+  return <Navigate to={destination} replace />;
 }
 
 function App() {
@@ -153,6 +159,7 @@ function App() {
               <Route path="/org/events" element={<Navigate to="/org" replace />} />
               <Route path="/org/events/new" element={<EventNew />} />
               <Route path="/org/events/:id" element={<EventDetail />} />
+              <Route path="/org/events/:id/:section" element={<EventDetail />} />
               <Route path="/org/billing" element={<Billing />} />
               <Route path="/admin" element={demoAdminHidden ? <Navigate to="/org" replace /> : <Admin />} />
               <Route path="/admin/matching" element={demoAdminHidden ? <Navigate to="/org" replace /> : <AdminMatching />} />

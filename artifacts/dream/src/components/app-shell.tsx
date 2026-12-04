@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BarChart3, CreditCard, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore, type Role } from '@/lib/store';
@@ -10,6 +10,8 @@ import { liveEnabled, requireSupabase } from '@/lib/live/client';
 import { currentAccount } from '@/lib/attendee/account';
 import { demoMode, colivingDemo } from '@/lib/runtime-mode';
 import { ROLE_INFO } from './demo/demo-config';
+import { OrganizerEventSection } from '@/components/organizer/OrganizerEventSection';
+import { eventWorkspacePath, eventWorkspaceSection } from '@/lib/event-workspace-routes';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
 
@@ -40,19 +42,26 @@ const ROLE_LABEL: Record<Role, string> = demoMode
 export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNode; bare?: boolean; hideMobileTabs?: boolean }) {
   const { state, retry } = useStore();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const role = pathname.startsWith('/org') ? 'organizer' : pathname.startsWith('/admin') ? 'admin' : state.role;
   const routeEventId = pathname.match(/^\/org\/events\/([^/]+)/)?.[1];
   const visibleEvents = organizerEvents(state);
-  const currentEventId = routeEventId && visibleEvents.some((event) => event.id === routeEventId)
+  const currentEventId = routeEventId && routeEventId !== 'new' && visibleEvents.some((event) => event.id === routeEventId)
     ? routeEventId
     : defaultOrganizerEvent(state)?.id;
+  const liveOrganizer = liveEnabled && !demoMode && role === 'organizer';
+  const activeEventSection = eventWorkspaceSection(pathname);
   const allItems = role === 'organizer'
     ? NAV.organizer.map((item) => item.label === 'Dashboard' ? { ...item, to: currentEventId ? `/org/events/${currentEventId}?tab=people` : '/org' } : item)
     : NAV[role];
+  const globalItems = liveOrganizer
+    ? allItems.filter((item) => item.label !== 'Dashboard').map((item) =>
+      item.label === 'Analytics' ? { ...item, label: 'Organization analytics' } : item)
+    : allItems;
   const items = liveEnabled ? [
-    ...allItems,
+    ...globalItems,
     ...(role === 'organizer' ? [{to:'/org/moderation',label:'Member reports',icon:MessageCircle}] : []),
-  ] : allItems;
+  ] : globalItems;
   const unread = getThreads(state).filter((t) => t.unread).length;
   const isActive = (it: NavItem) => {
     const path = it.to.split('?')[0];
@@ -75,7 +84,19 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
           <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} />
           <p className="eyebrow mt-3" data-testid="text-shell-role">{demoMode ? 'Viewing as ' : ''}<span className={demoMode ? 'demo-role-tag' : undefined}>{ROLE_LABEL[role]}</span></p>
         </div>
-        <nav className="mt-8 flex flex-col gap-1" aria-label="App">
+        {liveOrganizer && currentEventId && (
+          <div className="mt-6 px-1">
+            <OrganizerEventSection
+              events={visibleEvents}
+              selectedEventId={currentEventId}
+              activeSection={activeEventSection}
+              onEventSelect={(eventId) => navigate(eventWorkspacePath(eventId, activeEventSection ?? 'dashboard'))}
+              sectionHref={eventWorkspacePath}
+            />
+          </div>
+        )}
+        {liveOrganizer && <p className="eyebrow mt-6 px-3">Organization</p>}
+        <nav className={`${liveOrganizer ? 'mt-2' : 'mt-8'} flex flex-col gap-1`} aria-label={liveOrganizer ? 'Organization' : 'App'}>
           {items.map((it) => (
             <Link key={it.to} to={it.to} className="navlink" data-active={isActive(it) ? 'true' : 'false'} data-testid={`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`} data-tour={demoMode?`nav-${it.label.toLowerCase().replace(/\s+/g, '-')}`:undefined}>
               <it.icon size={17} strokeWidth={1.6} />
@@ -84,7 +105,7 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
             </Link>
           ))}
         </nav>
-        {role !== 'attendee' && (
+        {role !== 'attendee' && !liveOrganizer && (
           <div className="mt-8">
             <p className="eyebrow px-3">{colivingDemo?'Communities':'Events'}</p>
             <div className="mt-2 flex flex-col gap-1">
@@ -111,6 +132,18 @@ export function AppShell({ children, bare, hideMobileTabs }: { children: ReactNo
         <Wordmark to={role === 'attendee' ? '/home' : role === 'organizer' ? '/org' : '/admin'} className="text-[24px]" />
         {liveEnabled ? <button className="tlink text-sm" onClick={() => void signOut()}>Sign out</button> : <span className={cn('eyebrow', demoMode && 'demo-role-tag')}>{ROLE_LABEL[role]}</span>}
       </header>
+
+      {liveOrganizer && currentEventId && (
+        <div className="sticky top-14 z-20 border-b border-line bg-paper px-4 py-2 lg:hidden">
+          <OrganizerEventSection
+            events={visibleEvents}
+            selectedEventId={currentEventId}
+            activeSection={activeEventSection}
+            onEventSelect={(eventId) => navigate(eventWorkspacePath(eventId, activeEventSection ?? 'dashboard'))}
+            sectionHref={eventWorkspacePath}
+          />
+        </div>
+      )}
 
       <main data-tour="page" className={cn(bare ? '' : 'mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-12 lg:py-12', !hideMobileTabs && !bare && 'pb-32 lg:pb-12')}>{children}</main>
 

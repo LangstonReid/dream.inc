@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Copy, Eye, MoreHorizontal, RotateCw, Search, UserMinus, UserPlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useCommunityMembers, type MemberProfile } from '@/lib/community-members';
@@ -26,6 +26,13 @@ import { liveEnabled } from '@/lib/live/client';
 import { useLiveRoomMatches } from '@/lib/live/matches';
 import type { OrganizerMatch } from '@/lib/live/organizer-matching';
 import { displayScore } from '@/lib/display-score';
+import {
+  EVENT_WORKSPACE_SECTIONS,
+  eventWorkspacePath,
+  eventWorkspaceSectionFromTab,
+  eventWorkspaceTitle,
+  type EventWorkspaceSection,
+} from '@/lib/event-workspace-routes';
 
 type Tab = 'people' | 'matches' | 'analytics' | 'settings';
 import { InlineDemoInfo } from '@/components/demo/inline-info';
@@ -561,12 +568,23 @@ function Settings({ ev }: { ev: DreamEvent }) {
 }
 
 export default function EventDetail() {
-  const { id } = useParams();
+  const { id, section: routeSection } = useParams();
   const [params, setParams] = useSearchParams();
   const { state } = useStore();
   const ev = getEvent(state, id);
   const requestedTab = params.get('tab');
-  const tab: Tab = (['people', 'matches', 'analytics', 'settings'] as const).includes(requestedTab as Tab)
+  const liveWorkspace = liveEnabled && !demoMode;
+  const activeSection = EVENT_WORKSPACE_SECTIONS.find((section) => section === routeSection) ?? null;
+  const legacySection = eventWorkspaceSectionFromTab(requestedTab);
+  const sectionToTab: Record<EventWorkspaceSection, Tab> = {
+    dashboard: 'people',
+    matches: 'matches',
+    analytics: 'analytics',
+    settings: 'settings',
+  };
+  const tab: Tab = liveWorkspace && activeSection
+    ? sectionToTab[activeSection]
+    : (['people', 'matches', 'analytics', 'settings'] as const).includes(requestedTab as Tab)
     ? requestedTab as Tab
     : 'people';
   const ppl = useMemo(() => (ev ? eventPeople(ev.id, state) : []), [ev, state]);
@@ -579,6 +597,10 @@ export default function EventDetail() {
         <EmptyState sentence="That event does not exist, or it was removed." action={{ label: 'Back to dashboard', to: '/org' }} />
       </AppShell>
     );
+  }
+
+  if (liveWorkspace && !activeSection) {
+    return <Navigate to={eventWorkspacePath(ev.id, legacySection)} replace />;
   }
 
   const tabs: { id: Tab; label: string }[] = [
@@ -602,25 +624,37 @@ export default function EventDetail() {
           </div>
           <EventJoinLink ev={ev} />
         </div>
-        <div role="tablist" className="no-scrollbar -mx-6 mt-8 flex gap-1 overflow-x-auto border-b border-line px-6 lg:mx-0 lg:px-0">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setParams({ tab: t.id }, { replace: true })}
-              className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
-              data-testid={`tab-event-${t.id}`}
-              data-tour={demoMode?`tab-${t.id}`:undefined}
-            >
-              {t.label}
-              {t.id === 'people' && <PeopleCount ev={ev} ppl={ppl} />}
-              {t.id === 'matches' && (!liveEnabled || live.scope) && <span className="ml-1.5 opacity-60">{
-                (liveEnabled ? live.matches : ms).filter(m => colivingDemo ? m.status==='accepted'||(m.status==='pending'&&m.score>=ev.strictness) : m.status==='pending'&&(liveEnabled?!m.filled:m.score>=ev.strictness)).length
-              }</span>}
-            </button>
-          ))}
-        </div>
+        {liveWorkspace && activeSection ? (
+          <section className="mt-8 flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="eyebrow">Event workspace</p>
+              <h2 className="h3 mt-1">{eventWorkspaceTitle(activeSection)}</h2>
+            </div>
+            <p className="max-w-[520px] rounded-xl border border-line bg-paper-2 px-4 py-3 text-[13px] leading-relaxed text-ink-muted">
+              You’re viewing <span className="font-medium text-ink">{ev.name}</span>. Everything on this page is for this event.
+            </p>
+          </section>
+        ) : (
+          <div role="tablist" className="no-scrollbar -mx-6 mt-8 flex gap-1 overflow-x-auto border-b border-line px-6 lg:mx-0 lg:px-0">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setParams({ tab: t.id }, { replace: true })}
+                className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', tab === t.id ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
+                data-testid={`tab-event-${t.id}`}
+                data-tour={demoMode?`tab-${t.id}`:undefined}
+              >
+                {t.label}
+                {t.id === 'people' && <PeopleCount ev={ev} ppl={ppl} />}
+                {t.id === 'matches' && (!liveEnabled || live.scope) && <span className="ml-1.5 opacity-60">{
+                  (liveEnabled ? live.matches : ms).filter(m => colivingDemo ? m.status==='accepted'||(m.status==='pending'&&m.score>=ev.strictness) : m.status==='pending'&&(liveEnabled?!m.filled:m.score>=ev.strictness)).length
+                }</span>}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-8">
           {tab === 'people' && <People ev={ev} ppl={ppl}
             suggested={ms.filter(m=>m.status==='accepted'||(m.status==='pending'&&m.score>=ev.strictness)).length}
