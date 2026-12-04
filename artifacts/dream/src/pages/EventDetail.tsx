@@ -498,8 +498,8 @@ function Matches({ ev, ppl, ms:demoMatches, live }: { ev: DreamEvent; ppl: Perso
   );
 }
 
-/* ---------------- Settings ---------------- */
-function Settings({ ev }: { ev: DreamEvent }) {
+/* ---------------- Event details ---------------- */
+function SettingsDetails({ ev }: { ev: DreamEvent }) {
   const { update, state } = useStore();
   const { toast } = useToast();
   const [strict, setStrict] = useState(ev.strictness);
@@ -563,6 +563,83 @@ function Settings({ ev }: { ev: DreamEvent }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function EventBilling({ ev }: { ev: DreamEvent }) {
+  return (
+    <section className="card p-6 sm:p-8" data-testid="event-billing-panel">
+      <p className="eyebrow">Billing for this event</p>
+      <h3 className="h3 mt-2">{ev.name}</h3>
+      <div className="mt-6 rounded-2xl border border-line bg-paper-2 p-5">
+        <p className="eyebrow">Current billing status</p>
+        <p className="mt-2 text-[18px] font-medium text-ink">Free pilot</p>
+        <p className="mt-2 text-[14px] leading-relaxed text-ink-muted">
+          Billing is not set up for this event yet. Your pilot is free. Charges and invoices will appear here once billing is configured.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Settings({ ev }: { ev: DreamEvent }) {
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get('settingsTab') === 'billing' ? 'billing' : 'details';
+
+  const selectTab = (tab: 'details' | 'billing') => {
+    const next = new URLSearchParams(params);
+    if (tab === 'details') next.delete('settingsTab');
+    else next.set('settingsTab', tab);
+    setParams(next);
+  };
+
+  return (
+    <div>
+      <div role="tablist" aria-label="Event settings" className="no-scrollbar -mx-6 flex gap-1 overflow-x-auto border-b border-line px-6 lg:mx-0 lg:px-0">
+        <button
+          type="button"
+          role="tab"
+          id="event-settings-details-tab"
+          aria-selected={activeTab === 'details'}
+          aria-controls="event-settings-details-panel"
+          onClick={() => selectTab('details')}
+          className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', activeTab === 'details' ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
+          data-testid="tab-event-settings-details"
+        >
+          Event details
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="event-settings-billing-tab"
+          aria-selected={activeTab === 'billing'}
+          aria-controls="event-settings-billing-panel"
+          onClick={() => selectTab('billing')}
+          className={cn('-mb-px min-h-[48px] shrink-0 border-b-2 px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent', activeTab === 'billing' ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink')}
+          data-testid="tab-event-settings-billing"
+        >
+          Billing
+        </button>
+      </div>
+      <div
+        id="event-settings-details-panel"
+        role="tabpanel"
+        aria-labelledby="event-settings-details-tab"
+        hidden={activeTab !== 'details'}
+        className="pt-8"
+      >
+        <SettingsDetails ev={ev} />
+      </div>
+      <div
+        id="event-settings-billing-panel"
+        role="tabpanel"
+        aria-labelledby="event-settings-billing-tab"
+        hidden={activeTab !== 'billing'}
+        className="pt-8"
+      >
+        <EventBilling ev={ev} />
+      </div>
     </div>
   );
 }

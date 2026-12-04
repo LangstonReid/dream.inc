@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, CreditCard, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Home, LayoutGrid, MessageCircle, Plus, Shuffle, Sparkle, User, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore, type Role } from '@/lib/store';
 import { defaultOrganizerEvent, getThreads, organizerEvents } from '@/lib/selectors';
@@ -26,7 +26,6 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/org/events/e1', label: 'Dashboard', icon: LayoutGrid },
     { to: '/org/analytics', label: 'Analytics', icon: BarChart3, exact: true },
     { to: '/org/events/new', label: colivingDemo?'New community':'New event', icon: Plus, exact: true },
-    { to: '/org/billing', label: 'Billing', icon: CreditCard },
   ],
   admin: [
     { to: '/admin', label: 'Overview', icon: LayoutGrid, exact: true },
