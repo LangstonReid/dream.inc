@@ -1,6 +1,5 @@
 import { BarChart3, Settings2, Users, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { EventMark } from '@/components/dream';
 import type { DreamEvent } from '@/data/types';
 import {
   Select,
@@ -51,15 +50,15 @@ export function OrganizerEventSection({
     >
       <Select value={selectedEvent.id} onValueChange={onEventSelect} disabled={events.length < 2}>
         <SelectTrigger
-          className="h-16 w-full min-w-0 rounded-2xl border-line bg-card-surface px-3 text-left shadow-sm transition-colors hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent sm:px-4"
+          className="h-12 w-full min-w-0 gap-2 rounded-xl border-line bg-card-surface px-3 text-left text-sm font-medium shadow-sm transition-colors hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent"
           aria-label={`Change event. Current event: ${selectedEvent.name}`}
           data-testid="button-change-event"
         >
-          <span className="flex min-w-0 flex-1 items-center gap-3">
-            <EventMark event={selectedEvent} size={40} />
-            <span className="min-w-0 truncate text-left text-[15px] font-medium text-ink" title={selectedEvent.name}>
-              {selectedEvent.name}
-            </span>
+          <span
+            className="min-w-0 flex-1 truncate text-left text-ink"
+            title={selectedEvent.name}
+          >
+            {selectedEvent.name}
           </span>
           <SelectValue className="sr-only" />
         </SelectTrigger>
