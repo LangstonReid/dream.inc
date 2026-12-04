@@ -6,7 +6,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from '@/components/ui/select';
 
 export type OrganizerEventSectionKey = 'dashboard' | 'matches' | 'analytics' | 'settings';
@@ -60,7 +59,6 @@ export function OrganizerEventSection({
           >
             {selectedEvent.name}
           </span>
-          <SelectValue className="sr-only" />
         </SelectTrigger>
         <SelectContent
           align="start"
