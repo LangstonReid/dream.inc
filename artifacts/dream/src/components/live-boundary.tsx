@@ -5,6 +5,7 @@ import { liveEnabled } from '@/lib/live/client';
 import { demoMode } from '@/lib/runtime-mode';
 import { accountServiceUnavailable } from '@/lib/live/auth-flow';
 import { canManageEvent } from '@/lib/selectors';
+import { isPublicMarketingPath } from '@/lib/public-marketing-routes';
 
 export function LiveBoundary({ children }: { children: ReactNode }) {
   const { state, ready, sync, error, retry, loadInvite } = useStore();
@@ -22,6 +23,7 @@ export function LiveBoundary({ children }: { children: ReactNode }) {
       .finally(() => { if (active) setLookup(key); });
     return () => { active = false; };
   }, [key, ready, loadInvite, attempt]);
+  if (isPublicMarketingPath(location.pathname)) return <>{children}</>;
   if (!liveEnabled) {
     if(!accountServiceUnavailable(location.pathname,liveEnabled,demoMode))return <>{children}</>;
     return <main className="mx-auto max-w-lg px-6 py-20">

@@ -8,6 +8,7 @@ import { defaultOrganizerEvent, getEvents } from '@/lib/selectors';
 import { activeMembership, currentAccount } from '@/lib/attendee/account';
 import { RoleSwitcher } from '@/components/role-switcher';
 import Landing from '@/pages/Landing';
+import Pricing from '@/pages/Pricing';
 import Messages, { MessagesIndex, MessagesThread } from '@/pages/Messages';
 import {CommunicationModeration} from '@/components/communication-moderation';
 import { liveEnabled } from '@/lib/live/client';
@@ -19,7 +20,6 @@ import { demoBase, demoMode, colivingDemo, DEMO_START_PATH, DEMO_ADMIN_ENABLED }
 
 // Keep providers, callback processing and the persistent Messages layout eager.
 // Other pages load on demand without changing the route tree or auth boundary.
-const Pricing = lazy(() => import('@/pages/Pricing'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const Join = lazy(() => import('@/pages/Join'));
 const SignIn = lazy(() => import('@/pages/SignIn'));
